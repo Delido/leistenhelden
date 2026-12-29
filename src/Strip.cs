@@ -1,0 +1,66 @@
+using System;
+using System.Runtime.InteropServices;
+using System.Windows.Forms;
+
+namespace Leistenhelden;
+
+/// <summary>Transparentes Overlay über der Leiste. Klicks gehen durch, außer über HUD-Pille und Truhen.</summary>
+sealed class Strip : NativeWindow, IDisposable
+{
+    readonly Game G; public readonly Renderer R; IntPtr _dc, _bmp, _old; Canvas? _c; int _w, _h; bool _through = true, _shown; double _z;
+    public event Action? HudClick, HudMenu, ShopClick; public IntPtr Panel;
+    public Strip(Game g)
+    {
+        G = g; R = new Renderer(g);
+        CreateHandle(new CreateParams { Caption = "Leistenhelden", Style = unchecked((int)0x80000000), ExStyle = Native.EX_LAYERED | Native.EX_TOOL | Native.EX_NOACT | Native.EX_TOPMOST | Native.EX_TRANSPARENT, X = 0, Y = 0, Width = 10, Height = 10 });
+    }
+    void Alloc(int w, int h)
+    {
+        if (w == _w && h == _h) return; Free(); _w = w; _h = h; _dc = Native.CreateCompatibleDC(IntPtr.Zero);
+        var bi = new Native.BITMAPINFO { Size = 40, Width = w, Height = -h, Planes = 1, BitCount = 32 }; _bmp = Native.CreateDIBSection(_dc, ref bi, 0, out var bits, IntPtr.Zero, 0); _old = Native.SelectObject(_dc, _bmp); _c = new Canvas(bits, w, h);
+    }
+    void Free() { if (_dc == IntPtr.Zero) return; Native.SelectObject(_dc, _old); Native.DeleteObject(_bmp); Native.DeleteDC(_dc); _dc = IntPtr.Zero; _c = null; _w = _h = 0; }
+
+    public void Frame(double dt, bool visible)
+    {
+        if (visible != _shown) { _shown = visible; Native.ShowWindow(Handle, visible ? 8 : 0); }
+        R.Tick(dt); if (!visible) return;
+        var t = G.T; Alloc(t.Width, t.Height); Pointer(t); R.Draw(_c!);
+        var pos = new Native.POINT { X = t.Left, Y = t.Top }; if (G.Shake > 0) pos.Y += (int)(Math.Sin(G.Time * 70) * G.Shake * 5);
+        var size = new Native.SIZE { W = _w, H = _h }; var src = new Native.POINT(); var bl = new Native.BLEND { Alpha = 255, Format = 1 };
+        Native.UpdateLayeredWindow(Handle, IntPtr.Zero, ref pos, ref size, _dc, ref src, 0, ref bl, 2);
+        if ((_z -= dt) <= 0) { _z = .3; KeepOnTop(t); }
+    }
+    void KeepOnTop(Terrain t)
+    {
+        // Nur eingreifen, wenn sich die Leiste vor uns geschoben hat
+        for (IntPtr h = Native.GetWindow(Handle, 3); h != IntPtr.Zero; h = Native.GetWindow(h, 3))
+        {
+            if (h != t.Bar && !(t.BarPid != 0 && Native.IsWindowVisible(h) && Native.GetWindowThreadProcessId(h, out uint p) != 0 && p == t.BarPid && Native.ClassOf(h) == "SmoothShell")) continue;
+            Native.SetWindowPos(Handle, Native.TOPMOST, 0, 0, 0, 0, Native.NOMOVE | Native.NOSIZE | Native.NOACTIVATE);
+            if (Panel != IntPtr.Zero) Native.SetWindowPos(Panel, Native.TOPMOST, 0, 0, 0, 0, Native.NOMOVE | Native.NOSIZE | Native.NOACTIVATE);
+            return;
+        }
+    }
+    bool OverHud(Terrain t, int x, int y) => x >= t.HudX && x < t.HudX + t.HudW && y >= t.HudY && y < t.HudY + t.HudH;
+    void Pointer(Terrain t)
+    {
+        Native.GetCursorPos(out var p); int x = p.X - t.Left, y = p.Y - t.Top; bool inside = x >= 0 && y >= 0 && x < t.Width && y < t.Height;
+        R.HudHover = inside && OverHud(t, x, y); R.HoverChest = inside && !R.HudHover ? G.ChestAt(x / (float)t.Scale, (t.GroundY - y) / (float)t.Scale) : null;
+        R.HoverEvent = inside && !R.HudHover && R.HoverChest == null && G.EventAt(x / (float)t.Scale, (t.GroundY - y) / (float)t.Scale);
+        bool through = !(R.HudHover || R.HoverChest != null || R.HoverEvent); if (through == _through) return; _through = through;
+        long ex = Native.GetWindowLongPtr(Handle, -20); Native.SetWindowLongPtr(Handle, -20, (IntPtr)(through ? ex | Native.EX_TRANSPARENT : ex & ~Native.EX_TRANSPARENT));
+    }
+    protected override void WndProc(ref Message m)
+    {
+        switch (m.Msg)
+        {
+            case 0x21: m.Result = 3; return;                                   // WM_MOUSEACTIVATE: nie den Fokus stehlen
+            case 0x20: Cursor.Current = Cursors.Hand; m.Result = 1; return;
+            case 0x201: if (R.HudHover) HudClick?.Invoke(); else if (R.HoverChest is { } d) G.OpenChest(d, true); else if (R.HoverEvent && G.ClickEvent()) ShopClick?.Invoke(); return;
+            case 0x205: if (R.HudHover) HudMenu?.Invoke(); return;
+        }
+        base.WndProc(ref m);
+    }
+    public void Dispose() { Free(); DestroyHandle(); }
+}

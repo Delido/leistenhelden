@@ -1,0 +1,35 @@
+# Erste Schritte
+
+1. [Leistenhelden.exe](https://github.com/Delido/leistenhelden/releases/latest/download/Leistenhelden.exe) in einen eigenen Ordner legen und starten.
+2. Auf der Taskleiste erscheint eine kleine **Pille** mit Stufe und Gold. Ein Klick darauf öffnet das Menü, ein Rechtsklick zeigt Ausblenden und Beenden.
+3. Deine ersten beiden Helden laufen von selbst los. Schau unter **Aufträge** nach den nächsten Zielen und hol dir dort die Belohnungen ab.
+
+## Was die roten Zahlen bedeuten
+
+Eine rote Zahl heißt: Hier kannst du gerade etwas tun. Fahr mit der Maus über den Bereich, dann steht dort, was genau.
+
+## Was sich wann öffnet
+
+| Ab Stufe | Bereich | Wozu |
+|---|---|---|
+| 1-2 | **Training** | Gib Gold für dauerhafte Stärke aus |
+| 1-3 | **Ruhm** | Schalte Komfort und Aussehen frei |
+| 1-3 | **Schmiede** | Schmiede dir Ausrüstung aus Material |
+| 1-4 | **Sterne** | Dein Ruhm leuchtet am Himmel: verteile Sterne für die ganze Gruppe |
+| 1-5 | **Würfel** | Verändere deine Ausrüstung im Beutel |
+| 1-6 | **Dungeons** | Der erste Dungeon ist offen |
+| 1-10 | **Tiere** | Bosse können Haustiere hinterlassen |
+| 2-1 | **Weltboss** | Jeden Tag stampft ein anderer Riese über die Leiste |
+
+## Wie groß ist die Gruppe?
+
+| Ab Stufe | Helden in der Gruppe |
+|---|---|
+| 1-1 | 2 |
+| 1-6 | 3 |
+| 3-1 | 4 |
+| 7-1 | 5 |
+
+## Wenn du nicht da bist
+
+Ist das Spiel aus, sammelt die Gruppe trotzdem weiter: halb so viel Gold und Erfahrung wie zuletzt, bis zu 12 Stunden lang. Die Freischaltung „Nachtwache“ macht daraus 24 Stunden.

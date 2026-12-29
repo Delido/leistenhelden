@@ -1,0 +1,36 @@
+# Unterwegs
+
+![Händler, Schrein, Wanderschmied und Schatzkobold](../bilder/wiki/unterwegs.png)
+
+Ab Stufe 1-6 trifft deine Gruppe alle paar Minuten jemanden am Weg.
+
+| Begegnung | Was passiert |
+|---|---|
+| **Händler** | Seine Waren findest du 45 Minuten lang unter „Aufträge“. |
+| **Verfluchter Schrein** | Klick ihn an: Bis zum Ende der Stufe haben Monster 60 % mehr Leben und 30 % mehr Angriff, dafür gibt es doppelte Beute und am Ende einen Schatz. |
+| **Wanderschmied** | Er hebt ein getragenes Teil um eine Seltenheit. |
+| **Schatzkobold** | Er läuft mit der Beute davon. Ein Klick hält ihn kurz fest, dann muss die Gruppe ihn erwischen. |
+
+## Truhen
+
+Truhen bleiben auf der Leiste liegen. Von Hand geöffnet geben sie doppelt so viel Gold und Staub.
+
+## Fokus-Expedition
+
+Du arbeitest konzentriert, deine Helden gehen solange auf Expedition. Der Countdown läuft in der Leiste mit. Wer durchhält, bekommt sichere Beute.
+
+| Dauer | Beute |
+|---|---|
+| 15 Minuten | 2 Teile, eines mindestens Selten |
+| 25 Minuten | 3 Teile, eines mindestens Episch |
+| 50 Minuten | 4 Teile, eines mindestens Legendär |
+
+## System-Puls
+
+Dein PC beeinflusst das Spiel. Alles wird nur auf deinem PC gelesen.
+
+| Wann | Wirkung |
+|---|---|
+| CPU-Auslastung ab 60 % | Dungeons überhitzen: +50 % Gold und mehr Elitegegner |
+| 3 Minuten ohne Eingabe | +25 % Erfahrung |
+| Zwischen 20 und 6 Uhr | +20 % Beuteglück |

@@ -1,0 +1,223 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+
+namespace Leistenhelden;
+
+/// <summary>Schreibt das Wiki samt Bildern direkt aus den Spieldaten, damit keine Zahl veraltet. Aufruf: --wiki Projektordner</summary>
+static unsafe class Wiki
+{
+    static string _dir = ""; static readonly StringBuilder B = new();
+    static string N(double v) => v.ToString("0.##", Fmt.De);
+    static string St(Stat s) => Data.Stats[(int)s].Name;
+    static string Stage(int g) => Data.StageName(g).Replace(" Normal", "");
+    static void L(string s = "") => B.Append(s).Append('\n');
+    static void Page(string name) { File.WriteAllText(Path.Combine(_dir, "wiki", name + ".md"), B.ToString().TrimEnd() + "\n"); B.Clear(); }
+    static string Img(string file, string alt, int w = 0) => w > 0 ? $"<img src=\"../bilder/wiki/{file}.png\" width=\"{w}\" alt=\"{alt}\">" : $"![{alt}](../bilder/wiki/{file}.png)";
+    static void Table(string head, IEnumerable<string> rows) { L($"| {head} |"); L("|" + string.Concat(Enumerable.Repeat("---|", head.Split('|').Length))); foreach (var r in rows) L($"| {r} |"); L(); }
+
+    /// <summary>Zeichnet auf eine leere, durchsichtige oder mit einer Landschaft gefüllte Fläche</summary>
+    static void Paint(string file, int w, int h, uint[]? back, Action<Canvas> draw)
+    {
+        var px = back ?? new uint[w * h]; if (back != null) for (int i = 0; i < px.Length; i++) px[i] |= 0xFF000000; fixed (uint* p = px) draw(new Canvas((IntPtr)p, w, h));
+        var e = new PngBitmapEncoder(); e.Frames.Add(BitmapFrame.Create(BitmapSource.Create(w, h, 96, 96, back == null ? PixelFormats.Pbgra32 : PixelFormats.Bgr32, null, px, w * 4))); using var f = File.Create(Path.Combine(_dir, "bilder", "wiki", file + ".png")); e.Save(f);
+    }
+    static void One(string file, Sprite s, int k) => Paint(file, s.W * k, s.H * k, null, c => c.Sprite(s, 0, 0, k));
+    static void Row(string file, IEnumerable<Sprite> sprites, int k, int gap) { var l = sprites.ToList(); int h = l.Max(s => s.H) * k, x = 0; Paint(file, l.Sum(s => s.W * k + gap) - gap, h, null, c => { foreach (var s in l) { c.Sprite(s, x, h - s.H * k, k); x += s.W * k + gap; } }); }
+    /// <summary>Unterste belegte Zeile, damit alle Figuren auf dem Boden stehen</summary>
+    static int Foot(Sprite s, int k) { var t = new uint[s.W * k * s.H * k]; fixed (uint* p = t) new Canvas((IntPtr)p, s.W * k, s.H * k).Sprite(s, 0, 0, k); int i = Array.FindLastIndex(t, q => q >> 24 > 200); return i < 0 ? s.H * k : i / (s.W * k) + 1; }
+    static void Stand(Canvas c, Sprite s, int cx, int ground, int k) => c.Sprite(s, cx - s.W * k / 2, ground - Foot(s, k), k);
+
+    public static int Write(string dir)
+    {
+        _dir = dir; Directory.CreateDirectory(Path.Combine(dir, "wiki")); Directory.CreateDirectory(Path.Combine(dir, "bilder", "wiki"));
+        Banner(); Home(); Heroes(); Worlds(); Giants(); Dungeons(); Gear(); Forge(); Friends(); Sky(); Fame(); Road(); return 0;
+    }
+
+    static void Banner()
+    {
+        const int W = 1280, H = 400, G = 352; Paint("../titel", W, H, Landscape.Vista(W, H, 2, null, 5, .12), c =>
+        {
+            c.Rect(0, 0, W, 190, 0xFF0A0814, .35); const string t = "LEISTENHELDEN"; const int mid = 470; int k = 16, x = mid - (Canvas.TextW(t, k) - k) / 2;
+             for (int i = 1; i <= 3; i++) c.Text(t, x, 58 + i * 4, k, 0xFF5A2410); c.Text(t, x, 58, k, 0xFFFFD75E);
+            const string u = "EIN RPG AUF DEINER TASKLEISTE"; c.Text(u, mid - (Canvas.TextW(u, 5) - 5) / 2 + 2, 168 + 2, 5, 0xFF0A0814); c.Text(u, mid - (Canvas.TextW(u, 5) - 5) / 2, 168, 5, 0xFFF2ECFF);
+            int[] order = [3, 8, 6, 2, 7, 1, 4, 5, 0]; for (int i = 0; i < 9; i++) Stand(c, Sprites.Hero(order[i], 0, 0, 3), 70 + i * 88, G, 4);
+            var d = Data.Acts[3].Boss; Stand(c, Sprites.Boss(d.Sprite, 8, .85, .48, 0), 1090, G, 5);
+        });
+    }
+
+    static void Home()
+    {
+        L(Img("../titel", "Leistenhelden").Replace("bilder/wiki/../", "bilder/")); L();
+        L("# Willkommen im Wiki"); L(); L("Leistenhelden ist ein Idle-RPG auf deiner Windows-Taskleiste. Hier steht, wer kämpft, was es zu finden gibt und wie alles zusammenhängt. **Achtung, Spoiler:** Die Seiten verraten auch Welten und Bosse, die du noch nicht gesehen hast."); L();
+        Table("Seite | Worum es geht", [
+            "[Erste Schritte](Erste-Schritte.md) | Starten, Menü, was zuerst zu tun ist", $"[Helden](Helden.md) | {Data.Classes.Length} Klassen, ihre Fähigkeiten, Skillbäume und Spezialisierungen", $"[Welten und Bosse](Welten-und-Bosse.md) | {Data.Acts.Length} Welten, {Data.MonsterTypes} Monsterarten, {Data.Acts.Length * 2} Bosse",
+            "[Weltbosse](Weltbosse.md) | Jeden Wochentag ein anderer Riese", $"[Dungeons und Turm](Dungeons.md) | {Data.Dungeons.Length - 1} Dungeons und der Turm der Ewigkeit", "[Ausrüstung](Ausruestung.md) | Seltenheiten, Kräfte, Sets, Würfel", "[Schmiede](Schmiede.md) | Material und Schmiederang", "[Edelsteine und Tiere](Edelsteine-und-Tiere.md) | Fassungen und Begleiter",
+            $"[Sternenkarte](Sternenkarte.md) | {Stars.Signs.Length} Sternbilder für die ganze Gruppe", "[Ruhm und Neustart](Ruhm-und-Neustart.md) | Dauerhafte Freischaltungen und Kerne", "[Unterwegs](Unterwegs.md) | Händler, Schreine, Kobolde, Fokus und System-Puls", "[Fragen und Antworten](Fragen-und-Antworten.md) | Updates, Spielstand, Probleme" ]); Page("Home");
+        L("# Erste Schritte"); L(); L("1. [Leistenhelden.exe](https://github.com/Delido/leistenhelden/releases/latest/download/Leistenhelden.exe) in einen eigenen Ordner legen und starten."); L("2. Auf der Taskleiste erscheint eine kleine **Pille** mit Stufe und Gold. Ein Klick darauf öffnet das Menü, ein Rechtsklick zeigt Ausblenden und Beenden."); L("3. Deine ersten beiden Helden laufen von selbst los. Schau unter **Aufträge** nach den nächsten Zielen und hol dir dort die Belohnungen ab."); L();
+        L("## Was die roten Zahlen bedeuten"); L(); L("Eine rote Zahl heißt: Hier kannst du gerade etwas tun. Fahr mit der Maus über den Bereich, dann steht dort, was genau."); L();
+        L("## Was sich wann öffnet"); L(); Table("Ab Stufe | Bereich | Wozu", Data.Features.OrderBy(f => f.Stage).Select(f => $"{Stage(f.Stage)} | **{f.Tab}** | {f.Hint}"));
+        L("## Wie groß ist die Gruppe?"); L(); int was = 0; Table("Ab Stufe | Helden in der Gruppe", Enumerable.Range(0, 80).Where(g => { bool n = Data.PartySlots(g) != was; was = Data.PartySlots(g); return n; }).Select(g => $"{Stage(g)} | {Data.PartySlots(g)}").ToList());
+        L("## Wenn du nicht da bist"); L(); L("Ist das Spiel aus, sammelt die Gruppe trotzdem weiter: halb so viel Gold und Erfahrung wie zuletzt, bis zu 12 Stunden lang. Die Freischaltung „Nachtwache“ macht daraus 24 Stunden."); Page("Erste-Schritte");
+        L("**[Startseite](Home.md)**"); L(); foreach (var (n, f) in new[] { ("Erste Schritte", "Erste-Schritte"), ("Helden", "Helden"), ("Welten und Bosse", "Welten-und-Bosse"), ("Weltbosse", "Weltbosse"), ("Dungeons und Turm", "Dungeons"), ("Ausrüstung", "Ausruestung"), ("Schmiede", "Schmiede"), ("Edelsteine und Tiere", "Edelsteine-und-Tiere"), ("Sternenkarte", "Sternenkarte"), ("Ruhm und Neustart", "Ruhm-und-Neustart"), ("Unterwegs", "Unterwegs"), ("Fragen und Antworten", "Fragen-und-Antworten") }) L($"- [{n}]({f}.md)"); L(); L("[Spiel herunterladen](https://github.com/Delido/leistenhelden/releases/latest)"); Page("_Sidebar");
+        L($"Die Tabellen kommen direkt aus Leistenhelden {Updater.Mine}. [Fehler gefunden?](https://github.com/Delido/leistenhelden/issues)"); Page("_Footer");
+        L("# Fragen und Antworten"); L(); void Q(string q, string a) { L($"### {q}"); L(); L(a); L(); }
+        Q("Windows warnt beim ersten Start. Ist das normal?", "Ja. Die Datei ist nicht signiert, deshalb kennt Windows sie nicht. Lade sie nur von der [Projektseite](https://github.com/Delido/leistenhelden/releases/latest). Neben jeder Datei zeigt GitHub dort ihre SHA-256-Prüfsumme zum Vergleichen. Wer mag, baut das Spiel aus dem Quelltext selbst.");
+        Q("Wie funktionieren Updates?", "Beim Start und alle zwölf Stunden fragt das Spiel bei GitHub nach einer neuen Version. Gibt es eine, steht das auf der Leiste und unter **Optionen**. Erst ein Klick auf **Installieren** lädt sie. Vor dem Tausch prüft das Spiel die Prüfsumme, startet die neue Version zur Probe und sichert den Spielstand. In den Optionen lässt sich die Suche abschalten.");
+        Q("Wo liegt mein Spielstand?", "In `%APPDATA%\\Leistenhelden`. `save.json` ist der Spielstand, `save.json.bak` die letzte Kopie. Dateien mit `vor-update-` und `vor-neuanfang-` sind Sicherungen.");
+        Q("Wie nehme ich den Spielstand auf einen anderen PC mit?", "Spiel auf beiden PCs beenden, dann `save.json` in denselben Ordner auf dem neuen PC kopieren.");
+        Q("Ich will von vorn anfangen.", "**Optionen → Neu anfangen.** Der alte Stand wird gesichert, und du kannst ihn an derselben Stelle zurückholen.");
+        Q("Das Spiel ist verschwunden!", "Bei Vollbildprogrammen blendet es sich aus und läuft weiter. Sonst: Rechtsklick auf das Symbol im Infobereich und **Spiel anzeigen** anhaken.");
+        Q("Welche Daten verlassen meinen PC?", "Nur die Updatesuche geht ins Internet, und zwar zu GitHub. Übertragen wird die Versionsnummer, und wie bei jedem Aufruf sieht GitHub deine IP-Adresse. Auslastung und Abwesenheit für den System-Puls liest das Spiel nur auf deinem PC.");
+        Q("Wie werde ich es wieder los?", "**Optionen → Mit Windows starten → Aus**, Spiel beenden, dann die exe und den Ordner `%APPDATA%\\Leistenhelden` löschen."); Page("Fragen-und-Antworten");
+    }
+
+    static string Skill(SkillDef s) => s.Kind switch
+    {
+        Kind.Passive => $"+{N(s.Power)} % {St(s.Stat)} je Punkt", Kind.Heal => $"{N(s.Power * 100)} % Leben", Kind.BuffDef => $"−{N(s.Power * 100)} % Schaden, {N(s.Extra)} s", Kind.BuffAtk or Kind.BuffSpeed => $"+{N(s.Power * 100)} %, {N(s.Extra)} s", _ => $"{N(s.Power * 100)} % Angriff"
+    };
+    static void Heroes()
+    {
+        Row("helden", Enumerable.Range(0, 9).Select(i => Sprites.Hero(i, 0, 0, 3)), 4, 2);
+        L("# Helden"); L(); L(Img("helden", "Alle neun Klassen")); L(); L("Jedes Level gibt einen Punkt für die vier Fähigkeiten und einen für den Skillbaum. Den ersten Fähigkeitspunkt hat jeder Held von Anfang an verteilt."); L();
+        Table("Klasse | Rolle | Dabei ab", Data.Classes.Select(c => $"[{c.Name}](#{c.Name.ToLowerInvariant()}) | {c.Role} | {(c.UnlockStage == 0 ? "Beginn" : "Stufe " + Stage(c.UnlockStage))}"));
+        L("## So funktioniert der Skillbaum"); L(); L($"Jeder Held hat drei Pfade, je einen für seine drei aktiven Fähigkeiten. Jeder Pfad hat {Tree.PerPath} Knoten. Kleine Knoten haben {Tree.Ranks} Ränge, große verändern die Fähigkeit. Zweimal je Pfad entscheidest du dich zwischen zwei Knoten. Ganz oben wartet ein Knoten ohne Ende."); L();
+        L("## Spezialisierungen"); L(); L($"Ab **Level {Ways.From}** wählt jeder Held einen von zwei Wegen. Er bekommt ein neues Aussehen, feste Werte und eine Superfähigkeit, die sich im Kampf auflädt. Sie wird alle 25 Level um 15 % stärker."); L();
+        for (int c = 0; c < 9; c++)
+        {
+            var d = Data.Classes[c]; One($"held-{c}", Sprites.Hero(c, 0, 0, 3), 5); for (int w = 1; w < 3; w++) One($"weg-{c}-{w}", Sprites.Hero(c, 0, w * 10, 4), 3);
+            L("---"); L(); L($"## {d.Name}"); L(); L(Img($"held-{c}", d.Name)); L(); L($"*{d.Role}*"); L();
+            Table("Fähigkeit | Was sie tut | Wert zu Beginn | Abklingzeit", d.Skills.Select(s => $"**{s.Name}** | {s.Desc} | {Skill(s)} | {(s.Cd > 0 ? N(s.Cd) + " s" : "immer aktiv")}"));
+            Table("| Spezialisierung | Werte | Superfähigkeit", new[] { 1, 2 }.Select(w => { var y = Ways.Of(c, w); return $"{Img($"weg-{c}-{w}", Ways.Name(c, w), 81)} | **{Ways.Name(c, w)}**<br>{y.Motto} | {string.Join("<br>", y.Stats.Select(s => $"+{N(s.V)} % {St(s.S)}"))} | **{y.Ult}:** {y.Desc}"; }));
+            L("<details><summary><b>Skillbaum anzeigen</b></summary>"); L();
+            for (int p = 0; p < 3; p++)
+            {
+                L($"**{Tree.Paths[c][p].Name}** (für {d.Skills[p].Name})"); L(); string[] role = ["", "", "", "Schlüssel", "", "", "Entweder", "oder", "Meister", "", "", "Schlüssel", "", "", "Entweder", "oder", "Großmeister", "Ohne Ende"];
+                Table("Knoten | Name | Wirkung", Enumerable.Range(0, Tree.PerPath).Where(n => role[n] != "").Select(n => { int k = p * Tree.PerPath + n; string t = Tree.Desc(c, k), pre = d.Skills[p].Name + ": "; return $"{role[n]} | {Tree.Name(c, k)} | {(t.StartsWith(pre) ? t[pre.Length..] : t)}"; }));
+            }
+            L("</details>"); L();
+        }
+        Page("Helden");
+    }
+
+    static void Worlds()
+    {
+        L("# Welten und Bosse"); L(); L($"Es gibt {Data.Acts.Length} Welten mit je {Data.StagesPerAct} Stufen. Auf Stufe 5 und 10 wartet jeweils ein Boss. Danach beginnt alles in der nächsten Schwierigkeit: {string.Join(", ", Data.Difficulties)}, und dann endlos weiter."); L();
+        L("Jede Bossfähigkeit kündigt sich an. Wird der Boss dabei betäubt, bricht er ab."); L();
+        for (int a = 0; a < 8; a++)
+        {
+            var act = Data.Acts[a]; Paint($"welt-{a + 1}", 1000, 230, Landscape.Vista(1000, 230, a, null, 7, .16), c => { for (int i = 0; i < 4; i++) { var m = act.Mobs[i * 3 + a % 3]; Stand(c, Sprites.Mob(m.Sprite, m.Hue, m.Sat, m.Light, 0), 75 + i * 118, 208, 3); } int x = 620; foreach (var m in new[] { act.MidBoss, act.Boss }) { Stand(c, Sprites.Boss(m.Sprite, m.Hue, m.Sat, m.Light, 0), x, 208, 3); x += 235; } });
+            L($"## {a + 1}. {act.Name}"); L(); L(Img($"welt-{a + 1}", act.Name)); L(); L($"*{Data.Story[a]}*"); L(); L($"**Monster:** {string.Join(", ", act.Mobs.Select(m => m.Name))}"); L(); L($"**Material:** {Smithy.All[a].Name}"); L();
+            Table("Boss | Stufe | Fähigkeiten", new[] { (act.MidBoss, 5), (act.Boss, 10) }.Select(b => $"**{b.Item1.Name}** | {a + 1}-{b.Item2} | {string.Join("<br>", BossMoves.Of(b.Item1.Sprite).Select(m => $"**{m.Name}:** {m.Desc}"))}"));
+        }
+        Page("Welten-und-Bosse");
+    }
+
+    static void Giants()
+    {
+        string[] day = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
+        L("# Weltbosse"); L(); L("![Zwei Weltbosse](../bilder/weltboss.webp)"); L(); L($"Ab Stufe {Stage(Titans.From)} stampft jeden Tag ein anderer Riese über die Leiste. Du findest ihn unter **Abenteuer → Weltboss**."); L();
+        L($"- **{Titans.Tries} Anläufe am Tag**, jeder dauert höchstens {N(Titans.Seconds)} Sekunden."); L("- **Dein Schaden bleibt** bis Mitternacht bestehen. Zwischen den Anläufen stärker zu werden lohnt sich also."); L("- **Beute bei 75, 50 und 25 %:** Material, 2 Bossherzen, 1 Schlüssel, Gold und Staub."); L("- **Beim Sieg** gibt es dazu die Trophäe, ein Teil von mindestens epischer Seltenheit, 3 Edelsteine und 3 Ruhm."); L();
+        L("## Wer kommt wann?"); L(); for (int i = 0; i < 7; i++) { var t = Titans.All[i]; One($"riese-{i}", Sprites.Boss(t.Boss.Sprite, t.Boss.Hue, t.Boss.Sat, t.Boss.Light, 0), 3); One($"trophaee-{i}", Sprites.Small(t.Grid, t.Color), 6); }
+        Table("Tag | Weltboss | Name | Trophäe | Wirkung je Stufe", new[] { 1, 2, 3, 4, 5, 6, 0 }.Select(i => { var t = Titans.All[i]; return $"**{day[i]}** | {Img($"riese-{i}", t.Place.Name, 170)} | {t.Place.Name} | {Img($"trophaee-{i}", t.Relic, 40)}<br>{t.Relic} | +{N(t.Per)} % {St(t.Stat)}"; }));
+        L("Trophäen gelten für alle Helden, bleiben für immer und steigen mit jedem weiteren Sieg um eine Stufe."); Page("Weltbosse");
+    }
+
+    static void Dungeons()
+    {
+        L("# Dungeons und Turm"); L(); L("Ein Dungeon kostet einen Schlüssel. Alle 30 Minuten bekommst du einen neuen, bis 10 Stück im Bund sind. Mit der Freischaltung „Schlüsselbund“ passen 20 hinein. Jeder geschaffte Dungeon öffnet seine nächste, schwerere Stufe."); L();
+        for (int i = 0; i < Data.Dungeons.Length; i++) { var d = Data.Dungeons[i]; Paint($"dungeon-{i}", 1000, 170, Landscape.Vista(1000, 170, d.Theme, d, 7, .16), _ => { }); L($"## {d.Name}"); L(); L(Img($"dungeon-{i}", d.Name)); L(); L(d.Desc); L(); L($"**Ab Stufe:** {Stage(d.Unlock)} · **Beute:** {d.Loot}"); L(); }
+        Page("Dungeons");
+    }
+
+    static void Gear()
+    {
+        Row("ausruestung", new[] { 0, 1, 2, 9, 10, 11, 12, 13, 14 }.Select((i, k) => Sprites.Icon(i, 3 + k, 0, Math.Min(9, k + 1))), 3, 12); for (int r = 0; r < 10; r++) One($"selten-{r}", Sprites.Icon(0, r + 1, 0, r), 2);
+        L("# Ausrüstung"); L(); L(Img("ausruestung", "Verschiedene Ausrüstung")); L(); L($"Jeder Held trägt sieben Teile: {string.Join(", ", Enum.GetValues<Slot>())}. Waffen passen nur zu ihrer Klasse, alles andere kann jeder tragen. Es gibt {Data.ItemCount} Grundgegenstände aus {Data.MaterialCount} Materialien."); L(); L("Zum Anlegen ziehst du ein Teil aus dem Beutel auf seinen Platz oder machst einen Doppelklick. Fährst du mit der Maus darüber, siehst du links das angelegte und rechts das neue Teil."); L();
+        L("## Seltenheiten"); L(); Table("| Seltenheit | Grundwerte | Zusatzwerte höchstens", Enumerable.Range(0, 10).Select(r => $"{Img($"selten-{r}", Data.Rarities[r], 40)} | **{Data.Rarities[r]}** | ×{N(Data.RarityMul[r])} | {Data.MaxAffixes(r)}")); L($"Teile ab der Seltenheit **{Data.Rarities[4]}** können eine besondere Kraft tragen."); L();
+        L("## Kräfte"); L(); Table("Kraft | Wirkung", Data.Powers.Select(p => $"**{p.Name}** | {p.Desc}"));
+        L("## Sets"); L(); L("Set-Teile gibt es vor allem im Verlies der Archive. Die Wirkungen addieren sich."); L(); Table("Set | 2 Teile | 4 Teile | 6 Teile", Data.Sets.Select(s => $"**{s.Name}** | +{N(s.V2)} % {St(s.S2)} | +{N(s.V4)} % {St(s.S4)} | {Data.Powers[s.Power].Name}"));
+        L("## Zerlegen, Verschmelzen, Würfeln"); L(); L("- **Zerlegen** macht aus einem Teil Staub. Ab „Selten“ kommt Schmiedematerial dazu."); L("- **Verschmelzen** macht aus drei Teilen gleicher Seltenheit ein neues der nächsten Seltenheit."); L("- **Würfel** (ab Stufe " + Stage(4) + "): Zusatzwerte neu auswürfeln, einen Wert hinzufügen oder die Seltenheit erhöhen. Das kostet Staub."); L("- **Sperren** schützt ein Teil vor alldem. Gesperrte Teile überstehen auch einen Systemneustart."); L();
+        L("## Training"); L(); L("Mit Gold kaufst du dauerhafte Stufen für alle Helden. Ein Systemneustart setzt sie zurück."); L(); Table("Training | Wirkung", Data.Upgrades.Select(u => $"**{u.Name}** | {u.Desc}")); Page("Ausruestung");
+    }
+
+    static void Forge()
+    {
+        for (int m = 0; m < 9; m++) One($"material-{m}", Smithy.Pic(m), 6); L("# Schmiede"); L(); L($"Ab Stufe {Stage(2)} schmiedest du unter **Lager → Schmiede** eigene Teile. Du bestimmst Platz, Seltenheit und einen Wunschwert, der Rest ist Glück. Der Wunschwert entscheidet, welches Material du brauchst."); L();
+        L("## Material"); L(); Table("| Material | Woher | Für diese Wunschwerte", Enumerable.Range(0, 9).Select(m => { var s = Smithy.All[m]; return $"{Img($"material-{m}", s.Name, 40)} | **{s.Name}** | {(m == Smithy.Heart ? "Bosse und Weltbosse" : Data.Acts[m].Name)} | {(m == Smithy.Heart ? "seltenere Teile, siehe unten" : string.Join(", ", s.Gives.Select(St)))}"; }));
+        L("## Kosten"); L(); L("Dazu kommt Gold, das mit deiner höchsten Stufe steigt."); L(); Table("Seltenheit | Ab Schmiederang | Material | Bossherzen", Enumerable.Range(1, 9).Select(r => $"**{Data.Rarities[r]}** | {Smithy.RankOf(r)} | {Smithy.Need(r)} | {(Smithy.HeartsFor(r) == 0 ? "–" : Smithy.HeartsFor(r))}"));
+        L("Jedes geschmiedete Teil bringt Erfahrung für deinen Schmiederang."); L(); L("## Auffrischen"); L(); L("Ein altes Lieblingsteil hebst du damit auf deine höchste Stufe. Seltenheit, Werte und Kraft bleiben genau so, wie sie sind."); Page("Schmiede");
+    }
+
+    static void Friends()
+    {
+        for (int i = 0; i < 6; i++) { One($"stein-{i}", Sprites.GemIcon(i), 4); var q = Data.Pets[i]; One($"tier-{i}", Sprites.Mob(q.Sprite, q.Hue, q.Sat, q.Light, 0), 4); }
+        L("# Edelsteine und Tiere"); L(); L("## Edelsteine"); L(); L($"Jeder Held bekommt Fassungen auf Level {string.Join(", ", Data.GemSlots)}. Drei gleiche Steine verschmelzen zu einem der nächsten Stufe, höchstens bis Stufe {Data.MaxGem}."); L();
+        Table($"| Stein | Wert | Stufe 1 | Stufe 5 | Stufe {Data.MaxGem}", Data.Gems.Select((g, i) => $"{Img($"stein-{i}", g.Name, 40)} | **{g.Name}** | {St(g.Stat)} | +{N(Data.GemBonus(i, 1))} % | +{N(Data.GemBonus(i, 5))} % | +{N(Data.GemBonus(i, Data.MaxGem))} %"));
+        L("## Tiere"); L(); L($"Haustiere findest du bei Bossen, bei Fokus-Expeditionen und im Gehege der Prozesse. Findest du eines noch einmal, steigt seine Stufe, höchstens bis {Data.MaxPetLevel}. Dein Begleiter stärkt die ganze Gruppe und öffnet liegen gebliebene Truhen."); L();
+        Table($"| Tier | Wert | Stufe 1 | Stufe {Data.MaxPetLevel}", Data.Pets.Select((p, i) => $"{Img($"tier-{i}", p.Name, 90)} | **{p.Name}** | {St(p.Stat)} | +{N(Data.PetBonus(i, 1))} % | +{N(Data.PetBonus(i, Data.MaxPetLevel))} %")); Page("Edelsteine-und-Tiere");
+    }
+
+    static void Sky()
+    {
+        L("# Sternenkarte"); L(); L("![Die Sternenkarte](../bilder/sterne.png)"); L(); L($"Ab Stufe {Stage(3)} verteilst du Sterne für alle Helden zugleich. Sie bleiben für immer, auch nach einem Neustart. Neue Sterne gibt es für jede neue Stufe, dazu für Erfolge und Etagen im Turm."); L();
+        L($"Jedes Sternbild hat acht Sterne mit je {Stars.Ranks} Rängen. Sind alle voll, öffnet sich der neunte mit einer eigenen Wirkung. Die zweite Reihe öffnet sich nach {Stars.RowNeeds[1]} verteilten Sternen, die dritte nach {Stars.RowNeeds[2]}. Nach {Stars.PoleNeeds} leuchtet der Polarstern: +1 % Angriff und Leben je Stern, ohne Ende."); L();
+        for (int r = 0; r < 3; r++) { L($"## Reihe {r + 1}"); L(); Table("Sternbild | Werte | Neunter Stern", Enumerable.Range(r * 4, 4).Select(i => { var s = Stars.Signs[i]; return $"**{s.Name}** | {string.Join(", ", Enumerable.Range(i * Stars.Per, 8).Select(Stars.StatOf).Distinct().Select(St))} | **{s.Power}:** {s.Desc}"; })); } Page("Sternenkarte");
+    }
+
+    static void Fame()
+    {
+        Row("aussehen", Enumerable.Range(1, 4).Select(k => Sprites.Hero(k % 3, 0, k, 8)), 5, 14); L("# Ruhm und Neustart"); L(); L("## Ruhm"); L(); L("Ruhm bekommst du für erste Bosssiege, neue Dungeon-Stufen, Turmrekorde, Weltbosse, Erfolge und Aufträge. Was du damit kaufst, bleibt für immer."); L();
+        Table("Freischaltung | Wirkung | Ruhm | Ab Stufe", Data.Unlocks.Select(u => $"**{u.Name}** | {u.Desc} | {u.Cost} | {Data.StageName(u.Stage).Replace(" Normal", "")}")); L(Img("aussehen", "Vier freischaltbare Aussehen")); L();
+        L("## Systemneustart"); L(); L($"Ab Stufe {Stage(30)} kannst du von vorn beginnen und bekommst dafür Kerne. Jeder Kern gibt dauerhaft **+5 % Angriff und Leben** sowie **+3 % Gold**. Je weiter du warst, desto mehr Kerne."); L(); double Ker(int m) => Math.Floor(Math.Pow(m - 20, 1.35) / 4); Table("Höchste Stufe | Kerne", new[] { 30, 40, 50, 60, 80, 120, 160 }.Select(m => $"{Data.StageName(m)} | {N(Ker(m))}"));
+        Table("Geht verloren | Bleibt", ["Stufen, Level und verteilte Punkte | Kerne, Ruhm und Freischaltungen", "Gold und Training | Staub, Material und Schmiederang", "Ausrüstung, die nicht gesperrt ist | Gesperrte Ausrüstung", "| Sterne, Trophäen, Edelsteine, Tiere", "| Erfolge und freigeschaltete Helden"]);
+        L("Nicht verwechseln: **Optionen → Neu anfangen** setzt das ganze Spiel zurück. Der alte Stand wird dabei gesichert."); Page("Ruhm-und-Neustart");
+    }
+
+    static void Road()
+    {
+        Row("unterwegs", new[] { Sprites.Mob("haendler", 95, .5, .42, 0), Sprites.Mob("schrein", 275, .6, .5, 0), Sprites.Mob("schmied", 95, .5, .42, 0), Sprites.Mob("kobold", 95, .5, .42, 0) }, 4, 20);
+        L("# Unterwegs"); L(); L(Img("unterwegs", "Händler, Schrein, Wanderschmied und Schatzkobold")); L(); L($"Ab Stufe {Stage(Game.EventStage)} trifft deine Gruppe alle paar Minuten jemanden am Weg."); L();
+        Table("Begegnung | Was passiert", [$"**Händler** | Seine Waren findest du {N(Game.ShopTime / 60)} Minuten lang unter „Aufträge“.", $"**Verfluchter Schrein** | Klick ihn an: Bis zum Ende der Stufe haben Monster {N((Game.CurseHp - 1) * 100)} % mehr Leben und {N((Game.CurseAtk - 1) * 100)} % mehr Angriff, dafür gibt es doppelte Beute und am Ende einen Schatz.", "**Wanderschmied** | Er hebt ein getragenes Teil um eine Seltenheit.", "**Schatzkobold** | Er läuft mit der Beute davon. Ein Klick hält ihn kurz fest, dann muss die Gruppe ihn erwischen."]);
+        L("## Truhen"); L(); L("Truhen bleiben auf der Leiste liegen. Von Hand geöffnet geben sie doppelt so viel Gold und Staub."); L();
+        L("## Fokus-Expedition"); L(); L("Du arbeitest konzentriert, deine Helden gehen solange auf Expedition. Der Countdown läuft in der Leiste mit. Wer durchhält, bekommt sichere Beute."); L(); Table("Dauer | Beute", [$"15 Minuten | 2 Teile, eines mindestens {Data.Rarities[2]}", $"25 Minuten | 3 Teile, eines mindestens {Data.Rarities[3]}", $"50 Minuten | 4 Teile, eines mindestens {Data.Rarities[4]}"]);
+        L("## System-Puls"); L(); L("Dein PC beeinflusst das Spiel. Alles wird nur auf deinem PC gelesen."); L(); Table("Wann | Wirkung", ["CPU-Auslastung ab 60 % | Dungeons überhitzen: +50 % Gold und mehr Elitegegner", "3 Minuten ohne Eingabe | +25 % Erfahrung", "Zwischen 20 und 6 Uhr | +20 % Beuteglück"]); Page("Unterwegs");
+    }
+
+    /// <summary>Bewegte Szenen als rohe Bilder (RGB, 20 je Sekunde) für die Projektseite. Aufruf: --film Zielordner</summary>
+    public static int Film(string dir)
+    {
+        Directory.CreateDirectory(dir); const int W = 1200, H = 230;
+        void Shoot(Stream f, Game g, int frames, Func<int> from)
+        {
+            var r = new Renderer(g); int full = g.T.Width; var px = new uint[full * H]; var line = new byte[W * H * 3]; double t = 0; int cam = -1;
+            for (int n = 0; n < frames; n++)
+            {
+                for (t += 1.5; t >= 1; t--) g.Tick(1 / 30.0); int want = Math.Clamp(from(), 0, full - W); cam = cam < 0 ? want : cam + (want - cam) / 8; fixed (uint* p = px) { var c = new Canvas((IntPtr)p, full, H); c.Clear(); r.Draw(c); }
+                for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { uint d = px[y * full + x + cam], ia = 255 - (d >> 24); int o = (y * W + x) * 3; uint C(int sh, int bg) => Math.Min(255, (d >> sh & 255) + (uint)bg * ia / 255); line[o] = (byte)C(16, 24 + y / 9); line[o + 1] = (byte)C(8, 18 + y / 14); line[o + 2] = (byte)C(0, 44 + y / 6); }
+                f.Write(line);
+            }
+        }
+        using (var f = File.Create(Path.Combine(dir, "kampf.rgb")))
+            foreach (var (act, party, pet) in new[] { (0, new[] { 0, 5, 2, 1 }, 0), (3, [0, 4, 7, 3], 2), (6, [8, 5, 6, 1], 5) })
+            {
+                var g = new Game(Save.New(), 21 + act); g.S.BestStage = 90; g.S.Party = [.. party]; g.S.Pets[pet] = 1; g.S.Pet = pet; g.S.Stage = g.S.MaxStage = act * 10 + 3; g.S.EventIn = 9999; g.T.HudY = 900;
+                foreach (var h in g.S.Heroes) { h.Level = act * 9 + 22; h.Skills = [9, 9, 9, 9]; h.Gear[0] = g.RollItem(act * 10 + 3, 1, 0, 3); h.Gear[0]!.Slot = Slot.Waffe; h.Gear[0]!.Cls = h.Cls; }
+                void Hold() { foreach (var h in g.Heroes) { h.MaxHp = 1e6; h.Hp = 9e5; } }
+                g.StartStage(); for (int k = 0; k < 2500 && !(g.Phase == Phase.Fight && g.PhaseT < .1 && g.Encounter > 1); k++) { g.Tick(1 / 30.0); Hold(); }
+                double hit = g.Heroes.Sum(h => h.Atk * h.St.Speed); foreach (var m in g.Mobs) m.Hp = m.MaxHp = hit * 3.2; Shoot(f, g, 90, () => { Hold(); return (int)(g.Heroes.Max(h => h.X) * 3) - 560; });
+            }
+        using (var f = File.Create(Path.Combine(dir, "weltboss.rgb")))
+            foreach (int k in new[] { 1, 2 })
+            {
+                var g = new Game(Save.New(), 40 + k) { Today = () => (1, k) }; g.S.BestStage = g.S.MaxStage = g.S.Stage = 45; g.S.Party = [0, 1, 2, 3]; foreach (var h in g.S.Heroes) { h.Level = 48; h.Skills = [12, 12, 12, 12]; }
+                g.StartStage(); g.EnterWorld(); void Hold() { foreach (var h in g.Heroes) { h.MaxHp = 5e5; h.Hp = 4e5; } } for (int n = 0; n < 1500 && !(g.Giant is { } gi && g.Heroes.Any(h => Math.Abs(h.X - gi.X) < 90)); n++) { g.Tick(1 / 30.0); Hold(); } if (g.Giant is { } m) { m.MaxHp = 9e4; m.Hp = 6e4; }
+                Shoot(f, g, 100, () => { Hold(); return (int)((g.Giant?.X ?? g.Heroes[0].X) * 3) - 720; });
+            }
+        return 0;
+    }
+}

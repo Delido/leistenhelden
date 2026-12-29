@@ -1,0 +1,76 @@
+# Ausrüstung
+
+![Verschiedene Ausrüstung](../bilder/wiki/ausruestung.png)
+
+Jeder Held trägt sieben Teile: Waffe, Helm, Rüstung, Handschuhe, Stiefel, Ring, Amulett. Waffen passen nur zu ihrer Klasse, alles andere kann jeder tragen. Es gibt 612 Grundgegenstände aus 12 Materialien.
+
+Zum Anlegen ziehst du ein Teil aus dem Beutel auf seinen Platz oder machst einen Doppelklick. Fährst du mit der Maus darüber, siehst du links das angelegte und rechts das neue Teil.
+
+## Seltenheiten
+
+| | Seltenheit | Grundwerte | Zusatzwerte höchstens |
+|---|---|---|---|
+| <img src="../bilder/wiki/selten-0.png" width="40" alt="Gewöhnlich"> | **Gewöhnlich** | ×1 | 0 |
+| <img src="../bilder/wiki/selten-1.png" width="40" alt="Ungewöhnlich"> | **Ungewöhnlich** | ×1,15 | 2 |
+| <img src="../bilder/wiki/selten-2.png" width="40" alt="Selten"> | **Selten** | ×1,32 | 2 |
+| <img src="../bilder/wiki/selten-3.png" width="40" alt="Episch"> | **Episch** | ×1,55 | 3 |
+| <img src="../bilder/wiki/selten-4.png" width="40" alt="Legendär"> | **Legendär** | ×1,85 | 3 |
+| <img src="../bilder/wiki/selten-5.png" width="40" alt="Mythisch"> | **Mythisch** | ×2,2 | 4 |
+| <img src="../bilder/wiki/selten-6.png" width="40" alt="Uralt"> | **Uralt** | ×2,6 | 4 |
+| <img src="../bilder/wiki/selten-7.png" width="40" alt="Astral"> | **Astral** | ×3,1 | 5 |
+| <img src="../bilder/wiki/selten-8.png" width="40" alt="Göttlich"> | **Göttlich** | ×3,7 | 5 |
+| <img src="../bilder/wiki/selten-9.png" width="40" alt="Kosmisch"> | **Kosmisch** | ×4,5 | 6 |
+
+Teile ab der Seltenheit **Legendär** können eine besondere Kraft tragen.
+
+## Kräfte
+
+| Kraft | Wirkung |
+|---|---|
+| **Kettenblitz** | 20 % der Treffer springen auf 3 weitere Gegner über (60 % Schaden). |
+| **Kettenreaktion** | Besiegte Gegner explodieren für 80 % Angriff. |
+| **Vampirfürst** | +8 % Lebensraub. |
+| **Goldrausch** | +60 % Gold für die ganze Gruppe. |
+| **Doppelschlag** | 25 % Chance, sofort erneut zuzuschlagen. |
+| **Dornenpanzer** | Wirft 60 % des erlittenen Schadens zurück. |
+| **Phönix** | Steht einmal pro Stufe mit 50 % Leben wieder auf. |
+| **Titanentöter** | +60 % Schaden gegen Bosse. |
+| **Zeitriss** | Fähigkeiten laden 25 % schneller. |
+| **Übertakter** | +1 % Schaden je 1 % CPU-Auslastung deines PCs. |
+| **Nachteule** | +40 % Schaden zwischen 20 und 6 Uhr. |
+| **Bildschirmschoner** | +50 % Schaden, sobald du 1 Minute nicht am PC bist. |
+
+## Sets
+
+Set-Teile gibt es vor allem im Verlies der Archive. Die Wirkungen addieren sich.
+
+| Set | 2 Teile | 4 Teile | 6 Teile |
+|---|---|---|---|
+| **Firewall** | +18 % Leben | +35 % Rüstung | Dornenpanzer |
+| **Overclock** | +10 % Angriffstempo | +22 % Angriff | Übertakter |
+| **Quantensprung** | +6 % Krit-Chance | +45 % Krit-Schaden | Doppelschlag |
+| **Goldesel** | +35 % Goldfund | +35 % Beuteglück | Goldrausch |
+| **Kernel-Panik** | +14 % Angriff | +35 % Bossschaden | Titanentöter |
+| **Ewiger Cache** | +9 % Abklingzeit | +25 % Erfahrung | Zeitriss |
+| **Blutdruck** | +2 % Lebensraub | +28 % Leben | Vampirfürst |
+| **Nachtschicht** | +6 % Ausweichen | +9 % Krit-Chance | Nachteule |
+
+## Zerlegen, Verschmelzen, Würfeln
+
+- **Zerlegen** macht aus einem Teil Staub. Ab „Selten“ kommt Schmiedematerial dazu.
+- **Verschmelzen** macht aus drei Teilen gleicher Seltenheit ein neues der nächsten Seltenheit.
+- **Würfel** (ab Stufe 1-5): Zusatzwerte neu auswürfeln, einen Wert hinzufügen oder die Seltenheit erhöhen. Das kostet Staub.
+- **Sperren** schützt ein Teil vor alldem. Gesperrte Teile überstehen auch einen Systemneustart.
+
+## Training
+
+Mit Gold kaufst du dauerhafte Stufen für alle Helden. Ein Systemneustart setzt sie zurück.
+
+| Training | Wirkung |
+|---|---|
+| **Waffenmeister** | +4 % Angriff je Stufe |
+| **Ausdauer** | +4 % Leben je Stufe |
+| **Schmiedekunst** | +4 % Rüstung je Stufe |
+| **Goldnase** | +3 % Gold je Stufe |
+| **Schatzsucher** | +3 % Beuteglück je Stufe |
+| **Lehrmeister** | +3 % Erfahrung je Stufe |
