@@ -9,7 +9,7 @@ Neun Pixelhelden laufen über die ganze Breite der Leiste, kämpfen von selbst u
 <a href="LICENSE"><img src="https://img.shields.io/badge/Lizenz-MIT-6fcf6a?style=for-the-badge" alt="MIT-Lizenz"></a>
 </p>
 
-<h3 align="center"><a href="https://github.com/Delido/leistenhelden/releases/latest/download/Leistenhelden.exe">⬇ Jetzt herunterladen</a> &nbsp;·&nbsp; <a href="wiki/Home.md">📖 Wiki</a> &nbsp;·&nbsp; <a href="https://github.com/Delido/leistenhelden/issues">🐞 Fehler melden</a></h3>
+<h3 align="center"><a href="https://github.com/Delido/leistenhelden/releases/latest/download/Leistenhelden.exe">⬇ Jetzt herunterladen</a> &nbsp;·&nbsp; <a href="https://github.com/Delido/leistenhelden/wiki">📖 Wiki</a> &nbsp;·&nbsp; <a href="https://github.com/Delido/leistenhelden/issues">🐞 Fehler melden</a></h3>
 
 <p align="center"><img src="bilder/kampf.webp" width="100%" alt="Die Gruppe kämpft sich durch drei Welten"></p>
 
@@ -25,7 +25,7 @@ Du kannst einfach zuschauen. Oder du tüftelst an Skillbäumen, schmiedest Ausr�
 
 ![Alle neun Klassen](bilder/wiki/helden.png)
 
-Jeder Held hat vier Fähigkeiten und einen eigenen Skillbaum mit drei Pfaden. Ab Level 50 wählst du eine Spezialisierung mit neuem Aussehen und eigener Superfähigkeit. Wird dein Ritter Paladin oder Todesritter? [Alle Klassen im Wiki](wiki/Helden.md)
+Jeder Held hat vier Fähigkeiten und einen eigenen Skillbaum mit drei Pfaden. Ab Level 50 wählst du eine Spezialisierung mit neuem Aussehen und eigener Superfähigkeit. Wird dein Ritter Paladin oder Todesritter? [Alle Klassen im Wiki](https://github.com/Delido/leistenhelden/wiki/Helden)
 
 ![Der Skillbaum des Magiers](bilder/skillbaum.png)
 
@@ -33,7 +33,7 @@ Jeder Held hat vier Fähigkeiten und einen eigenen Skillbaum mit drei Pfaden. Ab
 
 <p align="center"><img src="bilder/weltboss.webp" width="100%" alt="Kampf gegen Montagor und Terabyte"></p>
 
-Montags kommt Montagor, der Drache des Weckers. Freitags wartet Feierabend, der ewige Lich. Du hast fünf Anläufe am Tag, und dein Schaden bleibt bis Mitternacht bestehen. Wer gewinnt, bekommt eine Trophäe, die es nirgends sonst gibt. [Alle sieben Riesen](wiki/Weltbosse.md)
+Montags kommt Montagor, der Drache des Weckers. Freitags wartet Feierabend, der ewige Lich. Du hast fünf Anläufe am Tag, und dein Schaden bleibt bis Mitternacht bestehen. Wer gewinnt, bekommt eine Trophäe, die es nirgends sonst gibt. [Alle sieben Riesen](https://github.com/Delido/leistenhelden/wiki/Weltbosse)
 
 ## Acht Welten
 
@@ -43,7 +43,7 @@ Montags kommt Montagor, der Drache des Weckers. Freitags wartet Feierabend, der 
 | ![Gruft des Papierkorbs](bilder/wiki/welt-3.png) | ![Kernel-Schmiede](bilder/wiki/welt-4.png) |
 | ![Meer der Downloads](bilder/wiki/welt-5.png) | ![Cloud-Zitadelle](bilder/wiki/welt-6.png) |
 
-Zwei Welten verraten wir hier nicht. [Im Wiki](wiki/Welten-und-Bosse.md) stehen alle, mit Spoilern.
+Zwei Welten verraten wir hier nicht. [Im Wiki](https://github.com/Delido/leistenhelden/wiki/Welten-und-Bosse) stehen alle, mit Spoilern.
 
 ## Beute, Beute, Beute
 
