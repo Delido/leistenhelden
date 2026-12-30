@@ -19,7 +19,7 @@ static class Stars
         new("Schwert", 0xFFFF8A70, "AKAKAAKA", "8,96 23,80 20,48 54,82 37,65 53,48 67,33 80,19 96,3", "00111456", "Erster Schlag", "Der erste Treffer gegen jeden Gegner macht doppelten Schaden."),
         new("Schild", 0xFF7DB4FF, "DHDHDHDH", "50,97 28,80 72,80 16,56 84,56 16,26 84,26 50,14 50,52", "00012345", "Schildwache", "Zu Beginn jedes Kampfes bekommt jeder Held einen Schild über 12 % des Lebens."),
         new("Münze", 0xFFFFD75E, "GMGMGMGM", "50,95 22,82 78,82 8,52 92,52 22,20 78,20 50,7 50,50", "00012345", "Goldader", "Jeder 30. Gegner platzt auf und bringt 15-mal so viel Gold."),
-        new("Buch", 0xFFB8E07A, "XRXRXRXR", "50,88 24,94 76,94 6,82 94,82 6,30 94,30 28,20 50,34", "00012345", "Fernstudium", "Helden außerhalb der Gruppe lernen genauso schnell mit."),
+        new("Buch", 0xFFB8E07A, "XRXRXRXR", "50,88 24,94 76,94 6,82 94,82 6,30 94,30 28,20 50,34", "00012345", "Fernstudium", "Helden auf der Ersatzbank lernen halb so schnell mit. Ohne dieses Bild lernt nur, wer kämpft."),
         new("Auge", 0xFF7DE8F2, "CKCKCKCK", "4,52 24,28 24,76 50,16 50,88 76,28 76,76 96,52 50,52", "00012345", "Wacher Blick", "Kritische Treffer markieren den Gegner: 3 Sekunden lang nimmt er 20 % mehr Schaden."),
         new("Kelch", 0xFFFF9AC0, "HLHLHLHH", "50,95 28,95 72,95 50,68 26,48 74,48 14,16 86,16 50,22", "00003345", "Siegestrunk", "Jeder besiegte Gegner heilt die Gruppe um 3 % Leben."),
         new("Wolf", 0xFFC8D4E4, "SOSOSOSO", "50,95 34,74 66,74 14,54 86,54 22,30 78,30 14,6 86,6", "00012345", "Leitwolf", "Dein Begleiter kämpft mit und beißt alle 2,5 Sekunden kräftig zu."),

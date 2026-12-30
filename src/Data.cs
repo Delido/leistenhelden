@@ -29,7 +29,7 @@ static class Data
     public static readonly string[] Rarities = ["Gewöhnlich", "Ungewöhnlich", "Selten", "Episch", "Legendär", "Mythisch", "Uralt", "Astral", "Göttlich", "Kosmisch"];
     public static readonly uint[] RarityColor = [0xFFA9A6B8, 0xFF6FCF6A, 0xFF4FA4F7, 0xFFB57BF5, 0xFFF0A03C, 0xFFE8505B, 0xFF2FD3B5, 0xFF7DE8F2, 0xFFFFE27A, 0xFFFF7AD9];
     public static readonly double[] RarityMul = [1, 1.15, 1.32, 1.55, 1.85, 2.2, 2.6, 3.1, 3.7, 4.5];
-    /// <summary>Ab dieser Stufe fällt die Seltenheit. Verschmelzen, Wanderschmied und Händler kommen höchstens eine darüber hinaus.</summary>
+    /// <summary>Ab dieser Stufe fällt die Seltenheit. Verschmelzen, Veredeln, Wanderschmied und Händler kommen höchstens eine darüber hinaus.</summary>
     public static readonly int[] RarityFrom = [0, 0, 0, 20, 40, 60, 80, 105, 130, 160];
     public static int RarityCap(int stage) => RarityFrom.Count(f => stage >= f) - 1;
     /// <summary>Fassungen in einem Teil. Ein Edelstein wirkt dort mit halber Kraft, dafür passt jede Art in jedes Teil einmal.</summary>
@@ -47,7 +47,7 @@ static class Data
     [
         new("Kettenblitz", "20 % der Treffer springen auf 3 weitere Gegner über (60 % Schaden)."), new("Kettenreaktion", "Besiegte Gegner explodieren für 80 % Angriff."),
         new("Vampirfürst", "+8 % Lebensraub."), new("Goldrausch", "+60 % Gold für die ganze Gruppe."), new("Doppelschlag", "25 % Chance, sofort erneut zuzuschlagen."),
-        new("Dornenpanzer", "Wirft 60 % des erlittenen Schadens zurück."), new("Phönix", "Steht einmal pro Stufe mit 50 % Leben wieder auf."), new("Titanentöter", "+60 % Schaden gegen Bosse."),
+        new("Dornenpanzer", "Wirft 60 % des erlittenen Schadens zurück."), new("Phönix", "Steht mit 30 % Leben wieder auf. Rettet pro Stufe nur einen Helden der Gruppe."), new("Titanentöter", "+60 % Schaden gegen Bosse."),
         new("Zeitriss", "Fähigkeiten laden 25 % schneller."), new("Übertakter", "+1 % Schaden je 1 % CPU-Auslastung deines PCs."), new("Nachteule", "+40 % Schaden zwischen 20 und 6 Uhr."),
         new("Bildschirmschoner", "+50 % Schaden, sobald du 1 Minute nicht am PC bist."),
     ];

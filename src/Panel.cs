@@ -111,7 +111,7 @@ sealed partial class Panel : Window
     }
     /// <summary>Beutel gesehen: Beim Verlassen verschwinden die Neu-Marken</summary>
     void Seen() { if (_tab == 1) foreach (var x in S.Bag) x.New = false; }
-    public void ShowTab(int i) { if (i != _tab) { Seen(); _confirmRebirth = _confirmReset = false; _note = ""; } _tab = i; _scroll = null; if (i == 13) S.WorldSeen = S.WorldDay; Refresh(); }
+    public void ShowTab(int i) { _send = -1; if (i != _tab) { Seen(); _confirmRebirth = _confirmReset = false; _note = ""; } _tab = i; _scroll = null; if (i == 13) S.WorldSeen = S.WorldDay; Refresh(); }
     void Refresh()
     {
         double off = _scroll?.VerticalOffset ?? 0; _rev = G.Rev; _live.Clear(); _anim.Clear(); _spots.Clear(); _tiles.Clear(); if (_drag != null) EndDrag(); Ui.Show(_tab); _back.InvalidateVisual(); _todo = Todos();
@@ -194,19 +194,16 @@ sealed partial class Panel : Window
     FrameworkElement Heroes()
     {
         var c = Data.Classes[_hero]; var h = S.Heroes[_hero]; var st = HeroStats.Of(S, h); bool open = c.UnlockStage <= S.BestStage; int pos = S.Party.IndexOf(_hero), slots = Data.PartySlots(S.BestStage);
-        var bench = new UniformGrid { Rows = 1, Margin = new Thickness(0, 9, 0, 9) };
-        for (int i = 0; i < Data.Classes.Length; i++)
-        {
-            int k = i; bool un = Data.Classes[i].UnlockStage <= S.BestStage; var t = V(T(un ? Data.Classes[i].Name : "???", 12, un ? Txt : Dim, true), un ? T($"Level {S.Heroes[i].Level}", 13, B(Sprites.Mix(Rank.Of(S.Heroes[i].Level), 0xFFFFFFFF, .25)), true) : T($"Ab {Data.StageName(Data.Classes[i].UnlockStage).Split(' ')[0]}", 11, Dim), T(un && S.Party.Contains(i) ? "In Gruppe" : "", 10, Accent)); t.VerticalAlignment = VerticalAlignment.Center; t.Margin = new Thickness(5, 0, 0, 0);
-            var b = Btn(H(Face(i, 3, 46, 14, un ? 1 : .15), t), () => Do(() => { _hero = k; _node = -1; }), _hero == i, true, 10); b.HorizontalContentAlignment = HorizontalAlignment.Left; b.Padding = new Thickness(3); b.Margin = new Thickness(0, 0, i == 8 ? 0 : 5, 0); bench.Children.Add(Badge(b, TodoN(i)));
-        }
+        var bench = Lineup();
         if (_sub == 1) return TreePage(h, c, open, bench);
         // Links: der Held mit allem, was er trägt
         Button GT(Slot sl) { var it = h.Gear[(int)sl]; var b = Tile(it, sl, _hero, () => { Pick(h, sl); ShowTab(1); }, false, 80); b.Margin = new Thickness(0, 0, 0, 12); if (it == null) b.ToolTip = sl + ": leer. Klick zeigt, was im Beutel passt."; return b; }
         var doll = Doll(h, open, GT, 86);
         var party = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) }; void PB(string n, Action a, bool en) { var b = Btn(n, () => Do(() => { a(); G.LeaveRun(); G.StartStage(); }), false, en); b.Margin = new Thickness(0, 0, 6, 0); b.Padding = new Thickness(11, 4, 11, 5); party.Children.Add(b); }
         if (pos >= 0) { PB("Weiter nach vorne", () => { S.Party.RemoveAt(pos); S.Party.Insert(pos - 1, _hero); }, pos > 0); PB("Weiter nach hinten", () => { S.Party.RemoveAt(pos); S.Party.Insert(pos + 1, _hero); }, pos < S.Party.Count - 1); }
-        else if (!open) party.Children.Add(T($"Wird auf Stufe {Data.StageName(c.UnlockStage)} freigeschaltet.", 13, Txt)); else { party.Children.Add(Pad(T("Tauschen mit:", 13, Txt), 0, 0, 4)); foreach (int o in S.Party.ToArray()) { var b = Btn(Bust(o, S.Heroes[o].Look, 2), () => Do(() => { S.Party[S.Party.IndexOf(o)] = _hero; G.LeaveRun(); G.StartStage(); })); b.Padding = new Thickness(4, 0, 4, 0); b.Margin = new Thickness(7, 0, 0, 0); b.ToolTip = $"{c.Name} kämpft statt {Data.Classes[o].Name}"; System.Windows.Automation.AutomationProperties.SetName(b, "Tauschen mit " + Data.Classes[o].Name); party.Children.Add(b); } }
+        else if (!open) party.Children.Add(T($"Wird auf Stufe {Data.StageName(c.UnlockStage)} freigeschaltet.", 13, Txt));
+        else if (_send == _hero) party.Children.Add(T("Klick oben auf den Helden, den er ablösen soll.", 13, Accent, true));
+        else { var go = Look(Btn("Aufs Feld schicken", () => Do(() => _send = _hero)), Green, IcUp); go.FontSize = 15; go.Padding = new Thickness(14, 5, 14, 6); go.Margin = new Thickness(0, 0, 10, 0); AutomationProperties.SetName(go, "Aufs Feld schicken"); party.Children.Add(go); party.Children.Add(Pad(T("Sitzt auf der Ersatzbank", 12, Dim), 0, 0, 7)); }
         var headL = new Border { Child = V(HeroHead(h, h.Path > 0 ? $"{c.Name} · {Ways.Of(_hero, h.Path).Motto}" : c.Role, 25), party), Background = B(0xA80C0A12), Padding = new Thickness(12, 4, 12, 10) }; var ld = new DockPanel(); DockPanel.SetDock(headL, Dock.Top); ld.Children.Add(headL); doll.VerticalAlignment = VerticalAlignment.Bottom; doll.Margin = new Thickness(4, 6, 4, 2); ld.Children.Add(doll);
         var left = new Plate { Child = ld, Padding = new Thickness(12), Fill = Vista(486, 700, S.Stage % 80 / 10, null, 9, .16) };
         // Rechts oben: Werte mit farbigen Symbolen
@@ -226,6 +223,25 @@ sealed partial class Panel : Window
         var low = new DockPanel(); subs.Margin = new Thickness(0, 0, 0, 10); DockPanel.SetDock(subs, Dock.Top); low.Children.Add(subs); low.Children.Add(new ScrollViewer { Content = _sub switch { 0 => Skills(h, c, open), 2 => Gems(h), 4 => WayPage(h, c, open), _ => Skins(h) }, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false });
         var right = new DockPanel(); DockPanel.SetDock(stats, Dock.Top); right.Children.Add(stats); var treeB = Badge(tree, TodoN(_hero, 1)); DockPanel.SetDock(treeB, Dock.Top); right.Children.Add(treeB); right.Children.Add(Box(low, 9)); bench.Margin = new Thickness(0, 0, 0, 10);
         var d = new DockPanel(); var bar = TodoBar(); DockPanel.SetDock(bar, Dock.Top); d.Children.Add(bar); DockPanel.SetDock(bench, Dock.Top); d.Children.Add(bench); d.Children.Add(Cols(10, (Px(486), left), (Star(), right))); return d;
+    }
+    const uint Green = 0xFF3E8E48; int _send = -1;   // dieser Held wartet darauf, jemanden abzulösen
+    /// <summary>Alle Helden in einer Reihe: links das Feld in Kampfreihenfolge, daneben die Ersatzbank, rechts die gesperrten</summary>
+    FrameworkElement Lineup()
+    {
+        if (_send >= 0 && (S.Party.Contains(_send) || Data.Classes[_send].UnlockStage > S.BestStage)) _send = -1;
+        var all = Enumerable.Range(0, Data.Classes.Length).ToArray(); var spare = all.Where(i => !S.Party.Contains(i) && Data.Classes[i].UnlockStage <= S.BestStage).ToArray(); var shut = all.Where(i => Data.Classes[i].UnlockStage > S.BestStage && !S.Party.Contains(i)).ToArray(); var parts = new List<(GridLength, UIElement)>();
+        void Group(string title, Brush col, int[] who) { if (who.Length == 0) return; var u = new UniformGrid { Rows = 1 }; foreach (int i in who) { var t = Tile(i); t.Margin = new Thickness(0, 0, i == who[^1] ? 0 : 5, 0); u.Children.Add(t); } var cap = T(title, 12, col, true); cap.TextWrapping = TextWrapping.NoWrap; cap.Margin = new Thickness(1, 0, 0, 3); parts.Add((new GridLength(who.Length, GridUnitType.Star), V(cap, u))); }
+        FrameworkElement Tile(int i)
+        {
+            int k = i, at = S.Party.IndexOf(i); var d = Data.Classes[i]; bool un = at >= 0 || d.UnlockStage <= S.BestStage, pick = _send >= 0 && at >= 0;
+            FrameworkElement last = pick ? T("Ablösen", 12, Accent, true) : at >= 0 ? T(at == 0 ? "Ganz vorne" : $"Platz {at + 1}", 11, Dim) : T(un ? "" : "Gesperrt", 11, Dim);
+            if (un && at < 0) { var go = Look(Btn(_send == i ? "Abbrechen" : "Einsetzen", () => Do(() => { _send = _send == k ? -1 : k; _hero = k; _node = -1; })), _send == i ? 0xFF7A4A4A : Green, ""); go.Click += (_, e) => e.Handled = true;   /* sonst zählt der Klick auch für die Karte dahinter */ go.Tag = null; go.FontSize = 11; go.Padding = new Thickness(4, 0, 4, 1); go.HorizontalAlignment = HorizontalAlignment.Left; go.ToolTip = _send == i ? null : $"{d.Name} aufs Feld schicken"; AutomationProperties.SetName(go, "Einsetzen: " + d.Name); last = go; }
+            var t = V(T(un ? d.Name : "???", d.Name.Length > 8 ? 11 : 12, un ? Txt : Dim, true), un ? T($"Level {S.Heroes[i].Level}", 13, B(Sprites.Mix(Rank.Of(S.Heroes[i].Level), 0xFFFFFFFF, .25)), true) : T($"Ab {Data.StageName(d.UnlockStage).Split(' ')[0]}", 11, Dim), last); t.VerticalAlignment = VerticalAlignment.Center; t.Margin = new Thickness(4, 0, 0, 0);
+            var b = Btn(H(Face(i, 3, 43, 14, un ? 1 : .15), t), () => Do(() => { if (pick) { if (G.Field(_send, k)) _hero = _send; _send = -1; } else { _hero = k; _send = -1; } _node = -1; }), _hero == i && !pick, true, 10); b.HorizontalContentAlignment = HorizontalAlignment.Left; b.Padding = new Thickness(3); b.Height = 66;
+            if (pick) { b.BorderBrush = Accent; b.BorderThickness = new Thickness(2); b.ToolTip = $"{Data.Classes[_send].Name} kämpft statt {d.Name}. Die Stufe beginnt von vorn."; } AutomationProperties.SetName(b, (pick ? "Ablösen: " : "Held: ") + (un ? d.Name : "gesperrt")); return Badge(b, pick ? 0 : TodoN(i));
+        }
+        Group(_send >= 0 ? $"Wen soll {Data.Classes[_send].Name} ablösen?" : $"Auf dem Feld ({S.Party.Count} von {Data.PartySlots(S.BestStage)})", _send >= 0 ? Accent : Txt, S.Party.ToArray()); Group("Ersatzbank", Txt, spare); Group("Noch gesperrt", Dim, shut);
+        var g = Cols(16, parts.ToArray()); g.Margin = new Thickness(0, 0, 0, 10); return g;
     }
     FrameworkElement Skills(HeroSave h, ClassDef c, bool open)
     {
@@ -384,7 +400,7 @@ sealed partial class Panel : Window
     {
         p.Children.Add(T("Zusatzwerte", 13, Txt, true, 12)); if (i.Affixes.Count == 0) p.Children.Add(T("Gewöhnliche Gegenstände haben keine. Veredle ihn zuerst.", 12, Dim)); Affixes(p, i);
         void D(string n, string d, double cost, bool can, Func<bool> f) { cost = G.Cost(cost); var b = Look(Btn($"{Fmt.N(cost)} Staub", () => Do(() => f()), false, can && S.Dust >= cost), Violet, n == "Veredeln" ? IcUp : IcDie); b.VerticalAlignment = VerticalAlignment.Center; b.Margin = new Thickness(8, 0, 0, 0); System.Windows.Automation.AutomationProperties.SetName(b, n); var dp = new DockPanel(); DockPanel.SetDock(b, Dock.Right); dp.Children.Add(b); dp.Children.Add(V(T(n, 13, Txt, true), T(d, 12, Dim))); p.Children.Add(new Border { Child = dp, Background = B(Ui.Row), CornerRadius = new CornerRadius(3), Padding = new Thickness(11, 9, 9, 9), Margin = new Thickness(0, 8, 0, 0) }); }
-        int mx = Data.MaxAffixes(i.Rarity); D("Neu würfeln", "Alle Zusatzwerte neu auslosen", Game.RerollCost(i), i.Affixes.Count > 0, () => G.Reroll(i)); D("Wert hinzufügen", $"{i.Affixes.Count} von {mx} Zusatzwerten", Game.AddCost(i), i.Affixes.Count < mx, () => G.AddRoll(i)); D("Veredeln", i.Rarity < 9 ? $"Wird {Data.Rarities[i.Rarity + 1]}" + (i.Rarity == 3 ? " mit Spezialkraft" : "") : "Höchste Seltenheit erreicht", Game.UpgradeCost(i), i.Rarity < 9, () => { bool ok = G.Upgrade(i); if (ok) Melt([i], [i], "VEREDELT", Places([i])); return ok; }); p.Children.Add(T($"Dein Vorrat: {Fmt.N(S.Dust)} Staub", 12, Dim, false, 9));
+        int mx = Data.MaxAffixes(i.Rarity); D("Neu würfeln", "Lost alle Zusatzwerte neu aus. Jeder Wurf kostet 25 % mehr.", Game.RerollCost(i), i.Affixes.Count > 0, () => G.Reroll(i)); D("Wert hinzufügen", $"{i.Affixes.Count} von {mx} Zusatzwerten", Game.AddCost(i), i.Affixes.Count < mx, () => G.AddRoll(i)); D("Veredeln", i.Rarity >= 9 ? "Höchste Seltenheit erreicht" : i.Rarity >= G.RarityMax ? $"Weiter ab Stufe {Data.StageName(Data.RarityFrom[i.Rarity])}" : $"Wird {Data.Rarities[i.Rarity + 1]}" + (i.Rarity == 3 ? " mit Spezialkraft" : ""), Game.UpgradeCost(i), i.Rarity < G.RarityMax, () => { bool ok = G.Upgrade(i); if (ok) Melt([i], [i], "VEREDELT", Places([i])); return ok; }); p.Children.Add(T($"Dein Vorrat: {Fmt.N(S.Dust)} Staub", 12, Dim, false, 9));
     }
 
     // ---------- Dungeons ----------
