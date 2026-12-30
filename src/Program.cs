@@ -45,11 +45,12 @@ sealed class Host : IDisposable
 {
     readonly System.Windows.Application _app; public readonly Game G; readonly Strip _strip; readonly Panel _panel; readonly Forms.NotifyIcon _tray; readonly DispatcherTimer _timer; readonly CancellationTokenSource _stop = new(); public readonly Updater Up;
     readonly Stopwatch _sw = Stopwatch.StartNew(); double _last, _acc, _save, _fs; bool _fullscreen; volatile bool _rescan; static readonly bool Perf = Environment.GetEnvironmentVariable("TD_PERF") == "1"; double _pf, _p0; int _pn;
+    Welcome? _welcome;
     public Host(System.Windows.Application app, bool updated = false)
     {
         _app = app; G = new Game(Save.Load()); var set = G.S.Set; try { G.T = TaskbarScanner.Scan(set.Monitor, set.Scale, set.HudRight); } catch (Exception e) { Program.Log("Scan: " + e.Message); }
         Up = new Updater(() => G.S.Set, () => G.S.Write(), Quit); _strip = new Strip(G); _panel = new Panel(this); _strip.HudClick += TogglePanel; _strip.ShopClick += () => { OpenPanel(); _panel.ShowTab(4); }; G.Sound += s => { if (s == Sfx.Focus || G.S.Set.Visible && !_fullscreen) Audio.Play(s, G.S.Set.Sound); };
-        G.StartStage(); if (G.Offline() is { } m) _strip.R.Notify(m, 0xFF7ED957); else if (G.S.PlaySeconds < 5) _strip.R.Notify("Klicke auf diese Pille, um deine Helden zu verwalten", 0xFFB57BF5);
+        G.StartStage(); _welcome = G.Offline(); if (_welcome != null) _strip.R.Notify("Willkommen zurück!", 0xFF7ED957); else if (G.S.PlaySeconds < 5) _strip.R.Notify("Klicke auf diese Pille, um deine Helden zu verwalten", 0xFFB57BF5);
         if (Environment.GetEnvironmentVariable("TD_DEMO") == "1") { G.S.Pets[0] = 1; G.ChoosePet(0); G.Drops.Add(new Drop { Chest = true, X = 60, Y = 40, Life = 60, Quality = 1 }); }
         if (Environment.GetEnvironmentVariable("TD_DEMO") == "dungeon") G.Enter(0, 1);
         var menu = new Forms.ContextMenuStrip();
@@ -86,6 +87,7 @@ sealed class Host : IDisposable
         bool vis = G.S.Set.Visible && !_fullscreen; G.Visual = vis || dt < .5; _acc += dt; if (dt > 1) G.Visual = false; const double st = 1 / 30.0; while (_acc >= st) { if (_acc < 2 * st) G.Mark(); G.Tick(st); _acc -= st; }
         G.Visual = true; if ((_fs -= dt) <= 0) { _fs = .5; _fullscreen = G.S.Set.HideFullscreen && IsFullscreen(); _strip.R.Behind = WindowBehind(); }
         if ((_save += dt) > 30) { _save = 0; G.S.Write(); }
+        if (_welcome is { } w && now > 1.5 && !_fullscreen) { _welcome = null; if (w.Away.TotalMinutes >= 10) _panel.Greet(w); }   // im Vollbild wartet die Karte
         _strip.R.PanelOpen = _panel.IsVisible; _strip.Panel = _panel.IsVisible ? _panel.Hwnd : IntPtr.Zero; if (vis) G.Between(_acc / st, () => _strip.Frame(dt, true)); else _strip.Frame(dt, false); _panel.Live(dt);
         int pace = vis && G.Busy ? 15 : 30; if (_pace != pace) { _pace = pace; _timer.Interval = TimeSpan.FromMilliseconds(pace); }   // doppelt so viele Bilder, solange sich etwas bewegt
         if (Perf) { _pf += _sw.Elapsed.TotalSeconds - now; if (++_pn == 300) { Program.Log($"Leistung: {_pf / 300 * 1000:0.00} ms je Bild, {300 / (now - _p0):0} Bilder/s"); _pn = 0; _pf = 0; _p0 = now; } }

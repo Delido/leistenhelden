@@ -78,7 +78,7 @@ sealed partial class Game
         }
         if (Star(11) && (_dragon -= dt) <= 0)
         {
-            _dragon = 14; StarsUsed.Add(11); Shake = Math.Max(Shake, .2); foreach (var m in live) { if (!m.Alive) continue; Add(Vfx.Pillar, m.X, m.Y, 0xFFFF8A3C, .7, 10); m.Burn = best.Atk * .25; m.BurnLeft = 4; m.BurnColor = 0xFFFF8A3C; m.BurnBy = best; Hit(best, m, Roll(best, m, 1.5, out bool c), c, 0xFFFF8A3C, 2, false); }
+            _dragon = 14; StarsUsed.Add(11); Shake = Math.Max(Shake, .2); foreach (var m in live) { if (!m.Alive) continue; Add(Vfx.Pillar, m.X, m.Y, 0xFFFF8A3C, .7, 10); m.Sear(best, best.Atk * .25, 4, 0xFFFF8A3C); Hit(best, m, Roll(best, m, 1.5, out bool c), c, 0xFFFF8A3C, 2, false); }
         }
     }
     public void AutoStars(int first = 0) { Stars.Auto(S, first); Changed(); }

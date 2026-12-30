@@ -39,7 +39,7 @@ sealed class Save
     public int[] Stars = new int[Leistenhelden.Stars.Count]; public int StarTotal => BestStage + BestStage / 5 + Achieved.Count + Tower / 2; public int StarPoints => Math.Max(0, StarTotal - Stars.Sum()); public double Fame; public int FameStage; public HashSet<string> Owned = new(); public bool Has(string u) => Owned.Contains(u); public int BagTree => Math.Min(140, Heroes.Sum(Leistenhelden.Tree.BagOf)); public int BagFame => (Has("bag1") ? 50 : 0) + (Has("bag2") ? 100 : 0); public int BagSize => 60 + BagTree + BagFame;
     /// <summary>Wurde der Beutel kleiner als sein Inhalt, bleibt der Inhalt trotzdem liegen, bis er von selbst weniger wird</summary>
     public int BagKeep; public void KeepBag() { if (Bag.Count > BagSize) BagKeep = Bag.Count; } public int KeyMax => Has("keys") ? 20 : 10;
-    public int WorldDay, WorldSeen, WorldKind, WorldTries, WorldPaid, WorldLvl; public double WorldHp; public long WorldKills; public int[] Relics = new int[7]; public int[] Mats = new int[9]; public int ForgeRank = 1; public double ForgeXp; public long Crafted; public long StagesCleared, DungeonsDone, Elites, QuestsDone;
+    public int WorldDay, WorldKind, WorldTries, WorldPaid, WorldLvl; public double WorldHp; public long WorldKills; public int[] Relics = new int[7]; public int[] Mats = new int[9]; public int ForgeRank = 1; public double ForgeXp; public long Crafted; public long StagesCleared, DungeonsDone, Elites, QuestsDone;
     public double EventIn = 120, ShopLeft; public List<Offer> Shop = new(); public long Events, Goblins, CursesBeaten, Bought;
     public Dictionary<string, long> Bestiary = new(); public HashSet<string> Achieved = new(), Aims = new(); public DateTime LastSeen = DateTime.UtcNow; public Settings Set = new();
 
@@ -86,7 +86,7 @@ sealed class HeroStats
     public double Atk, Hp, Def, Crit = 5, CritDmg = 50, Speed = 1, Leech, Dodge, Cdr, Gold, Magic, Xp, Boss; public HashSet<int> Powers = new();
     /// <summary>Skillbaum: Veränderungen und Verstärkung je Fähigkeit, Path = am weitesten ausgebauter Pfad oder -1</summary>
     public uint[] Mods = new uint[3]; public double[] Boost = new double[3]; public int Path = -1, Fast; public bool Way; double TreeScore => (Way ? 1.2 : 1) + Mods.Sum(m => System.Numerics.BitOperations.PopCount(m)) * .05 + Boost.Sum() * .15;
-    public double Score => Atk * Speed * (1 + Math.Min(Crit, 100) / 100 * CritDmg / 100) * (1 + Cdr / 250) * (1 + Boss / 300) * (1 + Powers.Count * .12) * TreeScore
+    public double Score => Atk * Speed * (1 + Math.Min(Crit, 100) / 100 * CritDmg / 100) * (1 + Cdr / 250) * (1 + Boss / 300) * (1 + Powers.Sum(p => Data.PowerWorth[p])) * TreeScore
         * Math.Sqrt(Hp * (1 + Def / 30 / Math.Max(1, Hp / 150)) * (1 + Leech / 20) / (1 - Dodge / 100)) * (1 + (Gold + Magic + Xp) / 1500);
 
     public static HeroStats Of(Save s, HeroSave h, Item? swap = null)

@@ -46,7 +46,7 @@ static class Chibi
         "...kk...............|...krrkkkkkkk.......|....krR111122kk.....|....kk1111222223k....|...k111122222333k....|..k11112223333334k...|..k1112233knnnnkkk...|..k112223knnsssssk...|..k11222ksssxssxsk...|..k12222ksssxssxsk...|..k12223kSssssssk....|...k2233kkSSsSSk.....|....kk333kkkkkk......",
         "....kkkk............|...k1122kk..........|....kkk122kk........|......k1122k........|.....k112223k.......|....k11222233k......|...k1112222333k.....|...kyyyyymmyYYk.....|.kkkkkkkkkkkkkkkkk..|k1111122222222333k..|.kkkkSssssssSkkkkk..|...kwsxsssxssk......|...kwwxsssxswk......|...kwwwwsswwwk......|....kwwwwwwwek......|.....kkewwwek.......",
         ".......kkkk.........|......kyyyYk........|.....k22yY22k.......|....k112yY223k......|...k1122yY2233k.....|...kyyyyyyyYYYk.....|..k11kkkkkkkkkk.....|..k112knnnnnnsk.....|..k112kssssssssk....|..k122kssxssxsk.....|..k122kssxssxsk.....|..kk22kSsssssSk.....|....kk2kkSSSkk......",
-        "......kkkkkk........|....kk112222kk......|...k1112222233k.....|..k111222223333k....|..k1122233333334k...|..k112233kkkkkkkk...|..k12223kNNNNNNNk...|..k12223kkffkkffk...|..k12223krrrrrrrk...|..k22233krrrRrrRk...|...k2333kkrrRRRk....|....kk33kkkkkkk.....",
+        "......kkkkkk........|....kk112222kk......|...k1112222233k.....|..k111222223333k....|..k1122233333334k...|..k112233kkkkkkkk...|..k12223kssxssxsk...|..k12223kssxssxsk...|..k12223krrrrrrrk...|..k22233krrrRrrRk...|...k2333kkrrRRRk....|....kk33kkkkkkk.....",
         ".kk............kk...|kwek..........kwek..|kweek.kkkkkk.kweek..|.keekkhhhggGkkeEk...|..kEkhwhhgggGkEk....|...kkyyyyyyYYYkk.....|...koosssssssOk.....|...koosxssxsSOk.....|...koosxssxsSOk.....|...koorssssrSOk.....|...koooooooooOk.....|....kooOooOoOk......|.....kkoOkOkk.......",
         "......kkkkk.........|....kk11222kk.......|...k1112222223k.....|..k111222333333k....|..k1122333kkkkkkk...|..k112233kwweeeek...|..k12223kwweeeeek...|..k12223kekkeekkk...|..k12223kekveekvk...|..k12223keeekeeek...|..k22233kkewewewk...|...k2333kkEkEkEk....|....kk33kkkkkkk.....",
         "......kkkkkkk.......|....kknnnnnnnkk.....|...knnwwnnnnnNNk....|..knnwnnnnnnnNNNk...|..knnnnnnnnnNNNNk...|..kkkkkyyykkyyykk...|..kNNkywbbyywbbYk...|..kNNkybbbyybbbYk...|..kNNkkyyykkyyykk...|..kNNkssssssssSk....|..kkNkoooosooooSk...|...kkkooookoooOk....|.....kkkSSSSkkk.....",
@@ -109,8 +109,13 @@ static class Chibi
         }
         void Rows(IReadOnlyList<string> r, int x0, int y0, int from, int to) { for (int y = from; y < to; y++) for (int x = 0; x < r[y].Length; x++) { char c = r[y][x]; int yy = y0 + y, xx = x0 + x; if (c != '.' && yy >= 0 && yy < H && xx >= 0 && xx < W) o[yy * W + xx] = Col(c); } }
         int split = body.Length - 3, top = H - body.Length; if (look != null) Behind(look, o, Col, frame, dx, up - sink, top, top - head.Length + 1 - up + sink);
-        if (robe) { // der Saum schwingt, unten weiter als oben
-            for (int r = split; r < body.Length; r++) Rows(body, Ox + (walk ? (int)Math.Round(Math.Sin(step * Math.PI / 4) * (r - split + 1) * .55) : 0), top, r, r + 1); }
+        if (robe && walk)
+        {   // der Saum schwingt, darunter treten abwechselnd die Füße hervor
+            int sway(int n) => (int)Math.Round(Math.Sin(step * Math.PI / 4) * n * .7); Rows(body, Ox + sway(1), top - 1, split + 1, split + 2); Rows(body, Ox + sway(2), top - 1, split + 2, split + 3);
+            foreach (int f in new[] { (step + 4) % 8, step }) if (Lift[f] == 0) { int fx = Ox + 7 + Stride[f] * 3 / 4; for (int x = 0; x < 6; x++) { o[(H - 1) * W + fx + x] = Pal['k']; o[(H - 2) * W + fx + x] = Pal[x is 0 or 5 ? 'k' : x < 3 ? 'n' : 'N']; } }
+        }
+        else if (robe) {
+            for (int r = split; r < body.Length; r++) Rows(body, Ox, top, r, r + 1); }
         else if (walk || hit && q is >= 2 and < 5) {
             var leg = (plate ? PlateLeg : BootLeg).Split('|'); if (!plate) for (int x = 5; x < 15; x++) o[(H - 3) * W + Ox + x] = Pal['k'];
             foreach (int f in new[] { (step + 4) % 8, step }) { Rows(leg, Ox + 7 + Stride[f], H - 3 - Lift[f], 0, 3); if (f != step) for (int i = (H - 4) * W; i < o.Length; i++) if (o[i] != 0) o[i] = Sprites.Mix(o[i], Pal['k'], .35); }   // das hintere Bein liegt im Schatten

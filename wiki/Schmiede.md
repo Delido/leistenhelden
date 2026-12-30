@@ -7,7 +7,7 @@ Ab Stufe 1-3 schmiedest du unter **Lager → Schmiede** eigene Teile. Du bestimm
 | | Material | Woher | Für diese Wunschwerte |
 |---|---|---|---|
 | <img src="../bilder/wiki/material-0.png" width="40" alt="Grasfaser"> | **Grasfaser** | Wiesen des Desktops | Leben, Goldfund |
-| <img src="../bilder/wiki/material-1.png" width="40" alt="Frostsplitter"> | **Frostsplitter** | Frostige Registry | Rüstung, Abklingzeit |
+| <img src="../bilder/wiki/material-1.png" width="40" alt="Frostsplitter"> | **Frostsplitter** | Frostige Registry | Rüstung, Fähigkeitstempo |
 | <img src="../bilder/wiki/material-2.png" width="40" alt="Knochenstaub"> | **Knochenstaub** | Gruft des Papierkorbs | Krit-Chance, Lebensraub |
 | <img src="../bilder/wiki/material-3.png" width="40" alt="Glutkern"> | **Glutkern** | Kernel-Schmiede | Angriff |
 | <img src="../bilder/wiki/material-4.png" width="40" alt="Tiefseeperle"> | **Tiefseeperle** | Meer der Downloads | Erfahrung, Beuteglück |

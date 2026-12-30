@@ -61,9 +61,9 @@ sealed class Renderer
             if (m.Dying > 0) continue;   // zerfällt in Partikel
             Shadow(c, PX(m.X), PY(t.At(m.X)), m.Giant ? 36 : m.Boss ? 22 : 7, s, bob);
             if (m.Boss) c.Glow(PX(m.X), y + sp.H * s / 2, 26, 22, s, 0xFFFF3A48, .16 + .05 * Math.Sin(G.Time * 4)); else if (m.Elite) c.Glow(PX(m.X), y + sp.H * s / 2, 12, 11, s, m.Affix >= 0 ? Unit.AffixColors[m.Affix] : 0xFFFFC850, .3 + .1 * Math.Sin(G.Time * 6)); else if (d.Sprite == "flame") c.Glow(PX(m.X), y + sp.H * s / 2, 11, 11, s, Sprites.Ramp(d.Hue, d.Sat, d.Light)[1], .25 + .06 * Math.Sin(G.Time * 11 + m.X));
-            c.Sprite(sp, x, y, ms, flip, m.Dying > 0 ? m.Dying / .35 : 1, m.Dying > 0 ? .7 : m.Flash * (m.Boss ? .28 : .7), false, m.Spawn > 0 ? surf : int.MaxValue);
+            c.Sprite(sp, x, y, ms, flip, m.Dying > 0 ? m.Dying / .35 : 1, m.Dying > 0 ? .7 : m.Flash * (m.Boss ? .2 : .32), false, m.Spawn > 0 ? surf : int.MaxValue);
             if (m.Shield > 0) Bubble(c, PX(m.X), y + sp.H * s * 6 / 10, 30, 25, s, BossMoves.Of(d.Sprite).First(v => v.Kind == Move.Shield).Color, m.Shield / m.ShieldMax);
-            y += sp.Top * ms; if (m.Giant && m.Alive && m.Spawn <= 0) GiantBar(c, m, PX(m.X), Math.Max(12 * s, y - 5 * s), s); if (m.Stun > 0 && m.Alive) c.Text("Z", PX(m.X) + 4 * s, y - 3 * s, Math.Max(1, s - 1), 0xFF7DE8F2);
+            y += sp.Top * ms; if (m.Giant && m.Alive && m.Spawn <= 0) GiantBar(c, m, PX(m.X), Math.Max(12 * s, y - 5 * s), s); if (m.Weak > 0 && m.Alive && m.Spawn <= 0) { int wx = PX(m.X) - (m.Boss ? 21 : 10) * s, wy = y - 4 * s; c.Rect(wx, wy, 3 * s, s, 0xFF8AE05C); c.Rect(wx + s, wy + s, s, s, 0xFF8AE05C); } if (m.Stun > 0 && m.Alive) c.Text("Z", PX(m.X) + 4 * s, y - 3 * s, Math.Max(1, s - 1), 0xFF7DE8F2);
             if (m.Alive && m.Spawn <= 0 && !m.Giant && (m.Hp < m.MaxHp || m.Boss || m.Elite)) Bar(c, PX(m.X), y - 3 * s, m.Boss ? 34 : 12, s, m.Hp / m.MaxHp, m.Boss ? 0xFFE8505B : m.Elite ? 0xFFFFD75E : 0xFFE04A55);
             if (m.Boss && !m.Giant && m.Alive && m.Shield > 0) c.Rect(PX(m.X) - 17 * s, y - 3 * s, (int)(34 * s * m.Shield / m.ShieldMax), s, 0xFFB8F0FF);
             if (m.Casting is { } mv && m.Alive) Cast(c, m, mv, PX(m.X), Math.Max(12 * s, y - 5 * s) + (m.Giant ? 13 : -3) * s, s, PX, PY);
@@ -75,6 +75,7 @@ sealed class Renderer
             var d = Data.Pets[pet.Cls]; var sp = Sprites.Mob(d.Sprite, d.Hue, d.Sat, d.Light, (pet.Walk > 0 ? 12 : 0) + (int)(G.Time * (pet.Walk > 0 ? 11 : 6)) % 8); double hop = pet.Walk > 0 ? Math.Abs(Math.Sin(pet.Walk)) : 0;
             int ps = Math.Max(1, (int)Math.Round(s * .62)); c.Sprite(sp, PX(pet.X) - sp.W * ps / 2, PY(pet.Y + hop) - (sp.H - 1) * ps, ps);   // Tiere eine Stufe feiner, damit sie klar kleiner als die Helden sind
         }
+        foreach (var e in G.Vfxs) if (e.Kind == Vfx.Explosion) Effects.Draw(c, e, t, PX(e.X), PY(e.Y), s);   // hinter den Helden, sonst verschwinden sie im Feuerball
         for (int i = G.Heroes.Count - 1; i >= 0; i--)
         {
             var h = G.Heroes[i]; if (h.Ghost) continue; bool dead = !h.Alive;
@@ -84,15 +85,14 @@ sealed class Renderer
             int hs = h.Big > 0 ? s + Math.Max(1, s / 2) : s, x = PX(h.X + dir * lunge) - sp.W * hs / 2, y = PY(h.Y) - (sp.H - 1) * hs; double a = dead ? .3 : h.Spawn > 0 ? Math.Max(0, 1 - h.Spawn * 2) : 1;
             if (!dead) { Shadow(c, PX(h.X), PY(t.At(h.X)), 7, s, h.Y - t.At(h.X)); if (aura != 0) c.Glow(PX(h.X + dir * (lunge + 9)), y + 21 * s, 9, 9, s, aura, .16 + .06 * Math.Sin(G.Time * 5 + i)); }
             if (h.Veil > 0) a *= .45; double full = h.Save.Path > 0 ? G.Charge[h.Cls] / 100 : 0; if (!dead && full >= 1) c.Glow(PX(h.X), PY(h.Y) - 9 * s, 15, 15, s, Ways.Of(h.Cls, h.Save.Path).Color, .3 + .15 * Math.Sin(G.Time * 9));
-            c.Sprite(sp, x, y, hs, flip, a, h.Flash * .6); y += 9 * hs; if (!dead && h.Save.Path > 0 && G.Phase == Phase.Fight) { uint uc = Ways.Of(h.Cls, h.Save.Path).Color; int bx = PX(h.X) - 6 * s, by = PY(h.Y) + s; c.Rect(bx - s, by, 14 * s, s, 0xFF120E1A, .8); c.Rect(bx, by, (int)(12 * s * full), s, full >= 1 ? 0xFFFFFFFF : uc); } if (!dead && h.Stun > 0) Held(c, h, PX(h.X), PY(h.Y), s);
-            if (!dead && h.Spawn <= 0) { int lk = Math.Max(2, s - 1); string lt = "LV" + h.Save.Level; c.Text(lt, PX(h.X) - (Canvas.TextW(lt, lk) - lk) / 2, y - (h.Ward > 0 ? 9 : 6) * s - 4 * lk, lk, Sprites.Mix(Rank.Of(h.Save.Level), 0xFFFFFFFF, .3), 1); }
+            c.Sprite(sp, x, y, hs, flip, a, h.Flash * .32); y += 9 * hs; if (!dead && h.Save.Path > 0 && G.Phase == Phase.Fight) { uint uc = Ways.Of(h.Cls, h.Save.Path).Color; int bx = PX(h.X) - 6 * s, by = PY(h.Y) + s; c.Rect(bx - s, by, 14 * s, s, 0xFF120E1A, .8); c.Rect(bx, by, (int)(12 * s * full), s, full >= 1 ? 0xFFFFFFFF : uc); } if (!dead && h.Stun > 0) Held(c, h, PX(h.X), PY(h.Y), s);
             if (!dead && h.Hp < h.MaxHp * .995) Bar(c, PX(h.X), y - 3 * s, 12, s, h.Hp / h.MaxHp, 0xFF6FCF6A);
             if (!dead && h.Ward > 0) { Bar(c, PX(h.X), y - 6 * s, 12, s, h.Ward / Math.Max(1, h.WardMax), 0xFF9CE8FF); c.Glow(PX(h.X), PY(h.Y) - 9 * s, 12, 13, s, 0xFF9CE8FF, .28 + .06 * Math.Sin(G.Time * 6)); }
         }
         foreach (var q in G.Shots)
             if (q.Arrow) { int dir = q.Target.X > q.X ? 1 : -1; c.Rect(PX(q.X) - 3 * s, PY(q.Y), 6 * s, s, 0xFFA0673C); c.Rect(PX(q.X) + dir * 3 * s, PY(q.Y), s, s, 0xFFF8F5EE); c.Light(PX(q.X) - dir * 9 * s - (dir < 0 ? 6 * s : 0), PY(q.Y), 8 * s, s, 0xFFFFF0C0, .35); }
             else { c.Glow(PX(q.X), PY(q.Y), 8, 8, s, q.Color, .5); c.Rect(PX(q.X) - 2 * s, PY(q.Y) - s, 4 * s, 3 * s, q.Color, .6); c.Rect(PX(q.X) - s, PY(q.Y) - s, 2 * s, 3 * s, 0xFFFFFFFF, .9); }
-        foreach (var e in G.Vfxs) Effects.Draw(c, e, t, PX(e.X), PY(e.Y), s);
+        foreach (var e in G.Vfxs) if (e.Kind != Vfx.Explosion) Effects.Draw(c, e, t, PX(e.X), PY(e.Y), s);
         foreach (var p in G.Fx)
         {
             double a = Math.Min(1, p.Life / p.Max * 1.6); int x = PX(p.X), y = PY(p.Y);
@@ -100,7 +100,7 @@ sealed class Renderer
             else if (p.Lit) { double q = Math.Min(a, (p.Max - p.Life) * 2) * (.7 + .3 * Math.Sin(p.Life * 5)); c.Rect(x, y, s, s, p.Color, q); c.Glow(x, y, 4, 4, s, p.Color, .3 * q); }
             else c.Rect(x, y - s, s * p.Size, s * p.Size, p.Color, a);
         }
-        foreach (var f in G.Texts) { int px = Math.Max(2, s - 1) + (f.Size > 1 ? 1 : 0) + (f.Size > 1 && f.Life > .86 ? 2 : f.Life > .93 ? 1 : 0); c.Text(f.Text, PX(f.X) - Canvas.TextW(f.Text, px) / 2, PY(f.Y), px, f.Color, Math.Min(1, f.Life * 2.5)); }
+        foreach (var f in G.Texts) { int px = Math.Max(2, s - 1) + (f.Size > 1 ? 1 : 0) + (f.Life > .9 ? 1 : 0); c.Text(f.Text, PX(f.X) - Canvas.TextW(f.Text, px) / 2, PY(f.Y), px, f.Color, Math.Min(1, f.Life * 2.5)); }
         Hud(c, t);
         if (_toast != null) { int x = Math.Clamp(t.HudX + t.HudW / 2 - _tw / 2, 6, Math.Max(6, t.Width - _tw - 6)); c.Bitmap(_toast, _tw, _th, x, Math.Max(2, t.HudY - _th - 20 * s)); }
     }

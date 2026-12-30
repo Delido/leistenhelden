@@ -70,7 +70,7 @@ Set-Teile gibt es vor allem im Verlies der Archive. Die Wirkungen addieren sich.
 | **Quantensprung** | +6 % Krit-Chance | +45 % Krit-Schaden | Doppelschlag |
 | **Goldesel** | +35 % Goldfund | +35 % Beuteglück | Goldrausch |
 | **Kernel-Panik** | +14 % Angriff | +35 % Bossschaden | Titanentöter |
-| **Ewiger Cache** | +9 % Abklingzeit | +25 % Erfahrung | Zeitriss |
+| **Ewiger Cache** | +9 % Fähigkeitstempo | +25 % Erfahrung | Zeitriss |
 | **Blutdruck** | +2 % Lebensraub | +28 % Leben | Vampirfürst |
 | **Nachtschicht** | +6 % Ausweichen | +9 % Krit-Chance | Nachteule |
 

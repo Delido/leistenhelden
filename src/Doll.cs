@@ -20,16 +20,16 @@ sealed partial class Panel
         return Cols(0, (Px(side), Side(Slot.Waffe, Slot.Handschuhe, Slot.Ring)), (Star(), mid), (Px(side), Side(Slot.Helm, Slot.Rüstung, Slot.Stiefel)));
     }
     static TextBlock Center(TextBlock t) { t.TextAlignment = TextAlignment.Center; t.HorizontalAlignment = HorizontalAlignment.Center; return t; }
-    /// <summary>Werte zweier Teile Zeile für Zeile, links a, rechts b. Ohne Urteil, was besser ist</summary>
+    /// <summary>Werte zweier Teile Zeile für Zeile, links a, rechts b. Das Urteil steht darüber</summary>
     static Border Table(Item? a, Item? b)
     {
         List<(string n, string v)> Vals(Item? x) { var l = new List<(string, string)>(); if (x == null) return l; if (x.Atk > 0) l.Add(("Angriff", Fmt.N(x.Atk))); if (x.Hp > 0) l.Add(("Leben", Fmt.N(x.Hp))); if (x.Def > 0) l.Add(("Rüstung", Fmt.N(x.Def))); foreach (var q in x.Affixes.OrderBy(q => q.Stat)) l.Add((Data.Stats[(int)q.Stat].Name + " in %", "+" + Num(q.Value))); return l; }
         var va = Vals(a); var vb = Vals(b); var cmp = new StackPanel(); foreach (var n in va.Concat(vb).Select(x => x.n).Distinct().OrderBy(n => n.EndsWith("%")))
         {
             TextBlock V1(List<(string n, string v)> l) { int k = l.FindIndex(x => x.n == n); return Center(T(k < 0 ? "–" : l[k].v, 13, k < 0 ? Dim : Txt, true)); }
-            cmp.Children.Add(new Border { Child = Cols(4, (Px(78), V1(va)), (Star(), Center(T(n, 13, Dim))), (Px(78), V1(vb))), Padding = new Thickness(0, 4, 0, 4), BorderBrush = B(Ui.Edge), BorderThickness = new Thickness(0, 0, 0, 1) });
+            cmp.Children.Add(new Border { Child = Cols(4, (Px(78), V1(va)), (Star(), Center(T(n, 13, Dim))), (Px(78), V1(vb))), Padding = new Thickness(0, 2, 0, 3), BorderBrush = B(Ui.Edge), BorderThickness = new Thickness(0, 0, 0, 1) });
         }
-        return new Border { Child = cmp, Background = B(Ui.Row), CornerRadius = new CornerRadius(3), Padding = new Thickness(8, 6, 8, 8), Margin = new Thickness(0, 10, 0, 0) };
+        return new Border { Child = cmp, Background = B(Ui.Row), CornerRadius = new CornerRadius(3), Padding = new Thickness(8, 4, 8, 5), Margin = new Thickness(0, 8, 0, 0) };
     }
     /// <summary>Beim Drüberfahren: links das angelegte Teil des Helden, rechts das Teil unter der Maus</summary>
     ToolTip CompareTip(Item i, HeroSave h)

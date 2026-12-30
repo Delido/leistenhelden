@@ -9,8 +9,8 @@ using System.Windows.Media;
 
 namespace Leistenhelden;
 
-/// <summary>Etwas, das der Spieler gerade tun kann. Alle roten Zahlen im Menü kommen von hier. Cls = Held oder -1, Sub = Unterseite beim Helden</summary>
-sealed record Todo(int Area, int Cls, int Sub, int N, string Text, Action Go, int Page = -1);
+/// <summary>Etwas, das der Spieler gerade tun kann. Rote Zahlen gibt es nur für freie Punkte und Belohnungen, alles andere hat N = 0 und steht nur unter „Jetzt möglich“. Page = Seite in Panel.Tabs. Cls = Held oder -1, Sub = Unterseite beim Helden</summary>
+sealed record Todo(int Page, int Cls, int Sub, int N, string Text, Action Go);
 
 sealed partial class Panel
 {
@@ -27,16 +27,16 @@ sealed partial class Panel
             if (!S.Set.AutoSkill && h.Points > 0 && Enumerable.Range(0, 4).Any(q => h.Skills[q] < Data.SkillMax(Data.Classes[k].Skills[q].Kind))) l.Add(new(0, k, 0, h.Points, $"{n}: {Count(h.Points, "Punkt", "Punkte")} für Fähigkeiten", () => At(k, 0)));
             int gems = Math.Min(Enumerable.Range(0, h.GemSlots).Count(q => h.Gems[q] == 0), S.Gems.Values.Sum()); if (gems > 0) l.Add(new(0, k, 2, gems, $"{n}: {Count(gems, "Edelstein", "Edelsteine")} einsetzen", () => At(k, 2)));
             var free = Enum.GetValues<Slot>().Where(q => h.Gear[(int)q] == null && S.Bag.Any(i => i.Slot == q && Game.Fits(h, i))).ToArray(); foreach (var i in S.Bag) if (free.Contains(i.Slot) && Game.Fits(h, i)) used.Add(i);
-            if (free.Length > 0) l.Add(new(1, k, -1, free.Length, free.Length == 1 ? $"{n}: {free[0]} fehlt noch" : $"{n}: {free.Length} leere Plätze", () => { Pick(h, free[0]); ShowTab(1); }));
+            if (free.Length > 0) l.Add(new(1, k, -1, 0, free.Length == 1 ? $"{n}: {free[0]} fehlt noch" : $"{n}: {free.Length} leere Plätze", () => { Pick(h, free[0]); ShowTab(1); }));
         }
-        int fresh = S.Bag.Count(x => x.New && !used.Contains(x)); if (fresh > 0) l.Add(new(1, -1, -1, fresh, Count(fresh, "neues Teil", "neue Teile") + " ansehen", () => { _filter = -1; ShowTab(1); }));
-        if (G.WorldReady && G.Run == null) l.Add(new(2, -1, -1, S.WorldSeen == S.WorldDay ? 0 : 1, $"Weltboss ({Count(S.WorldTries, "Anlauf", "Anläufe")})", () => ShowTab(13), 13));   // rot nur, bis man ihn heute einmal angesehen hat
-        int quests = S.Quests.Count(q => G.QuestProgress(q) >= q.Goal) + Guide.Now(S).Count(a => Guide.Done(S, a)); if (quests > 0) l.Add(new(3, -1, -1, quests, Count(quests, "Belohnung", "Belohnungen") + " abholen", () => ShowTab(4)));
-        if (Data.Open(S, "Sterne") && S.StarPoints > 0) l.Add(new(6, -1, -1, S.StarPoints, Count(S.StarPoints, "Stern", "Sterne") + " verteilen", () => ShowTab(11)));
-        if (Up?.State == UpState.Found) l.Add(new(5, -1, -1, 1, $"Version {Up.New!.Version} ist da", () => ShowTab(10)));
+        int fresh = S.Bag.Count(x => x.New && !used.Contains(x)); if (fresh > 0) l.Add(new(1, -1, -1, 0, Count(fresh, "neues Teil", "neue Teile") + " ansehen", () => { _filter = -1; ShowTab(1); }));
+        if (G.WorldReady && G.Run == null) l.Add(new(13, -1, -1, 0, $"Weltboss ({Count(S.WorldTries, "Anlauf", "Anläufe")})", () => ShowTab(13)));
+        int quests = S.Quests.Count(q => G.QuestProgress(q) >= q.Goal) + Guide.Now(S).Count(a => Guide.Done(S, a)); if (quests > 0) l.Add(new(4, -1, -1, quests, Count(quests, "Belohnung", "Belohnungen") + " abholen", () => ShowTab(4)));
+        if (Data.Open(S, "Sterne") && S.StarPoints > 0) l.Add(new(11, -1, -1, S.StarPoints, Count(S.StarPoints, "Stern", "Sterne") + " verteilen", () => ShowTab(11)));
+        if (Up?.State == UpState.Found) l.Add(new(10, -1, -1, 1, $"Version {Up.New!.Version} ist da", () => ShowTab(10)));
         return l;
     }
-    int TodoN(int cls, int sub = -1) => _todo.Where(t => t.Area == 0 && t.Cls == cls && (sub < 0 || t.Sub == sub)).Sum(t => t.N);
+    int TodoN(int cls, int sub = -1) => _todo.Where(t => t.Page == 0 && t.Cls == cls && (sub < 0 || t.Sub == sub)).Sum(t => t.N);
     /// <summary>Rote Zahl in die obere rechte Ecke setzen</summary>
     static FrameworkElement Badge(FrameworkElement e, int n)
     {
@@ -49,7 +49,7 @@ sealed partial class Panel
         var l = Data.Classes.Where(c => c.UnlockStage > S.BestStage).Select(c => (c.UnlockStage, "neuer Held")).Concat(Data.Features.Where(f => f.Stage > S.BestStage).Select(f => (f.Stage, $"„{f.Tab}“"))).OrderBy(x => x.Item1).ToList(); if (l.Count == 0) return ""; int at = l[0].Item1;
         return $"Auf Stufe {Data.StageName(at).Split(' ')[0]} wird frei: {string.Join(", ", l.Where(x => x.Item1 == at).Select(x => x.Item2))}";
     }
-    void GoAim(Aim a) { if (a.Tab == 0) { _sub = a.Sub; if (a.Sub == 1) _node = -1; if (_todo.FirstOrDefault(t => t.Area == 0 && t.Sub == a.Sub) is { } t) { t.Go(); return; } } if (a.Tab == 1) { _filter = -1; _itemTab = 0; } ShowTab(a.Tab); }
+    void GoAim(Aim a) { if (a.Tab == 0) { _sub = a.Sub; if (a.Sub == 1) _node = -1; if (_todo.FirstOrDefault(t => t.Page == 0 && t.Sub == a.Sub) is { } t) { t.Go(); return; } } if (a.Tab == 1) { _filter = -1; _itemTab = 0; } ShowTab(a.Tab); }
     /// <summary>Der Wegweiser oben auf der Auftragsseite</summary>
     FrameworkElement GuideBox()
     {

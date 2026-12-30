@@ -26,7 +26,7 @@ static class Effects
                 for (int k = -1; k <= 1; k++) for (int i = 0; i < 8; i++) { double f = i / 7.0; if (f > q * 2.5) break; Dot(k * 3 + e.Dir * (f * 5 - 2), -5 + f * 9, i % 7 == 0 ? e.Color : 0xFFFFD0D0, fade); }
                 break;
             case Vfx.Impact:   // Stern
-                c.Glow(x, y, r * 1.2, r * 1.2, s, e.Color, .55 * fade);
+                c.Glow(x, y, r * 1.2, r * 1.2, s, e.Color, .28 * fade);
                 for (int i = 0; i < 8; i++) { double an = i * Math.PI / 4 + e.Seed, len = r * (i % 2 == 0 ? 1 : .6); for (double k = len * q; k < len * Math.Min(1, q * 2 + .3); k++) Dot(Math.Cos(an) * k, Math.Sin(an) * k, Hot(e.Color, k / len), fade); }
                 if (q < .35) Dot(-1, -1, 0xFFFFFFFF, 1, 3, 3);
                 break;
@@ -37,7 +37,7 @@ static class Effects
                 }
             case Vfx.Explosion:   // weiß → gelb → Farbe → Rauch
                 {
-                    c.Glow(x, y, r * 1.7, r * 1.35, s, e.Color, .6 * fade * fade); double grow = Math.Sqrt(Math.Min(1, q * 1.8));
+                    c.Glow(x, y, r * 1.7, r * 1.35, s, e.Color, .32 * fade * fade); double grow = Math.Sqrt(Math.Min(1, q * 1.8));
                     for (int i = 0; i < 13; i++)
                     {
                         double an = Rnd(e.Seed, i) * 6.28, d = Rnd(e.Seed, i + 50) * r * .75 * grow, br = (2.5 + Rnd(e.Seed, i + 90) * r * .24) * (q < .4 ? .5 + q * 1.4 : 1.06 - (q - .4) * 1.4); if (br < 1) continue; double heat = q + Rnd(e.Seed, i + 130) * .3;
@@ -133,8 +133,8 @@ static class Effects
                 }
             case Vfx.Aura:   // Ring am Boden und aufsteigendes Licht
                 {
-                    double a = Math.Min(1, fade * 2) * Math.Min(1, q * 6); for (int i = 0; i < 40; i++) { double an = i * .157 + q * 3; if (i % 5 == 4) continue; Dot(Math.Cos(an) * r, Math.Sin(an) * r * .26, Hot(e.Color, .5), a * .6); }
-                    for (int k = -(int)r; k <= (int)r; k += 2) { int hh = (int)((5 + Rnd(e.Seed, k + 40) * 12) * (1 - q * .4)); for (int j = 0; j < 3; j++) c.Light(x + k * s, y - hh * s * (j + 1) / 3, s, hh * s / 3, e.Color, a * .2 * (1 - j * .3)); } c.Glow(x, y - 4 * s, r + 3, 11, s, e.Color, .09 * a); break;
+                    double a = Math.Min(1, fade * 2) * Math.Min(1, q * 6); for (int i = 0; i < 40; i++) { double an = i * .157 + q * 3; if (i % 5 == 4) continue; Dot(Math.Cos(an) * r, Math.Sin(an) * r * .26, Hot(e.Color, .5), a * .55); }
+                    for (int k = -(int)r; k <= (int)r; k += 2) { int hh = (int)((5 + Rnd(e.Seed, k + 40) * 12) * (1 - q * .4)); for (int j = 0; j < 3; j++) c.Light(x + k * s, y - hh * s * (j + 1) / 3, s, hh * s / 3, e.Color, a * .13 * (1 - j * .3)); } c.Glow(x, y - 4 * s, r + 3, 11, s, e.Color, .06 * a); break;
                 }
         }
     }

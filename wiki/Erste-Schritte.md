@@ -6,7 +6,7 @@
 
 ## Was die roten Zahlen bedeuten
 
-Eine rote Zahl heißt: Hier kannst du gerade etwas tun. Fahr mit der Maus über den Bereich, dann steht dort, was genau. Beim Weltboss verschwindet sie, sobald du ihn an dem Tag einmal angesehen hast.
+Eine rote Zahl heißt: Hier kannst du gerade etwas tun. Es gibt sie für freie Punkte und für Belohnungen, die auf dich warten. Fahr mit der Maus über den Bereich, dann steht dort, was genau.
 
 ## Was sich wann öffnet
 
@@ -36,4 +36,4 @@ Erfahrung bekommt nur, wer auf dem Feld steht. Liegt dort jemand mindestens 3 Le
 
 ## Wenn du nicht da bist
 
-Ist das Spiel aus, sammelt die Gruppe trotzdem weiter: halb so viel Gold und Erfahrung wie zuletzt, bis zu 12 Stunden lang. Die Freischaltung „Nachtwache“ macht daraus 24 Stunden.
+Ist das Spiel aus, sammelt die Gruppe trotzdem weiter: ein Viertel so viel Gold und Erfahrung wie zuletzt, bis zu 12 Stunden lang und höchstens 2 Level je Held. Die Freischaltung „Nachtwache“ macht daraus 24 Stunden. Wenn du wiederkommst, zeigt dir eine Karte über der Leiste, was dabei herausgekommen ist.

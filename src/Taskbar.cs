@@ -59,7 +59,7 @@ static class TaskbarScanner
         var bar = bars.FirstOrDefault(b => { int cx = (b.r.L + b.r.R) / 2, cy = (b.r.T + b.r.B) / 2; return scr.Contains(cx, Math.Min(cy, scr.Bottom - 1)); });
         var rects = new List<Native.RECT>();
         var gates = new List<(int x, string n)>();
-        int barTop = scr.Bottom - 48;
+        bool flat = bar.kind == "Windows-Taskleiste"; int barTop = scr.Bottom - 48;   // die Windows-Leiste ist ein durchgehender Balken: die Gruppe läuft obendrauf statt zwischen Inseln
         if (bar.h != IntPtr.Zero)
         {
             bool smooth = bar.kind == "Smooth";
@@ -83,7 +83,7 @@ static class TaskbarScanner
             }
             catch { /* Leiste gerade neu gestartet: nächster Scan */ }
         }
-        if (rects.Count > 0) barTop = Math.Max(barTop, rects.Min(r => r.T) - 1);
+        if (rects.Count > 0 && !flat) barTop = Math.Max(barTop, rects.Min(r => r.T) - 1);
         // Vereinigen: kleine Lücken zwischen Inseln überbrücken
         rects.Sort((a, b) => a.L.CompareTo(b.L));
         var spans = new List<(int l, int r)>();
@@ -91,10 +91,10 @@ static class TaskbarScanner
             if (spans.Count > 0 && r.L - spans[^1].r <= 30) spans[^1] = (spans[^1].l, Math.Max(spans[^1].r, r.R));
             else spans.Add((r.L, r.R));
 
-        const int over = 172;
+        int over = flat ? 220 : 172;
         var t = new Terrain { Left = scr.Left, Top = barTop - over, Width = scr.Width, Height = scr.Bottom - barTop + over, Scale = scale, BarTop = over, Bar = bar.h, Source = bar.kind ?? "Bildschirmrand" };
         Native.GetWindowThreadProcessId(bar.h, out t.BarPid);
-        t.GroundY = t.Height - 3 * scale;
+        t.GroundY = flat ? over : t.Height - 3 * scale;
 
         // HUD-Pille in die größte freie Lücke
         int islandTop = rects.Count > 0 ? rects.GroupBy(r => r.T).OrderByDescending(g => g.Sum(r => r.W)).First().Key : barTop + 2;
@@ -108,6 +108,7 @@ static class TaskbarScanner
             fit = free.Where(f => f.r - f.l >= 140).ToList();
             if (fit.Count > 0) { var f = hudRight ? fit[^1] : fit[0]; t.HudW = Math.Min(t.HudW, f.r - f.l - 16); }
         }
+        if (flat) { islandH = Math.Clamp(scr.Bottom - barTop - 6, 30, 42); islandTop = barTop + Math.Max(0, (scr.Bottom - barTop - islandH) / 2); }   // mit Luft nach oben und unten
         t.HudH = islandH; t.HudY = islandTop - t.Top;
         if (fit.Count > 0)
         {
@@ -115,7 +116,7 @@ static class TaskbarScanner
             bool leftSide = f.l + f.r < scr.Width;
             t.HudX = leftSide ? f.r - t.HudW - 10 : f.l + 10;
         }
-        else { t.HudX = hudRight ? scr.Width - t.HudW - 10 : 10; t.HudY = over - islandH - 62; }   // kein Platz: über der Leiste schweben
+        if (fit.Count == 0 || flat && scr.Bottom - barTop < 30) { t.HudX = hudRight ? scr.Width - t.HudW - 10 : 10; t.HudY = over - islandH - 62; }   // kein Platz oder Leiste ausgeblendet: darüber schweben
         if (fit.Count > 0) rects.Add(new Native.RECT { L = t.HudX, R = t.HudX + t.HudW, T = islandTop, B = islandTop + islandH });
 
         int n = scr.Width / scale;
@@ -125,6 +126,7 @@ static class TaskbarScanner
             float h = (t.GroundY - (r.T - t.Top)) / (float)scale;
             for (int x = Math.Max(0, r.L / scale); x < Math.Min(n, r.R / scale + 1); x++) t.H[x] = Math.Max(t.H[x], h);
         }
+        if (flat) { Array.Fill(t.H, .02f); t.Gates = gates.Select(g => new Gate(g.x / (float)scale, g.n)).ToList(); return t; }
         t.Drop = new float[n]; Array.Fill(t.Drop, float.NaN);
         foreach (var r in rects)
         {

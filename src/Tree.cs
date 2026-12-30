@@ -30,7 +30,7 @@ static class Tree
     public static readonly PathDef[][] Paths =
     [
         [ P("Schildkampf", "DHADHAD", "Breiter Stoß", Mod.Wide, "Erschütterung", Mod.Stun, "Deckung", Mod.Ward, "Nachhall", Mod.Echo, "Schwachpunkt", Mod.Mark, "Schildheilung", Mod.Drain), P("Klinge", "ACKSKAS", "Zweiter Schwung", Mod.Echo, "Gnadenstoß", Mod.Slay, "Siegesdurst", Mod.Drain, "Blutende Wunden", Mod.Burn, "Meisterhieb", Mod.Crit, "Schwertregen", Mod.Strike), P("Bollwerk", "HDRHDHO", "Schildwall", Mod.TeamWard, "Ausdauer", Mod.Long, "Vergeltung", Mod.Nova, "Feldlager", Mod.TeamHeal, "Marschbefehl", Mod.Rush, "Steh auf!", Mod.Revive) ],
-        [ P("Hagel", "ASCACKA", "Zweite Salve", Mod.Echo, "Pfeilhimmel", Mod.Wide, "Brandpfeile", Mod.Burn, "Nagelboden", Mod.Zone, "Widerhaken", Mod.Mark, "Scharfschütze", Mod.Crit), P("Gift", "ARBKBAR", "Giftwolke", Mod.Zone, "Schwächung", Mod.Mark, "Frische Beute", Mod.Refund, "Doppelte Dosis", Mod.Echo, "Nervengift", Mod.Stun, "Ätzregen", Mod.Strike), P("Jagd", "SOHSOSH", "Langer Atem", Mod.Long, "Rudel", Mod.Rush, "Pfeilsturm", Mod.Nova, "Tarnung", Mod.TeamWard, "Feldküche", Mod.TeamHeal, "Rettungstrupp", Mod.Revive) ],
+        [ P("Hagel", "ASCACKA", "Zweite Salve", Mod.Echo, "Pfeilhimmel", Mod.Wide, "Brandpfeile", Mod.Burn, "Nagelboden", Mod.Zone, "Widerhaken", Mod.Mark, "Scharfschütze", Mod.Crit), P("Gift", "ARBKBAR", "Giftwolke", Mod.Zone, "Offene Wunde", Mod.Mark, "Frische Beute", Mod.Refund, "Doppelte Dosis", Mod.Echo, "Nervengift", Mod.Stun, "Ätzregen", Mod.Strike), P("Jagd", "SOHSOSH", "Langer Atem", Mod.Long, "Rudel", Mod.Rush, "Pfeilsturm", Mod.Nova, "Tarnung", Mod.TeamWard, "Feldküche", Mod.TeamHeal, "Rettungstrupp", Mod.Revive) ],
         [ P("Feuer", "ACKAAKC", "Entzünden", Mod.Burn, "Meteor", Mod.Strike, "Feuerteppich", Mod.Zone, "Flächenbrand", Mod.Wide, "Nachglühen", Mod.Echo, "Weißglut", Mod.Crit), P("Blitz", "ASCRSRA", "Überspringen", Mod.Wide, "Hochspannung", Mod.Crit, "Aufladen", Mod.Refund, "Gewitter", Mod.Strike, "Schocklähmung", Mod.Stun, "Nachladung", Mod.Echo), P("Frost", "HRDAHDB", "Eisfeld", Mod.Zone, "Tiefkühlung", Mod.Stun, "Eiskomet", Mod.Strike, "Kältebrand", Mod.Mark, "Eispanzer", Mod.TeamWard, "Eiszeit", Mod.Wide) ],
         [ P("Licht", "HRDHHRD", "Schutzengel", Mod.TeamWard, "Auferstehung", Mod.Revive, "Blendung", Mod.Nova, "Lichtflut", Mod.TeamHeal, "Beseelt", Mod.Rush, "Erhabenheit", Mod.Might), P("Zorn", "ACBAAKB", "Gleißen", Mod.Wide, "Himmelssäule", Mod.Strike, "Gnade", Mod.Drain, "Heiliges Feuer", Mod.Burn, "Urteil", Mod.Slay, "Göttliche Gunst", Mod.TeamHeal), P("Segen", "RHSRSRH", "Langer Segen", Mod.Long, "Gebet", Mod.TeamHeal, "Erleuchtung", Mod.Rush, "Geweihter Schild", Mod.TeamWard, "Strafgericht", Mod.Nova, "Wunder", Mod.Revive) ],
         [ P("Meuchler", "CKAKCKO", "Todesstoß", Mod.Slay, "Schwachstelle", Mod.Crit, "Der Nächste", Mod.Refund, "Schattenklon", Mod.Echo, "Vergiftete Klinge", Mod.Burn, "Rauchschleier", Mod.Ward), P("Klingen", "ASCOLAS", "Bumerang", Mod.Echo, "Aufschlitzen", Mod.Burn, "Klingensturm", Mod.Wide, "Adernschnitt", Mod.Drain, "Tödlicher Fächer", Mod.Slay, "Fußfallen", Mod.Zone), P("Gift", "RAHBARB", "Zersetzung", Mod.Mark, "Giftnebel", Mod.Zone, "Lähmung", Mod.Stun, "Nachwirkung", Mod.Echo, "Seuchenträger", Mod.Refund, "Säurebombe", Mod.Strike) ],
@@ -127,14 +127,15 @@ sealed partial class Game
         }
         foreach (var m in foes)
         {
-            m.Mark = Math.Max(0, m.Mark - dt); if (!m.Alive || m.BurnLeft <= 0) continue; m.BurnLeft -= dt; m.Hp -= m.Burn * dt; if (Visual && R.NextDouble() < dt * 14) Puff(m.X + R.Next(-5, 6), m.Y + R.Next(3, 14), m.BurnColor, -30); if (m.Hp <= 0) Kill(m, m.BurnBy);
+            m.Mark = Math.Max(0, m.Mark - dt); if (!m.Alive || m.BurnLeft <= 0) continue; m.BurnLeft -= dt; m.Suffer(9, dt); if (Visual && R.NextDouble() < dt * 14) Puff(m.X + R.Next(-5, 6), m.Y + R.Next(3, 14), m.BurnColor, -30); if (m.Hp <= 0) Kill(m, m.BurnBy);
         }
     }
     void SkillHit(Unit h, Unit m, double pw, SkillDef s, int k, double stun = 0)
     {
         if (!m.Alive) return; double d = Roll(h, m, pw, out bool c); if (m.Hp < m.MaxHp * .35 && Use(h, k, Mod.Slay)) d *= 2; if (Use(h, k, Mod.Crit) && !c) { d *= 1 + h.St.CritDmg / 100; c = true; }
-        if (Use(h, k, Mod.Burn)) { m.Burn = d * .4 / 4; m.BurnLeft = 4; m.BurnColor = s.Color; m.BurnBy = h; } if (Use(h, k, Mod.Drain)) h.Hp = Math.Min(h.MaxHp, h.Hp + h.MaxHp * .04);
+        if (Use(h, k, Mod.Burn)) m.Sear(h, d * .4 / 4, 4, s.Color); if (Use(h, k, Mod.Drain)) h.Hp = Math.Min(h.MaxHp, h.Hp + h.MaxHp * .04);
         if (Use(h, k, Mod.Stun)) stun += 1; if (stun > 0) { m.Stun = Math.Max(m.Stun, m.Boss ? s.Kind == Kind.Single ? 0 : stun * .3 : stun); Interrupt(m); }
+        if (h.Cls == 1 && k < 2) m.Weak = Data.WeakenFor; if (h.Cls == 6 && k == 0) foreach (var x in Heroes) if (x.Alive) x.Hp = Math.Min(x.MaxHp, x.Hp + x.MaxHp * Data.SoulHeal);
         Hit(h, m, d, c, s.Color, 2); if (Use(h, k, Mod.Mark)) m.Mark = 6; if (!m.Alive && Use(h, k, Mod.Refund)) h.SkillCd[k] = Math.Min(h.SkillCd[k], s.Cd * .5);
     }
     /// <summary>Angriffsfähigkeit ausführen, samt allem, was der Skillbaum daran verändert</summary>
@@ -146,7 +147,7 @@ sealed partial class Game
             case Kind.Single: SkillHit(h, t, pw, s, k, s.Extra); if (wide) foreach (var m in foes.Where(m => m != t).OrderBy(m => Math.Abs(m.X - tx)).Take(2)) { SkillHit(h, m, pw * .6, s, k, s.Extra * .5); Add(Vfx.Impact, m.X, m.Y + 7, s.Color, .3, 12); } break;
             case Kind.Aoe: foreach (var m in foes) if (wide || Math.Abs(m.X - tx) < 72) SkillHit(h, m, wide ? pw * 1.25 : pw, s, k, s.Extra); if (wide) Add(Vfx.Ring, tx, t.Y + 1, s.Color, .6, 80); break;
             case Kind.Chain: var o = h; var l = foes.OrderBy(m => Math.Abs(m.X - tx)).ToList(); int n = wide ? (int)s.Extra + 3 : Math.Min(l.Count, (int)s.Extra); for (int i = 0; i < n; i++) { var m = l[i % l.Count]; if (!m.Alive) continue; if (o != m) Bolt(o, m, s.Color); SkillHit(h, m, i < l.Count ? pw : pw * .6, s, k); o = m; } break;
-            case Kind.Poison: t.Poison = h.Atk * pw / s.Extra; t.PoisonLeft = s.Extra; t.PoisonBy = h; SkillHit(h, t, .5, s, k); break;
+            case Kind.Poison: t.Venom(h, h.Atk * pw / s.Extra, s.Extra); SkillHit(h, t, .5, s, k); break;
         }
         if (echo) return;
         if (Use(h, k, Mod.Echo)) _later.Add((Time + .45, () => { if (!h.Alive || Nearest(Mobs, h.X) is not { } q) return; h.Swing = .25; SkillFx(h, q, k, s); Attack(h, q, pw * .5, s, k, true); }));
@@ -154,7 +155,7 @@ sealed partial class Game
         if (Use(h, k, Mod.Strike)) { Add(Vfx.Meteor, tx, T.At(tx) + 4, s.Color, .5, 6); _later.Add((Time + .45, () => { bool ice = h.Cls == 2 && k == 2; Add(ice ? Vfx.Ice : Vfx.Explosion, tx, T.At(tx) + (ice ? 0 : 6), s.Color, ice ? 1 : .6, 30); Add(Vfx.Ring, tx, T.At(tx) + 1, 0xFFFFFFFF, .5, 46); Shake = Math.Max(Shake, .2); foreach (var m in Mobs.ToList()) if (m.Alive && Math.Abs(m.X - tx) < 44) Hit(h, m, Roll(h, m, pw * (Math.Abs(m.X - tx) < 9 ? .9 : .45), out bool c), c, s.Color, 2); })); }
         if (Use(h, k, Mod.Ward)) Protect(h, .2, s.Color);
     }
-    /// <summary>Gift tötet erst später, die Abklingzeit soll trotzdem sinken</summary>
+    /// <summary>Gift tötet erst später, die Wartezeit soll trotzdem sinken</summary>
     void PoisonKill(Unit m) { if (m.PoisonLeft <= 0 || m.PoisonBy is not { } h) return; for (int k = 0; k < 3; k++) { var s = Data.Classes[h.Cls].Skills[k]; if (s.Kind == Kind.Poison && Use(h, k, Mod.Refund)) h.SkillCd[k] = Math.Min(h.SkillCd[k], s.Cd * .5); } }
     void Protect(Unit h, double part, uint col) { h.Ward = Math.Max(h.Ward, h.MaxHp * part); h.WardMax = h.Ward; h.WardLeft = 8; Add(Vfx.Aura, h.X, h.Y, col, .6, 9); }
     /// <summary>Was der Skillbaum an Heilungen und Verstärkungen verändert</summary>

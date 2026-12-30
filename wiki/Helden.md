@@ -7,7 +7,7 @@ Jedes Level gibt einen Punkt für die vier Fähigkeiten und einen für den Skill
 | Klasse | Rolle | Dabei ab |
 |---|---|---|
 | [Ritter](#ritter) | Schild der Gruppe | Beginn |
-| [Waldläufer](#waldläufer) | Schneller Fernkämpfer | Beginn |
+| [Waldläufer](#waldläufer) | Schwächt die Gegner | Beginn |
 | [Magier](#magier) | Flächenschaden | Stufe 1-4 |
 | [Priester](#priester) | Heilt die Gruppe | Stufe 1-9 |
 | [Schurke](#schurke) | Kritische Einzelziele | Stufe 2-6 |
@@ -32,7 +32,7 @@ Ab **Level 50** wählt jeder Held einen von zwei Wegen. Er bekommt ein neues Aus
 
 *Schild der Gruppe*
 
-| Fähigkeit | Was sie tut | Wert zu Beginn | Abklingzeit |
+| Fähigkeit | Was sie tut | Wert zu Beginn | Wartezeit |
 |---|---|---|---|
 | **Schildstoß** | Trifft ein Ziel und betäubt es. | 180 % Angriff | 7 s |
 | **Rundumhieb** | Trifft alle Gegner in der Nähe. | 140 % Angriff | 9 s |
@@ -42,7 +42,7 @@ Ab **Level 50** wählt jeder Held einen von zwei Wegen. Er bekommt ein neues Aus
 | | Spezialisierung | Werte | Superfähigkeit |
 |---|---|---|---|
 | <img src="../bilder/wiki/weg-0-1.png" width="81" alt="Paladin"> | **Paladin**<br>Licht und Schutz | +25 % Leben<br>+30 % Rüstung | **Himmelsurteil:** Lichtsäulen treffen alle Gegner für 450 %. Die Gruppe wird um 25 % geheilt und bekommt Schilde. |
-| <img src="../bilder/wiki/weg-0-2.png" width="81" alt="Todesritter"> | **Todesritter**<br>Dunkle Klinge | +25 % Angriff<br>+2 % Lebensraub | **Seelenernte:** Reißt allen Gegnern die Seele heraus: 550 % Schaden. Jeder Getroffene heilt ihn um 8 % Leben. |
+| <img src="../bilder/wiki/weg-0-2.png" width="81" alt="Todesritter"> | **Todesritter**<br>Dunkle Klinge | +25 % Angriff<br>+2 % Lebensraub | **Seelenriss:** Reißt allen Gegnern die Seele heraus: 550 % Schaden. Jeder Getroffene heilt ihn um 8 % Leben. |
 
 <details><summary><b>Skillbaum anzeigen</b></summary>
 
@@ -96,12 +96,12 @@ Ab **Level 50** wählt jeder Held einen von zwei Wegen. Er bekommt ein neues Aus
 
 ![Waldläufer](../bilder/wiki/held-1.png)
 
-*Schneller Fernkämpfer*
+*Schwächt die Gegner*
 
-| Fähigkeit | Was sie tut | Wert zu Beginn | Abklingzeit |
+| Fähigkeit | Was sie tut | Wert zu Beginn | Wartezeit |
 |---|---|---|---|
-| **Pfeilhagel** | Regnet Pfeile auf alle Gegner in der Nähe. | 150 % Angriff | 8 s |
-| **Giftpfeil** | Vergiftet das Ziel über 5 Sekunden. | 320 % Angriff | 6 s |
+| **Pfeilhagel** | Trifft alle in der Nähe. Sie machen 5 s lang 40 % weniger Schaden. | 150 % Angriff | 8 s |
+| **Giftpfeil** | Vergiftet das Ziel. Es macht 5 s lang 40 % weniger Schaden. | 480 % Angriff | 6 s |
 | **Jagdfieber** | Erhöht das Tempo der Gruppe. | +25 %, 6 s | 20 s |
 | **Adlerauge** | Dauerhaft mehr Krit-Chance. | +1,5 % Krit-Chance je Punkt | immer aktiv |
 
@@ -131,7 +131,7 @@ Ab **Level 50** wählt jeder Held einen von zwei Wegen. Er bekommt ein neues Aus
 | Knoten | Name | Wirkung |
 |---|---|---|
 | Schlüssel | Giftwolke | Der Boden bleibt 4 Sekunden lang gefährlich für alle Gegner, die darauf stehen. Dazu +3 Beutelplätze. |
-| Entweder | Schwächung | Getroffene nehmen 6 Sekunden lang 20 % mehr Schaden, von allen Helden. |
+| Entweder | Offene Wunde | Getroffene nehmen 6 Sekunden lang 20 % mehr Schaden, von allen Helden. |
 | oder | Frische Beute | Besiegt sie einen Gegner, ist sie in der halben Zeit wieder bereit. |
 | Meister | Titanentöter | +60 % Schaden gegen Bosse. Dazu +5 Beutelplätze. |
 | Schlüssel | Doppelte Dosis | Schlägt kurz darauf ein zweites Mal zu, mit halber Stärke. Dazu +3 Beutelplätze. |
@@ -164,9 +164,9 @@ Ab **Level 50** wählt jeder Held einen von zwei Wegen. Er bekommt ein neues Aus
 
 *Flächenschaden*
 
-| Fähigkeit | Was sie tut | Wert zu Beginn | Abklingzeit |
+| Fähigkeit | Was sie tut | Wert zu Beginn | Wartezeit |
 |---|---|---|---|
-| **Feuerball** | Explodiert in einer großen Fläche. | 200 % Angriff | 6 s |
+| **Feuerball** | Explodiert in einer großen Fläche. | 175 % Angriff | 6 s |
 | **Blitzkette** | Springt über bis zu 4 Gegner. | 180 % Angriff | 8 s |
 | **Frostnova** | Friert alle Gegner kurz ein. | 90 % Angriff | 14 s |
 | **Arkane Macht** | Dauerhaft mehr Angriff. | +4 % Angriff je Punkt | immer aktiv |
@@ -174,7 +174,7 @@ Ab **Level 50** wählt jeder Held einen von zwei Wegen. Er bekommt ein neues Aus
 | | Spezialisierung | Werte | Superfähigkeit |
 |---|---|---|---|
 | <img src="../bilder/wiki/weg-2-1.png" width="81" alt="Erzmagier"> | **Erzmagier**<br>Reine Zerstörung | +25 % Angriff<br>+25 % Krit-Schaden | **Sternenfall:** Acht Sterne stürzen nacheinander herab, jeder für 240 % auf Ziel und Nachbarn. |
-| <img src="../bilder/wiki/weg-2-2.png" width="81" alt="Chronomant"> | **Chronomant**<br>Herr der Zeit | +12 % Abklingzeit<br>+10 % Angriffstempo | **Zeitstillstand:** Alle Gegner erstarren für 4 Sekunden, Bosse kürzer. Alle Fähigkeiten der Gruppe sind sofort bereit. |
+| <img src="../bilder/wiki/weg-2-2.png" width="81" alt="Chronomant"> | **Chronomant**<br>Herr der Zeit | +12 % Fähigkeitstempo<br>+10 % Angriffstempo | **Zeitstillstand:** Alle Gegner erstarren für 4 Sekunden, Bosse kürzer. Alle Fähigkeiten der Gruppe sind sofort bereit. |
 
 <details><summary><b>Skillbaum anzeigen</b></summary>
 
@@ -230,16 +230,16 @@ Ab **Level 50** wählt jeder Held einen von zwei Wegen. Er bekommt ein neues Aus
 
 *Heilt die Gruppe*
 
-| Fähigkeit | Was sie tut | Wert zu Beginn | Abklingzeit |
+| Fähigkeit | Was sie tut | Wert zu Beginn | Wartezeit |
 |---|---|---|---|
 | **Heilendes Licht** | Heilt alle Helden. | 16 % Leben | 7 s |
 | **Heiliger Zorn** | Lichtstrahl auf ein Ziel. | 300 % Angriff | 8 s |
 | **Segen** | Erhöht den Angriff der Gruppe. | +25 %, 7 s | 18 s |
-| **Andacht** | Dauerhaft kürzere Abklingzeit. | +2 % Abklingzeit je Punkt | immer aktiv |
+| **Andacht** | Fähigkeiten laden dauerhaft schneller. | +2 % Fähigkeitstempo je Punkt | immer aktiv |
 
 | | Spezialisierung | Werte | Superfähigkeit |
 |---|---|---|---|
-| <img src="../bilder/wiki/weg-3-1.png" width="81" alt="Seraph"> | **Seraph**<br>Engel der Gruppe | +20 % Leben<br>+10 % Abklingzeit | **Auferstehung:** Holt alle Gefallenen zurück, heilt die Gruppe um 50 % und gibt jedem einen großen Schild. |
+| <img src="../bilder/wiki/weg-3-1.png" width="81" alt="Seraph"> | **Seraph**<br>Engel der Gruppe | +20 % Leben<br>+10 % Fähigkeitstempo | **Auferstehung:** Holt alle Gefallenen zurück, heilt die Gruppe um 50 % und gibt jedem einen großen Schild. |
 | <img src="../bilder/wiki/weg-3-2.png" width="81" alt="Inquisitor"> | **Inquisitor**<br>Feuer und Strafe | +30 % Angriff<br>+25 % Bossschaden | **Scheiterhaufen:** Alle Gegner stehen in Flammen: 300 % sofort und 400 % über 4 Sekunden. |
 
 <details><summary><b>Skillbaum anzeigen</b></summary>
@@ -296,11 +296,11 @@ Ab **Level 50** wählt jeder Held einen von zwei Wegen. Er bekommt ein neues Aus
 
 *Kritische Einzelziele*
 
-| Fähigkeit | Was sie tut | Wert zu Beginn | Abklingzeit |
+| Fähigkeit | Was sie tut | Wert zu Beginn | Wartezeit |
 |---|---|---|---|
-| **Meucheln** | Gewaltiger Schlag auf ein Ziel. | 400 % Angriff | 7 s |
-| **Klingenfächer** | Trifft alle Gegner in der Nähe. | 160 % Angriff | 8 s |
-| **Giftklinge** | Vergiftet das Ziel über 5 Sekunden. | 400 % Angriff | 9 s |
+| **Meucheln** | Gewaltiger Schlag auf ein Ziel. | 320 % Angriff | 7 s |
+| **Klingenfächer** | Trifft alle Gegner in der Nähe. | 280 % Angriff | 8 s |
+| **Giftklinge** | Vergiftet das Ziel über 5 Sekunden. | 320 % Angriff | 9 s |
 | **Präzision** | Dauerhaft mehr Krit-Schaden. | +8 % Krit-Schaden je Punkt | immer aktiv |
 
 | | Spezialisierung | Werte | Superfähigkeit |
@@ -362,7 +362,7 @@ Ab **Level 50** wählt jeder Held einen von zwei Wegen. Er bekommt ein neues Aus
 
 *Wilder Nahkampf*
 
-| Fähigkeit | Was sie tut | Wert zu Beginn | Abklingzeit |
+| Fähigkeit | Was sie tut | Wert zu Beginn | Wartezeit |
 |---|---|---|---|
 | **Wirbelwind** | Trifft alle Gegner in der Nähe. | 210 % Angriff | 7 s |
 | **Erdspalter** | Betäubt alle Gegner in der Nähe. | 130 % Angriff | 13 s |
@@ -428,9 +428,9 @@ Ab **Level 50** wählt jeder Held einen von zwei Wegen. Er bekommt ein neues Aus
 
 *Flüche und Seelenraub*
 
-| Fähigkeit | Was sie tut | Wert zu Beginn | Abklingzeit |
+| Fähigkeit | Was sie tut | Wert zu Beginn | Wartezeit |
 |---|---|---|---|
-| **Seelensturm** | Reißt allen Gegnern in der Nähe die Seele heraus. | 220 % Angriff | 7 s |
+| **Seelensturm** | Trifft alle in der Nähe. Jede Seele heilt die Gruppe um 4 %. | 250 % Angriff | 7 s |
 | **Verfall** | Lässt das Ziel 5 Sekunden lang verrotten. | 500 % Angriff | 6 s |
 | **Knochenspeer** | Durchbohrt bis zu 3 Gegner. | 240 % Angriff | 9 s |
 | **Seelenernte** | Dauerhaft Lebensraub. | +0,5 % Lebensraub je Punkt | immer aktiv |
@@ -438,7 +438,7 @@ Ab **Level 50** wählt jeder Held einen von zwei Wegen. Er bekommt ein neues Aus
 | | Spezialisierung | Werte | Superfähigkeit |
 |---|---|---|---|
 | <img src="../bilder/wiki/weg-6-1.png" width="81" alt="Lich"> | **Lich**<br>König der Kälte | +20 % Angriff<br>+15 % Leben | **Ewiger Winter:** Friert alle Gegner 2,5 Sekunden ein, trifft sie für 400 % und macht sie verwundbar. |
-| <img src="../bilder/wiki/weg-6-2.png" width="81" alt="Seuchendoktor"> | **Seuchendoktor**<br>Meister der Seuchen | +15 % Angriff<br>+12 % Abklingzeit | **Pandemie:** Vergiftet alle Gegner für 800 % über 5 Sekunden. |
+| <img src="../bilder/wiki/weg-6-2.png" width="81" alt="Seuchendoktor"> | **Seuchendoktor**<br>Meister der Seuchen | +15 % Angriff<br>+12 % Fähigkeitstempo | **Pandemie:** Vergiftet alle Gegner für 800 % über 5 Sekunden. |
 
 <details><summary><b>Skillbaum anzeigen</b></summary>
 
@@ -494,7 +494,7 @@ Ab **Level 50** wählt jeder Held einen von zwei Wegen. Er bekommt ein neues Aus
 
 *Bomben und Verstärkung*
 
-| Fähigkeit | Was sie tut | Wert zu Beginn | Abklingzeit |
+| Fähigkeit | Was sie tut | Wert zu Beginn | Wartezeit |
 |---|---|---|---|
 | **Streubombe** | Explodiert in einer großen Fläche. | 240 % Angriff | 8 s |
 | **Tesla-Spule** | Blitz springt über bis zu 5 Gegner. | 200 % Angriff | 9 s |
@@ -560,11 +560,11 @@ Ab **Level 50** wählt jeder Held einen von zwei Wegen. Er bekommt ein neues Aus
 
 *Natur, Heilung und Schutz*
 
-| Fähigkeit | Was sie tut | Wert zu Beginn | Abklingzeit |
+| Fähigkeit | Was sie tut | Wert zu Beginn | Wartezeit |
 |---|---|---|---|
-| **Wildwuchs** | Heilt alle Helden. | 14 % Leben | 8 s |
-| **Dornenranken** | Hält alle Gegner in der Nähe fest. | 180 % Angriff | 10 s |
-| **Rindenhaut** | Senkt den Schaden der Gruppe. | −22 % Schaden, 6 s | 20 s |
+| **Wildwuchs** | Heilt alle Helden. | 11 % Leben | 9 s |
+| **Dornenranken** | Hält alle Gegner in der Nähe fest. | 180 % Angriff | 11 s |
+| **Rindenhaut** | Senkt den Schaden der Gruppe. | −17 % Schaden, 6 s | 20 s |
 | **Urkraft** | Dauerhaft mehr Leben. | +5 % Leben je Punkt | immer aktiv |
 
 | | Spezialisierung | Werte | Superfähigkeit |

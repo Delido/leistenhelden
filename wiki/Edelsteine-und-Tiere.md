@@ -12,7 +12,7 @@ Auch Ausrüstung hat Fassungen: eine ab **Selten**, zwei ab **Legendär**, drei 
 | <img src="../bilder/wiki/stein-1.png" width="40" alt="Diamant"> | **Diamant** | Leben | +4,24 % | +26 % | +114 % |
 | <img src="../bilder/wiki/stein-2.png" width="40" alt="Smaragd"> | **Smaragd** | Krit-Chance | +0,95 % | +5,85 % | +25,65 % |
 | <img src="../bilder/wiki/stein-3.png" width="40" alt="Amethyst"> | **Amethyst** | Krit-Schaden | +4,24 % | +26 % | +114 % |
-| <img src="../bilder/wiki/stein-4.png" width="40" alt="Saphir"> | **Saphir** | Abklingzeit | +1,06 % | +6,5 % | +28,5 % |
+| <img src="../bilder/wiki/stein-4.png" width="40" alt="Saphir"> | **Saphir** | Fähigkeitstempo | +1,06 % | +6,5 % | +28,5 % |
 | <img src="../bilder/wiki/stein-5.png" width="40" alt="Topas"> | **Topas** | Goldfund | +5,3 % | +32,5 % | +142,5 % |
 
 ## Tiere
@@ -21,7 +21,7 @@ Haustiere findest du bei Bossen, bei Fokus-Expeditionen und im Gehege der Prozes
 
 | | Tier | Wert | Stufe 1 | Stufe 20 |
 |---|---|---|---|---|
-| <img src="../bilder/wiki/tier-0.png" width="90" alt="Pinguin"> | **Pinguin** | Abklingzeit | +5 % | +24 % |
+| <img src="../bilder/wiki/tier-0.png" width="90" alt="Pinguin"> | **Pinguin** | Fähigkeitstempo | +5 % | +24 % |
 | <img src="../bilder/wiki/tier-1.png" width="90" alt="Katze"> | **Katze** | Krit-Chance | +4 % | +19,2 % |
 | <img src="../bilder/wiki/tier-2.png" width="90" alt="Fuchs"> | **Fuchs** | Goldfund | +15 % | +72 % |
 | <img src="../bilder/wiki/tier-3.png" width="90" alt="Eule"> | **Eule** | Erfahrung | +10 % | +48 % |

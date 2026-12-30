@@ -18,7 +18,6 @@ static class Rank
 
 sealed partial class Panel
 {
-    readonly int[] _lvWas = new int[9], _lvFlash = new int[9];
     /// <summary>Kleine Plakette mit der Levelzahl, sitzt unten auf einem Heldenbild</summary>
     static Border LvPlate(int n, double size) => new() { Background = B(Ui.Ink), BorderBrush = B(Rank.Of(n)), BorderThickness = new Thickness(2), Padding = new Thickness(5, 0, 5, 0), MinWidth = size * 1.9, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, IsHitTestVisible = false, Child = new TextBlock { Text = n.ToString(), FontFamily = Head, FontSize = size, FontWeight = FontWeights.Bold, Foreground = B(Sprites.Mix(Rank.Of(n), 0xFFFFFFFF, .35)), TextAlignment = TextAlignment.Center, Margin = new Thickness(0, -2, 0, -1) } };
     /// <summary>Heldenbild mit Levelplakette</summary>
@@ -39,20 +38,5 @@ sealed partial class Panel
     {
         var xp = new ContentControl { Focusable = false }; void Xp() => xp.Content = V(Progress(h.Xp / Game.XpNeed(h.Level), B(Rank.Of(h.Level)), 9), T($"Noch {Fmt.N(Math.Max(0, Game.XpNeed(h.Level) - h.Xp))} Erfahrung bis Level {h.Level + 1}", 12, Txt, false, 3)); Xp(); _live.Add(Xp);
         var tx = V(T(h.Path > 0 ? Ways.Name(h.Cls, h.Path) : Data.Classes[h.Cls].Name, size, null, true), T(sub, 13, Txt), xp); tx.VerticalAlignment = VerticalAlignment.Center; return Cols(12, (GridLength.Auto, Emblem(h.Level, 84)), (Star(), tx));
-    }
-    /// <summary>Die Gruppe links in der Leiste, auf jeder Seite zu sehen</summary>
-    FrameworkElement PartyBox()
-    {
-        var p = new StackPanel { Margin = new Thickness(0, 2, 0, 0) }; foreach (int c in S.Party)
-        {
-            int k = c; var h = S.Heroes[k]; if (_lvWas[k] > 0 && h.Level > _lvWas[k]) _lvFlash[k] = _frame + 16; _lvWas[k] = h.Level;
-            var num = new TextBlock { FontFamily = Head, FontSize = 25, FontWeight = FontWeights.Bold, Margin = new Thickness(5, -8, 0, -3) }; var fill = new Border { HorizontalAlignment = HorizontalAlignment.Left, Height = 5 }; var trough = new Border { Background = B(Ui.Pit), Width = 98, Height = 5, HorizontalAlignment = HorizontalAlignment.Left, Child = fill };
-            void U() { num.Text = h.Level.ToString(); num.Foreground = B(Sprites.Mix(Rank.Of(h.Level), 0xFFFFFFFF, .25)); fill.Background = B(Rank.Of(h.Level)); fill.Width = 98 * Math.Clamp(h.Xp / Game.XpNeed(h.Level), 0, 1); } U(); _live.Add(U);
-            var lv = T("Level", 12, Dim, true); lv.VerticalAlignment = VerticalAlignment.Bottom; var tx = V(T(Data.Classes[k].Name, 12, Txt, true), H(lv, num), trough); tx.Margin = new Thickness(8, 0, 0, 0); tx.VerticalAlignment = VerticalAlignment.Center;
-            var face = new Border { Child = Bust(k, h.Look, 2), Width = 40, Height = 48, ClipToBounds = true, Background = new RadialGradientBrush(C(Sprites.Mix(Ui.Deep, Chibi.RimOf(k), .5)), C(Ui.Pit)), BorderBrush = B(Rank.Of(h.Level)), BorderThickness = new Thickness(2) };
-            var b = Btn(H(face, tx), () => { _hero = k; _sub = 0; _node = -1; ShowTab(0); }, false, true, 10); b.Width = 168; b.Height = 66; b.Padding = new Thickness(5, 0, 2, 0); b.Margin = new Thickness(0, 0, 0, 3); b.HorizontalContentAlignment = HorizontalAlignment.Left; b.Background = Grad(Sprites.Mix(Ui.Ink, Chibi.RimOf(k), .2), Sprites.Mix(Ui.Ink, Chibi.RimOf(k), .08)); b.ToolTip = Rank.Tip(h.Level); AutomationProperties.SetName(b, $"Gruppe: {Data.Classes[k].Name}, Level {h.Level}");
-            if (_lvFlash[k] > _frame) { var still = b.Background; _anim.Add(n => b.Background = n < _lvFlash[k] && n % 2 == 0 ? B(Rank.Of(h.Level)) : still); } p.Children.Add(b);
-        }
-        return p;
     }
 }
