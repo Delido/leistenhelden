@@ -17,6 +17,9 @@ sealed class Unit
     public double Big, Veil; public MoveDef? Casting; public double CastLeft, CastMax, NextMove = 3.5, Shield, ShieldMax, ShieldLeft; public int MoveIdx; public List<Unit> Targets = [];   // Boss-Fähigkeiten
     public Hold Hold; public double HoldFree, Burn, BurnLeft, Mark, Ward, WardMax, WardLeft; public Unit? BurnBy; public uint BurnColor;   // Zustände der Helden
     public bool Alive => Hp > 0 && Dying <= 0;
+    /// <summary>Schlagbewegung, reine Anzeige: ein laufender Schlag wird erst zu Ende gezeigt, statt bei jeder Fähigkeit neu anzusetzen</summary>
+    public void Lash(double time = .46) { if (Swing > SwingMax * .3) return; Swing = SwingMax = time; }
+    public double SwingMax = .46; public double SwingAt => Swing > 0 ? 1 - Swing / SwingMax : 1; public double Lunge => Swing > 0 ? Math.Sin(Math.Pow(SwingAt, .6) * Math.PI) * 4 : 0;
     public Unit? PoisonBy;
     /// <summary>So lange macht der Gegner weniger Schaden, und wie weit ihn Treffer gerade weggestoßen haben. Er rutscht von selbst zurück.</summary>
     public double Weak, Chill, Pact, Cap, Taint = 1; public float Kick; public void Push(float by) { float k = Math.Clamp(Kick + by, -5, 5); X += k - Kick; Kick = k; }
@@ -339,7 +342,7 @@ sealed partial class Game
             if (d > rg) MoveTo(m, t.X + Math.Sign(m.X - t.X) * rg * .95f, 24 * (float)m.Speed, dt);
             if ((m.Cd -= dt) <= 0 && d <= rg + 2)
             {
-                m.Cd = (m.Boss ? 1.5 : 1.35) / (m.Affix == 0 ? 1.5 : 1) / (m.Raging ? 1.45 : 1); if (m.Affix == 2) { m.Hp = Math.Min(m.MaxHp, m.Hp + m.MaxHp * .05); Text(m, "+", 0xFFFF5A70); } m.Swing = .25; double dmg = m.Atk * (.85 + R.NextDouble() * .3);
+                m.Cd = (m.Boss ? 1.5 : 1.35) / (m.Affix == 0 ? 1.5 : 1) / (m.Raging ? 1.45 : 1); if (m.Affix == 2) { m.Hp = Math.Min(m.MaxHp, m.Hp + m.MaxHp * .05); Text(m, "+", 0xFFFF5A70); } m.Lash(m.Boss ? .6 : .5); double dmg = m.Atk * (.85 + R.NextDouble() * .3);
                 if (m.Range > 40) Shots.Add(new Shot { From = m, Target = t, X = m.X, Y = m.Y + 8, Dmg = dmg, Color = 0xFFF58AC4 }); else { Add(Vfx.Claw, t.X, t.Y + 8, 0xFFFF6A70, .22, 7, Math.Sign(t.X - m.X)); Hurt(t, m, dmg); }
             }
         }
@@ -355,7 +358,7 @@ sealed partial class Game
     }
     void Swing(Unit h, Unit t)
     {
-        h.Swing = .25; double d = Roll(h, t, Law == Law.Magic ? .25 : 1, out bool c);
+        h.Lash(Math.Min(.46, .85 / Math.Max(.1, h.St.Speed * (BuffSpeed > 0 ? 1 + BuffSpeedV : 1)))); double d = Roll(h, t, Law == Law.Magic ? .25 : 1, out bool c);
         if (h.Range > 40) Shots.Add(new Shot { From = h, Target = t, X = h.X + 5, Y = h.Y + 9, Dmg = d, Crit = c, Color = ShotColor(h), Arrow = h.Cls == 1 }); else { Add(Vfx.Slash, h.X + Math.Sign(t.X - h.X) * 7, h.Y + 8, ShotColor(h), .24, h.Cls == 5 ? 13 : 11, Math.Sign(t.X - h.X)); Hit(h, t, d, c, 0xFFFFFFFF); }
     }
     void TrySkills(Unit h, Unit t, List<Unit> foes, List<Unit> team)
@@ -366,7 +369,7 @@ sealed partial class Game
             var s = defs[k]; int lv = h.Save!.Skills[k]; if (lv == 0 || s.Kind == Kind.Passive || h.SkillCd[k] > 0) continue;
             double pw = Data.SkillPower(s, lv); if (k < 3) pw *= 1 + h.St.Boost[k]; double span = s.Kind is Kind.BuffAtk or Kind.BuffDef or Kind.BuffSpeed ? s.Extra * (Use(h, k, Mod.Long) ? 1.6 : 1) * (k == 2 && h.Cls is 5 or 7 && Use(Bonds.Pump) ? 1.5 : 1) : s.Extra;
             if (s.Kind == Kind.Heal && team.Min(x => x.Hp / x.MaxHp) > .75 && !CanRevive(h, k)) continue;
-            h.SkillCd[k] = s.Cd * ((h.St.Fast >> k & 1) != 0 ? .75 : 1); h.Swing = .25; SkillFx(h, t, k, s);
+            h.SkillCd[k] = s.Cd * ((h.St.Fast >> k & 1) != 0 ? .75 : 1); h.Lash(); SkillFx(h, t, k, s);
             switch (s.Kind)
             {
                 case Kind.Single or Kind.Aoe or Kind.Chain or Kind.Poison: Attack(h, t, pw, s, k); break;
@@ -644,7 +647,7 @@ sealed partial class Game
     }
     void Puff(float x, float y, uint c, float v) { if (Fx.Count < 500) { double l = .3 + R.NextDouble() * .5; bool rise = v < 0; v = Math.Abs(v); Fx.Add(new Particle { X = x + R.Next(-5, 6), Y = y + R.Next(-4, 5), Vx = (float)(R.NextDouble() * 2 - 1) * (rise ? 8 : v), Vy = (float)R.NextDouble() * v, G = rise ? 0 : 120, Life = l, Max = l, Color = c }); } }
     void Burst(float x, float y, uint c, int n) { if (Visual) for (int i = 0; i < n; i++) Puff(x, y, i % 4 == 0 ? 0xFFFFFFFF : c, 95); }
-    void Add(Vfx k, float x, float y, uint c, double life, float size, int dir = 1, float x2 = 0, float y2 = 0) { if (Visual && Vfxs.Count < 60 && (S.Set.FullFx || k is not (Vfx.Impact or Vfx.Ring or Vfx.Aura))) { if (k == Vfx.Aura) Vfxs.RemoveAll(v => v.Kind == k && Math.Abs(v.X - x) < 5); Vfxs.Add(new Effect { Kind = k, X = x, Y = y, X2 = x2, Y2 = y2, Color = c, Life = life, Max = life, Size = size, Dir = dir == 0 ? 1 : dir, Seed = R.Next(9999) }); } }   // Auren lösen sich ab, übereinander würde die Figur weiß
+    void Add(Vfx k, float x, float y, uint c, double life, float size, int dir = 1, float x2 = 0, float y2 = 0) { if (Visual && Vfxs.Count < 60 && (S.Set.FullFx || k is not (Vfx.Impact or Vfx.Ring or Vfx.Aura))) { if (k == Vfx.Aura) Vfxs.RemoveAll(v => v.Kind == k && Math.Abs(v.X - x) < 5); if (life < .7) life *= 1.35; Vfxs.Add(new Effect { Kind = k, X = x, Y = y, X2 = x2, Y2 = y2, Color = c, Life = k is Vfx.Slash or Vfx.Claw ? life + .08 : life, Max = life, Size = size, Dir = dir == 0 ? 1 : dir, Seed = R.Next(9999) }); } }   // Auren lösen sich ab, übereinander würde die Figur weiß
     void SkillFx(Unit h, Unit t, int k, SkillDef s)
     {
         if (!Visual) return; int dir = Math.Sign(t.X - h.X); float ty = t.Y + (t.Boss ? 14 : 7);
@@ -705,7 +708,7 @@ sealed partial class Game
     }
     void Text(Unit u, string s, uint c, int size = 1)
     {
-        if (!Visual || Texts.Count >= 40) return; float x = u.X + R.Next(-4, 5), y = u.Y + (u.Boss ? 34 : 19); int near = Texts.Count(t => Math.Abs(t.X - x) < 14 && t.Life > .55 && Math.Abs(t.Y - y) < 24);
+        if (!Visual || Texts.Count >= 40) return; float x = u.X + R.Next(-4, 5), y = u.Y + (u.Boss ? 34 : 24); int near = Texts.Count(t => Math.Abs(t.X - x) < 14 && t.Life > .55 && Math.Abs(t.Y - y) < 24);
         if (near > 2 && size < 2 || near > 4) return; Texts.Add(new Floater { X = x, Y = Free(x, y), Text = s, Color = c, Size = size });   // stapeln statt überlagern
     }
 }

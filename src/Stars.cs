@@ -69,7 +69,7 @@ sealed partial class Game
         if (live.Count == 0) return;
         if (Star(6) && Pet is { } pet && (_bite -= dt) <= 0)
         {
-            _bite = 2.5; StarsUsed.Add(6); var t = Nearest(live, pet.X)!; pet.Swing = .25; Add(Vfx.Claw, t.X, t.Y + 8, Stars.Signs[6].Color, .3, 10, 1); Hit(best, t, Roll(best, t, 1.5, out bool c), c, Stars.Signs[6].Color, 1, false);
+            _bite = 2.5; StarsUsed.Add(6); var t = Nearest(live, pet.X)!; pet.Lash(); Add(Vfx.Claw, t.X, t.Y + 8, Stars.Signs[6].Color, .3, 10, 1); Hit(best, t, Roll(best, t, 1.5, out bool c), c, Stars.Signs[6].Color, 1, false);
         }
         if (Star(10) && (_comet -= dt) <= 0)
         {

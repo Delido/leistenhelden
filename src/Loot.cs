@@ -36,8 +36,8 @@ static class Loot
             case 5: Axe(b, m, g, z, shape, t); break; case 6: Scythe(b, m, g, z, shape, t); break; case 7: Tool(b, m, g, z, shape, t); break; case 8: Root(b, m, g, z, shape, t); break; case 9: Head(b, m, g, z, shape, t); break;
             case 10: Chest(b, m, g, z, shape, t); break; case 11: Hands(b, m, g, z, shape, t); break; case 12: Feet(b, m, g, z, shape, t); break; case 13: Ring(b, m, g, z, shape, t); break; default: Neck(b, m, g, z, shape, t); break;
         }
-        var o = b.Px; if (frame > 0) for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) { int d = x + y - frame * 7 + 6; if (d is >= 0 and < 3 && o[y * N + x] != 0 && o[y * N + x] != K) o[y * N + x] = Sprites.Mix(o[y * N + x], Wh, d == 1 ? .75 : .4); }
-        if (t >= 2) Halo(o, Sprites.Mix(rc, 0xFF17101F, .12)); if (t == 3) { Halo(o, Sprites.Mix(rc, 0xFF17101F, .6)); foreach (var (x, y, k) in new[] { (3, 4, 0), (20, 19, 3), (20, 9, 5), (4, 13, 6) }) if ((frame + k) % 8 < 3) { int i = y * N + x; if (o[i] != 0 && o[i] != K && (o[i - 1] != 0 && o[i + 1] != 0)) continue; o[i] = Wh; o[i - 1] = o[i + 1] = o[i - N] = o[i + N] = rc; } }
+        var o = b.Px; if (frame > 0) for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) { int d = x + y - frame * 7 + 6; if (d is >= 0 and < 5 && o[y * N + x] != 0 && o[y * N + x] != K) o[y * N + x] = Sprites.Mix(o[y * N + x], Wh, d is 1 or 2 ? .85 : d == 3 ? .5 : .3); }
+        if (rarity == 3) Halo(o, Sprites.Mix(rc, 0xFF17101F, .35)); if (t >= 2) Halo(o, Sprites.Mix(rc, 0xFF17101F, .12)); if (t == 3) { Halo(o, Sprites.Mix(rc, 0xFF17101F, .6)); foreach (var (x, y, k) in new[] { (3, 4, 0), (20, 19, 3), (20, 9, 5), (4, 13, 6) }) if ((frame + k) % 8 < 3) { int i = y * N + x; if (o[i] != 0 && o[i] != K && (o[i - 1] != 0 && o[i + 1] != 0)) continue; o[i] = Wh; o[i - 1] = o[i + 1] = o[i - N] = o[i + N] = rc; } }
         return o;
     }
     static void Halo(uint[] o, uint c) { var s = (uint[])o.Clone(); for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) { int i = y * N + x; if (s[i] == 0 && (x > 0 && s[i - 1] != 0 || x < N - 1 && s[i + 1] != 0 || y > 0 && s[i - N] != 0 || y < N - 1 && s[i + N] != 0)) o[i] = c; } }

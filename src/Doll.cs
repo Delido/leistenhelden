@@ -14,7 +14,7 @@ sealed partial class Panel
     {
         uint rim = Chibi.RimOf(h.Cls); var mid = new Grid(); mid.Children.Add(new System.Windows.Shapes.Ellipse { Width = 300, Height = 300, Fill = new RadialGradientBrush(C(0x90000000 | rim & 0xFFFFFF), Colors.Transparent), VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(-60, 0, -60, 0) });
         mid.Children.Add(new System.Windows.Shapes.Ellipse { Width = 190, Height = 30, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 92), Fill = B(0x70000000) });
-        var big = HeroPic(h.Cls, h.Look, 8, h.Path > 0 ? 1 : 8, h.Path > 0 ? 34 : 28, open ? 1 : .2); big.VerticalAlignment = VerticalAlignment.Bottom; big.Margin = new Thickness(-40, 0, -40, 104); mid.Children.Add(big);
+        var big = HeroPic(h.Cls, h.Look, 6, 8, 44, open ? 1 : .2); big.VerticalAlignment = VerticalAlignment.Bottom; big.Margin = new Thickness(-40, 0, -40, 104); mid.Children.Add(big);
         var am = tile(Slot.Amulett); am.HorizontalAlignment = HorizontalAlignment.Center; am.VerticalAlignment = VerticalAlignment.Bottom; am.Margin = new Thickness(0); mid.Children.Add(am);
         FrameworkElement Side(params Slot[] l) { var p = V(l.Select(x => { var t = tile(x); t.Margin = new Thickness(0, 0, 0, 12); return (UIElement)t; }).ToArray()); p.VerticalAlignment = VerticalAlignment.Bottom; return p; }
         return Cols(0, (Px(side), Side(Slot.Waffe, Slot.Handschuhe, Slot.Ring)), (Star(), mid), (Px(side), Side(Slot.Helm, Slot.Rüstung, Slot.Stiefel)));

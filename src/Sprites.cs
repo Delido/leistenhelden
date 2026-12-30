@@ -7,7 +7,7 @@ namespace Leistenhelden;
 /// <summary>W und H in Kunst-Pixeln. Px ist das grobe Raster (GW breit), Hi liefert die ausgearbeitete Fassung in jeder Auflösung.</summary>
 sealed class Sprite
 {
-    public int W, H, GW, Top; public uint[] Px = []; public Func<int, uint[]>? Make; readonly Dictionary<int, uint[]> _hi = new();
+    public int W, H, GW, Top; public uint[] Px = []; public (float X, float Y, uint C)[] Eyes = []; public Func<int, uint[]>? Make; readonly Dictionary<int, uint[]> _hi = new();
     public uint[]? Hi(int k) { if (Make == null) return null; if (!_hi.TryGetValue(k, out var p)) _hi[k] = p = Make(k); return p; }
 }
 
@@ -154,7 +154,7 @@ new Sprite { W = Chibi.W, H = Chibi.H, GW = Chibi.W, Make = k => Zoom(Chibi.Draw
     /// <param name="frame">0-7 Ruhe, 8-11 Angriff</param>
     public static Sprite Boss(string id, double hue, double sat, double light, int frame) => Get($"B{id}.{hue}.{sat}.{light}.{frame}", () =>
     {
-        var p = Bosses.Draw(id, hue, sat, light, frame); return new Sprite { W = Bosses.W, H = Bosses.H, GW = Bosses.W, Px = p, Top = Math.Max(0, Array.FindIndex(p, c => c != 0) / Bosses.W), Make = k => Zoom(p, Bosses.W, Bosses.H, k) };
+        var p = Bosses.Draw(id, hue, sat, light, frame); return new Sprite { W = Bosses.W, H = Bosses.H, GW = Bosses.W, Px = p, Eyes = FindEyes(p, Bosses.W), Top = Math.Max(0, Array.FindIndex(p, c => c != 0) / Bosses.W), Make = k => Zoom(p, Bosses.W, Bosses.H, k) };
     });
     static readonly Dictionary<(string, double, double, double), int> Variants = Number();
     static Dictionary<(string, double, double, double), int> Number()
@@ -164,7 +164,34 @@ new Sprite { W = Chibi.W, H = Chibi.H, GW = Chibi.W, Make = k => Zoom(Chibi.Draw
     /// <param name="frame">0-7 Ruhe, 8-11 Angriff, 12-19 Laufen</param>
     public static Sprite Mob(string id, double hue, double sat, double light, int frame) => Get($"m{id}.{hue}.{sat}.{light}.{frame}", () =>
     {
-        var p = Mobs.Draw(id, hue, sat, light, Variants.GetValueOrDefault((id, hue, sat, light)), frame); return new Sprite { W = Mobs.W, H = Mobs.H, GW = Mobs.W, Px = p, Top = Math.Max(0, Array.FindIndex(p, c => c != 0) / Mobs.W), Make = k => Zoom(p, Mobs.W, Mobs.H, k) };
+        var p = Mobs.Draw(id, hue, sat, light, Variants.GetValueOrDefault((id, hue, sat, light)), frame); int w = Mobs.W, h = Mobs.H; if (Mobs.Tame(id)) { var q = new uint[44 * 32]; for (int y = 0; y < 32; y++) Array.Copy(p, (y + h - 32) * w + (w - 44) / 2, q, y * 44, 44); p = q; w = 44; h = 32; }
+        return new Sprite { W = w, H = h, GW = w, Px = p, Eyes = FindEyes(p, w), Top = Math.Max(0, Array.FindIndex(p, c => c != 0) / w), Make = k => Zoom(p, w, h, k) };
+    });
+    /// <summary>Schwerpunkte der glühenden Augen, damit die Leiste dort ein Licht setzen kann</summary>
+    static (float, float, uint)[] FindEyes(uint[] p, int w)
+    {
+        var l = new List<(float X, float Y, uint C, int N)>(); for (int i = 0; i < p.Length; i++) if (p[i] is Mobs.GlowR or Mobs.GlowY or Mobs.GlowG or Mobs.GlowC or Mobs.GlowM) { float x = i % w + .5f, y = i / w + .5f; int j = l.FindIndex(e => Math.Abs(e.X - x) < 4 && Math.Abs(e.Y - y) < 4); if (j < 0) l.Add((x, y, p[i], 1)); else { var e = l[j]; l[j] = ((e.X * e.N + x) / (e.N + 1), (e.Y * e.N + y) / (e.N + 1), e.C, e.N + 1); } }
+        return l.Take(6).Select(e => (e.X, e.Y, e.C)).ToArray();
+    }
+    /// <summary>Nur ein Streifen einer Figur (sonst die untersten Zeilen), für niedrige Flächen</summary>
+    public static Sprite Low(Sprite s, int rows, int from = -1) { if (s.H <= rows) return s; if (!Lows.TryGetValue((s, rows), out var o)) Lows[(s, rows)] = o = Crop($"low{Lows.Count}", s, 0, from < 0 ? s.H - rows : from, s.W, rows); return o; }
+    static readonly Dictionary<(Sprite, int), Sprite> Lows = new();
+    /// <summary>Symbol der Effektleiste: dunkles Plättchen, 7 × 7 Pixel</summary>
+    public static Sprite Cond(Cond k) => Get($"c{k}", () =>
+    {
+        var d = Status.All[(int)k]; var p = new uint[49]; for (int y = 0; y < 7; y++) for (int x = 0; x < 7; x++) if (x is > 0 and < 6 || y is > 0 and < 6) p[y * 7 + x] = Mix(0xFF120E1A, d.Color, .16);
+        var g = d.Grid.Split('|'); for (int y = 0; y < 5; y++) for (int x = 0; x < 5; x++) if (g[y][x] == '#') p[(y + 1) * 7 + x + 1] = y < 2 ? Mix(d.Color, 0xFFFFFFFF, .35) : d.Color; return Fixed(7, 7, p);
+    });
+    /// <summary>Funkeln über einem Gegenstand: vier Anordnungen, 16 Bilder. Je seltener, desto mehr Sterne.</summary>
+    public static Sprite Twinkle(int rarity, int seed, int frame) => Get($"t{rarity}.{seed}.{frame}", () =>
+    {
+        const int n = Loot.N; var p = new uint[n * n]; uint c = Data.RarityColor[rarity]; int count = rarity switch { 2 => 2, 3 => 3, 4 => 4, 5 => 5, _ => 6 }; void P(int x, int y, uint k) { if (x >= 0 && y >= 0 && x < n && y < n) p[y * n + x] = k; }
+        for (int i = 0; i < count; i++)
+        {
+            int f = (frame + i * 16 / count + seed * 3) % 16, x = 4 + (i * 7 + seed * 5) % 17, y = 4 + (i * 11 + seed * 7) % 16; if (f > 5) continue; int a = f switch { 0 or 5 => 0, 1 or 4 => 1, _ => i % 2 == 0 ? rarity >= 4 ? 4 : 3 : 2 };
+            for (int q = 1; q <= a; q++) { uint k = q == a && a > 1 ? Mix(c, 0xFFFFFFFF, .25) : Mix(c, 0xFFFFFFFF, .75); P(x - q, y, k); P(x + q, y, k); P(x, y - q, k); P(x, y + q, k); } if (a > 1) { P(x - 1, y - 1, c); P(x + 1, y + 1, c); P(x + 1, y - 1, c); P(x - 1, y + 1, c); } P(x, y, 0xFFFFFFFF);
+        }
+        return Fixed(n, n, p);
     });
     /// <summary>Standbild fürs Menü, bei normalen Monstern auf den sichtbaren Teil beschnitten</summary>
     public static Sprite Monster(string id, double hue, double sat, double light, bool big)

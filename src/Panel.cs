@@ -64,10 +64,10 @@ sealed partial class Panel : Window
     readonly List<Action<int>> _anim = new(); double _animT; int _frame;
     Image HeroPic(int cls, int skin, int k, int cx, int cw, double opacity = 1)
     {
-        var g = S.Heroes[cls].Gear[0]; uint aura = g is { Rarity: >= 3 } ? Data.RarityColor[g.Rarity] : 0; int mat = g?.Mat ?? 1; Sprite F(int f) => Sprites.Crop($"{cls}.{f}.{skin}.{mat}.{aura}.{cx}.{cw}", Sprites.Hero(cls, f, skin, mat, aura), cx, 0, cw, Chibi.H);
+        var g = S.Heroes[cls].Gear[0]; uint aura = g is { Rarity: >= 3 } ? Data.RarityColor[g.Rarity] : 0; int mat = g?.Mat ?? 1; Sprite F(int f) => Sprites.Crop($"{cls}.{f}.{skin}.{mat}.{aura}.{cx}.{cw}", Sprites.Hero(cls, f, skin, mat, aura), cx, 2, cw, Chibi.H - 2);
         var i = Pic(F(0), k, opacity); int off = cls * 3; if (opacity == 1) _anim.Add(n => i.Source = Bmp(F((n + off) % 8), k)); return i;
     }
-    static Image Bust(int cls, int skin, int k, double opacity = 1) => Pic(Sprites.Crop($"b{cls}.{skin}", Sprites.Hero(cls, 0, skin), Chibi.Ox + 1, skin >= 10 ? Chibi.FaceTop(cls, skin) : cls switch { 2 => 8, 3 or 7 or 8 => 10, _ => 11 }, 17, 15), k, opacity);
+    static Image Bust(int cls, int skin, int k, double opacity = 1) => Pic(Sprites.Crop($"b{cls}.{skin}", Sprites.Hero(cls, 0, skin), Chibi.FaceX, Chibi.FaceTop(cls, skin), 17, 15), k, opacity);
     /// <summary>Aufsteigende Glut</summary>
     static System.Windows.Controls.Canvas Embers(double w, double h, uint col, int n)
     {
@@ -153,11 +153,11 @@ sealed partial class Panel : Window
         if (h > 4) h = g.Height = h + 4; var bg = new Border { Background = B(Ui.Ink), BorderBrush = B(Ui.Edge2), BorderThickness = new Thickness(h > 4 ? 1 : 0), CornerRadius = new CornerRadius(2) }; Grid.SetColumnSpan(bg, 2); g.Children.Add(bg); if (f <= 0) return g;
         uint k = c is SolidColorBrush q ? 0xFF000000 | (uint)q.Color.R << 16 | (uint)q.Color.G << 8 | q.Color.B : 0xFFE6B65A; g.Children.Add(new Border { Background = Grad(Sprites.Mix(k, 0xFFFFFFFF, .5), k, Sprites.Mix(k, 0xFF200808, .5)), CornerRadius = new CornerRadius(1), Margin = new Thickness(h > 4 ? 2 : 0) }); return g;
     }
-    /// <summary>Gegenstand als Bild. Ab Legendär wandert ein Glanz darüber.</summary>
-    Image ItemPic(Item it, int k)
+    /// <summary>Gegenstand als Bild. Ab Selten wandert ein Glanz darüber und es funkelt, ab Episch pausenlos.</summary>
+    FrameworkElement ItemPic(Item it, int k)
     {
-        var i = Pic(Sprites.Icon(it), k); if (Loot.Tier(it.Rarity) < 2) return i; int off = _anim.Count * 5, last = 0;
-        _anim.Add(n => { int f = (n + off) % 22; if (f > 7) f = 0; if (f != last) i.Source = Bmp(Sprites.Icon(it, last = f), k); }); return i;
+        var i = Pic(Sprites.Icon(it), k); if (it.Rarity < 2) return i; int off = _anim.Count * 5, last = 0, seed = off / 5 % 4, wait = it.Rarity switch { 2 => 32, 3 => 24, _ => 16 }; var tw = Pic(Sprites.Twinkle(it.Rarity, seed, 0), k); tw.IsHitTestVisible = false; var both = new Grid { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }; both.Children.Add(i); both.Children.Add(tw);
+        _anim.Add(n => { int f = (n + off) % wait; tw.Source = Bmp(Sprites.Twinkle(it.Rarity, seed, it.Rarity < 4 && f > 15 ? 15 : f % 16), k); if (f > 7) f = 0; if (f != last) i.Source = Bmp(Sprites.Icon(it, last = f), k); }); return both;
     }
     Button Tile(Item? i, Slot slot, int cls, Action a, bool on = false, double size = 58, double dim = 1, int owner = -1, bool up = false)
     {
@@ -262,7 +262,7 @@ sealed partial class Panel : Window
         var g = new UniformGrid { Columns = 2 }; bool can = open && Ways.CanPick(h);
         for (int i = 1; i < 3; i++)
         {
-            int p = i; var w = Ways.Of(h.Cls, p); bool on = h.Path == p; var pic = new Border { Child = HeroPic(h.Cls, h.Skin + p * 10, 3, 0, 38), Width = 118, Height = 104, Background = new RadialGradientBrush(C(Sprites.Mix(Ui.Ink, w.Color, .45)), C(Ui.Ink)), Padding = new Thickness(0, 0, 0, 3) };
+            int p = i; var w = Ways.Of(h.Cls, p); bool on = h.Path == p; var pic = new Border { Child = HeroPic(h.Cls, h.Skin + p * 10, 3, 9, 39), Width = 118, Height = 122, Background = new RadialGradientBrush(C(Sprites.Mix(Ui.Ink, w.Color, .45)), C(Ui.Ink)), Padding = new Thickness(0, 0, 0, 3) };
             var bon = H(); foreach (var (s, v) in w.Stats) { var x = H(Pic(Tree.StatIcon(s, w.Color), 2), Pad(T($"+{Num(v)} %", 14, Txt, true), 6)); x.Margin = new Thickness(0, 7, 14, 0); x.ToolTip = $"+{Num(v)} % {Data.Stats[(int)s].Name}"; bon.Children.Add(x); }
             var tx = V(T(Ways.Name(h.Cls, p), 18, B(Sprites.Mix(w.Color, 0xFFFFFFFF, .3)), true), T(w.Motto, 13, Dim), bon); string names = string.Join(" und ", w.Stats.Select(s => Data.Stats[(int)s.S].Name)); tx.Children.Add(T(names, 12, Dim, false, 2));
             var b = Btn(on ? "Dein Weg" : !can ? $"Ab Level {Ways.From}" : h.Path == 0 ? "Diesen Weg wählen" : "Hierher wechseln", () => Do(() => G.PickPath(h, p)), on, can || on); System.Windows.Automation.AutomationProperties.SetName(b, "Weg: " + Ways.Name(h.Cls, p)); b.Margin = new Thickness(0, 9, 0, 0);
@@ -286,7 +286,7 @@ sealed partial class Panel : Window
     }
     FrameworkElement Skins(HeroSave h)
     {
-        var w = new WrapPanel(); for (int i = 0; i < 5; i++) { int k = i; var u = Data.Unlocks.FirstOrDefault(x => x.Skin == k); bool has = i == 0 || S.Has(u!.Id); var b = Btn(V(HeroPic(h.Cls, i + h.Path * 10, h.Path > 0 ? 3 : 4, h.Path > 0 ? 0 : 8, h.Path > 0 ? 38 : 28, has ? 1 : .22), T(i == 0 ? "Standard" : u!.Name[10..].Trim(), 12, has ? Txt : Dim)), () => Do(() => h.Skin = k), h.Skin == i, has, 10); ((TextBlock)((StackPanel)b.Content).Children[1]).TextAlignment = TextAlignment.Center; b.Width = 124; b.Padding = new Thickness(4, 6, 4, 6); b.Margin = new Thickness(0, 0, 7, 7); w.Children.Add(b); }
+        var w = new WrapPanel(); for (int i = 0; i < 5; i++) { int k = i; var u = Data.Unlocks.FirstOrDefault(x => x.Skin == k); bool has = i == 0 || S.Has(u!.Id); var b = Btn(V(HeroPic(h.Cls, i + h.Path * 10, 3, 10, 38, has ? 1 : .22), T(i == 0 ? "Standard" : u!.Name[10..].Trim(), 12, has ? Txt : Dim)), () => Do(() => h.Skin = k), h.Skin == i, has, 10); ((TextBlock)((StackPanel)b.Content).Children[1]).TextAlignment = TextAlignment.Center; b.Width = 124; b.Padding = new Thickness(4, 6, 4, 6); b.Margin = new Thickness(0, 0, 7, 7); w.Children.Add(b); }
         return V(w, T("Weitere Gewänder schaltest du unter „Ruhm“ frei.", 12, Dim, false, 4));
     }
     static FrameworkElement Pad(FrameworkElement e, double l, double w = 0, double t = 0) { e.Margin = new Thickness(l, t, 0, 0); if (w > 0) e.Width = w; return e; }
@@ -456,7 +456,7 @@ sealed partial class Panel : Window
         foreach (var u in Data.Unlocks.OrderBy(u => S.Has(u.Id)))
         {
             bool has = S.Has(u.Id), st = S.BestStage >= u.Stage; var b = Btn(has ? "Freigeschaltet" : st ? $"{u.Cost} Ruhm" : $"Ab Stufe {Data.StageName(u.Stage)}", () => Do(() => G.Buy(u)), !has && st && S.Fame >= u.Cost, !has && st && S.Fame >= u.Cost); b.Margin = new Thickness(0, 9, 0, 0); b.HorizontalAlignment = HorizontalAlignment.Left;
-            var tx = V(T(u.Name, 14, has ? Good : st ? Txt : Dim, true), T(u.Desc, 12, Dim), b); var bx = Box(u.Skin >= 0 ? Cols(10, (Star(), tx), (Px(76), HeroPic(u.Skin % 3, u.Skin, 2, 8, 29, has || st ? 1 : .3))) : tx, 12, has ? B(0xFF35503A) : null); bx.Margin = new Thickness(0, 0, 9, 9); g.Children.Add(bx);
+            var tx = V(T(u.Name, 14, has ? Good : st ? Txt : Dim, true), T(u.Desc, 12, Dim), b); var bx = Box(u.Skin >= 0 ? Cols(10, (Star(), tx), (Px(76), HeroPic(u.Skin % 3, u.Skin, 2, 10, 38, has || st ? 1 : .3))) : tx, 12, has ? B(0xFF35503A) : null); bx.Margin = new Thickness(0, 0, 9, 9); g.Children.Add(bx);
         }
         return Scroll(V(T($"{Fmt.N(S.Fame)} Ruhm", 18, B(0xFFFFE27A), true), T("Ruhm bekommst du für erste Bosssiege, neue Dungeon-Stufen, Turmrekorde, Erfolge und Aufträge. Freischaltungen bleiben für immer, auch nach einem Systemneustart.", 13, Dim, false, 2), Pad(g, 0, 0, 12)));
     }
@@ -547,7 +547,7 @@ sealed partial class Panel : Window
         Part(left, "Anzeige"); O("Größe", "Pixelgröße der Figuren", ("Klein", o.Scale == 2, () => Re(() => o.Scale = 2)), ("Normal", o.Scale == 3, () => Re(() => o.Scale = 3)), ("Groß", o.Scale == 4, () => Re(() => o.Scale = 4)));
         int n = System.Windows.Forms.Screen.AllScreens.Length; if (n > 1) O("Bildschirm", "Auf welcher Leiste gespielt wird", Enumerable.Range(0, n).Select(i => (i == 0 ? "Haupt" : $"{i + 1}", o.Monitor == i, (Action)(() => Re(() => o.Monitor = i)))).ToArray());
         O("Position der Spielpille", "Wo in der Leiste Stufe und Gold stehen", ("Links", !o.HudRight, () => Re(() => o.HudRight = false)), ("Rechts", o.HudRight, () => Re(() => o.HudRight = true)));
-        O("Landschaft", "Kulisse und Bewuchs je nach Akt. Verblasst, wenn ein Fenster dahinterliegt", ("Aus", !o.Decor, () => o.Decor = false), ("Nur Bewuchs", o.Decor && o.Landscape == 1, () => { o.Decor = true; o.Landscape = 1; }), ("Voll", o.Decor && o.Landscape == 2, () => { o.Decor = true; o.Landscape = 2; })); O("Effekte", "Dezent: wenig Leuchten und keine schwebenden Partikel", ("Dezent", !o.FullFx, () => o.FullFx = false), ("Voll", o.FullFx, () => o.FullFx = true)); O("Bei Vollbild ausblenden", "Das Spiel läuft unsichtbar weiter", YN(o.HideFullscreen, v => o.HideFullscreen = v));
+        O("Landschaft", "Kulisse und Bewuchs je nach Akt. Verblasst, wenn ein Fenster dahinterliegt", ("Aus", !o.Decor, () => o.Decor = false), ("Nur Bewuchs", o.Decor && o.Landscape == 1, () => { o.Decor = true; o.Landscape = 1; }), ("Voll", o.Decor && o.Landscape == 2, () => { o.Decor = true; o.Landscape = 2; })); O("Effekte", "Dezent: wenig Leuchten und keine schwebenden Partikel", ("Dezent", !o.FullFx, () => o.FullFx = false), ("Voll", o.FullFx, () => o.FullFx = true)); O("Effektsymbole", "Kleine Zeichen über Helden, Gegnern und der Gruppe", YN(o.Icons, v => o.Icons = v)); O("Bei Vollbild ausblenden", "Das Spiel läuft unsichtbar weiter", YN(o.HideFullscreen, v => o.HideFullscreen = v));
         O("Töne", "Wichtiges: Bosse, seltene Funde, Haustiere und Fokus-Ende", ("Aus", o.Sound == 0, () => o.Sound = 0), ("Wichtiges", o.Sound == 1, () => { o.Sound = 1; Audio.Play(Sfx.Rare, 1); }), ("Alles", o.Sound == 2, () => { o.Sound = 2; Audio.Play(Sfx.Level, 2); }));
         Part(right, "Automatik"); O("Automatisch anlegen", "Die Gruppe sucht sich ihre Ausrüstung selbst aus", YN(o.AutoEquip, v => o.AutoEquip = v)); O("Edelsteine automatisch einsetzen", "Neue Edelsteine wandern von selbst in die Fassungen", YN(o.AutoGem, v => o.AutoGem = v)); O("Automatisch Punkte verteilen", "Fähigkeiten gleichmäßig steigern", YN(o.AutoSkill, v => { o.AutoSkill = v; if (v) G.AutoSkillAll(); }));
         O("Automatisch zerlegen", "Bis zu dieser Seltenheit", ("Nichts", o.SalvageBelow == 0, () => o.SalvageBelow = 0), ("Gewöhnlich", o.SalvageBelow == 1, () => o.SalvageBelow = 1), ("Ungewöhnlich", o.SalvageBelow == 2, () => o.SalvageBelow = 2), ("Selten", o.SalvageBelow == 3, () => o.SalvageBelow = 3));
@@ -557,6 +557,9 @@ sealed partial class Panel : Window
         if (_confirmReset) O("Wirklich ganz von vorn beginnen?", "Helden, Ausrüstung, Sterne, Ruhm und Erfolge beginnen bei null. Dein jetziger Stand wird gesichert, du kannst ihn hier zurückholen.", ("Ja, neu anfangen", true, () => Fresh(G.Restart())), ("Abbrechen", false, () => _confirmReset = false));
         else O("Neu anfangen", _note != "" ? _note : "Beginnt das ganze Spiel von vorn. Deine Einstellungen bleiben", ("Neu anfangen", false, () => { _confirmReset = true; _note = ""; }));
         if (Save.Backups().FirstOrDefault() is { } bk) O("Gesicherter Spielstand", $"Vom {System.IO.File.GetLastWriteTime(bk):dd.MM.yyyy, HH:mm} Uhr. Dein jetziger Stand wird dafür gesichert", ("Zurückholen", false, () => Fresh(G.Restore())));
-        O("Erkannte Leiste", $"{G.T.Source}, {G.T.Gates.Count} Symbole als Monstertore. Spielstand: {Save.Dir}", ("Neu erkennen", false, () => _host?.Rescan()), ("Spiel beenden", false, () => _host?.Quit())); return Scroll(Cols(6, (Star(), left), (Star(), right)));
+        O("Erkannte Leiste", $"{G.T.Source}, {G.T.Gates.Count} Symbole als Monstertore. Spielstand: {Save.Dir}", ("Neu erkennen", false, () => _host?.Rescan()), ("Spiel beenden", false, () => _host?.Quit()));
+        Part(right, "Was die Effektsymbole bedeuten"); var leg = new System.Windows.Controls.Primitives.UniformGrid { Columns = 2 };
+        for (int i = 0; i < Status.All.Length; i++) { var d = Status.All[i]; var pc = Pic(Sprites.Cond((Cond)i), 3); pc.VerticalAlignment = VerticalAlignment.Center; var tx = V(T(d.Name, 13, B(d.Color), true), T(d.Text, 11, Dim)); tx.Margin = new Thickness(8, 0, 4, 0); var row = new DockPanel { Margin = new Thickness(0, 3, 0, 3) }; DockPanel.SetDock(pc, Dock.Left); row.Children.Add(pc); row.Children.Add(tx); leg.Children.Add(row); }
+        var lb = Box(leg, 10); lb.Margin = new Thickness(0, 0, 9, 7); right.Children.Add(lb); return Scroll(Cols(6, (Star(), left), (Star(), right)));
     }
 }

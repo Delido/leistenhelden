@@ -1,6 +1,6 @@
 # Schmiede
 
-Ab Stufe 1-3 schmiedest du unter **Lager → Schmiede** eigene Teile. Du bestimmst Platz, Seltenheit und einen Wunschwert, der Rest ist Glück. Der Wunschwert entscheidet, welches Material du brauchst.
+Ab Stufe 1-3 schmiedest du unter **Stärker werden → Schmiede** eigene Teile. Du bestimmst Platz, Seltenheit und einen Wunschwert, der Rest ist Glück. Der Wunschwert entscheidet, welches Material du brauchst.
 
 ## Material
 

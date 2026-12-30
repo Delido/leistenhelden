@@ -27,7 +27,7 @@ sealed class HeroSave
 sealed class Quest { public int Type, Reward, Amount; public double Goal, Start; }
 sealed class Settings
 {
-    public int Scale = 3, Monitor = 0, SalvageBelow = 0; public bool AutoEquip, AutoGem = true, HudRight = false, Decor = true, HideFullscreen = true, DamageNumbers = true, Visible = true, AutoSkill = true; public int Sound = 1; public bool FullFx = true; public int Landscape = 2; public int? MenuX, MenuY; public bool AutoShrine, AutoUpdate = true;
+    public int Scale = 3, Monitor = 0, SalvageBelow = 0; public bool AutoEquip, AutoGem = true, HudRight = false, Decor = true, HideFullscreen = true, DamageNumbers = true, Visible = true, AutoSkill = true; public int Sound = 1; public bool FullFx = true, Icons = true; public int Landscape = 2; public int? MenuX, MenuY; public bool AutoShrine, AutoUpdate = true;
 }
 sealed class Save
 {

@@ -150,7 +150,7 @@ sealed partial class Game
             case Kind.Poison: t.Venom(h, h.Atk * pw / s.Extra, s.Extra); SkillHit(h, t, .5, s, k); break;
         }
         if (echo) return;
-        if (Use(h, k, Mod.Echo)) _later.Add((Time + .45, () => { if (!h.Alive || Nearest(Mobs, h.X) is not { } q) return; h.Swing = .25; SkillFx(h, q, k, s); Attack(h, q, pw * .5, s, k, true); }));
+        if (Use(h, k, Mod.Echo)) _later.Add((Time + .45, () => { if (!h.Alive || Nearest(Mobs, h.X) is not { } q) return; h.Lash(); SkillFx(h, q, k, s); Attack(h, q, pw * .5, s, k, true); }));
         if (Use(h, k, Mod.Zone)) Zones.Add(new Zone { X = tx, Power = pw * (s.Kind == Kind.Poison ? .04 : .07), By = h, Color = s.Color, Seed = R.Next(9999) });
         if (Use(h, k, Mod.Strike)) { Add(Vfx.Meteor, tx, T.At(tx) + 4, s.Color, .5, 6); _later.Add((Time + .45, () => { bool ice = h.Cls == 2 && k == 2; Add(ice ? Vfx.Ice : Vfx.Explosion, tx, T.At(tx) + (ice ? 0 : 6), s.Color, ice ? 1 : .6, 30); Add(Vfx.Ring, tx, T.At(tx) + 1, 0xFFFFFFFF, .5, 46); Shake = Math.Max(Shake, .2); foreach (var m in Mobs.ToList()) if (m.Alive && Math.Abs(m.X - tx) < 44) Hit(h, m, Roll(h, m, pw * (Math.Abs(m.X - tx) < 9 ? .9 : .45), out bool c), c, s.Color, 2); })); }
         if (Use(h, k, Mod.Ward)) Protect(h, .2, s.Color);

@@ -8,6 +8,30 @@
 
 Eine rote Zahl heißt: Hier kannst du gerade etwas tun. Es gibt sie für freie Punkte und für Belohnungen, die auf dich warten. Fahr mit der Maus über den Bereich, dann steht dort, was genau.
 
+## Was die kleinen Symbole bedeuten
+
+Über den Lebensbalken siehst du, was gerade auf eine Figur wirkt. Die Reihe mit der goldenen Linie über der Gruppe gilt für alle Helden. Kurz bevor ein Effekt endet, blinkt sein Symbol. Unter **Optionen → Effektsymbole** kannst du sie abschalten.
+
+| Symbol | Name | Bedeutung |
+|---|---|---|
+| <img src="../bilder/wiki/effekt-0.png" width="28" alt="Betäubt"> | **Betäubt** | Kann nichts tun |
+| <img src="../bilder/wiki/effekt-1.png" width="28" alt="Geschwächt"> | **Geschwächt** | Macht 40 % weniger Schaden |
+| <img src="../bilder/wiki/effekt-2.png" width="28" alt="Markiert"> | **Markiert** | Nimmt 20 % mehr Schaden |
+| <img src="../bilder/wiki/effekt-3.png" width="28" alt="Vergiftet"> | **Vergiftet** | Verliert laufend Leben |
+| <img src="../bilder/wiki/effekt-4.png" width="28" alt="Brennt"> | **Brennt** | Verliert laufend Leben |
+| <img src="../bilder/wiki/effekt-5.png" width="28" alt="Unterkühlt"> | **Unterkühlt** | Offen für den Eisbrecher |
+| <img src="../bilder/wiki/effekt-6.png" width="28" alt="Raserei"> | **Raserei** | Boss greift schneller an |
+| <img src="../bilder/wiki/effekt-7.png" width="28" alt="Schild"> | **Schild** | Fängt Schaden ab |
+| <img src="../bilder/wiki/effekt-8.png" width="28" alt="Riesenkraft"> | **Riesenkraft** | Doppelter Schaden, halb so verletzlich |
+| <img src="../bilder/wiki/effekt-9.png" width="28" alt="Schattenform"> | **Schattenform** | Weicht jedem Treffer aus |
+| <img src="../bilder/wiki/effekt-10.png" width="28" alt="Blutpakt"> | **Blutpakt** | 35 % mehr Schaden |
+| <img src="../bilder/wiki/effekt-11.png" width="28" alt="Angriff"> | **Angriff** | Die Gruppe macht mehr Schaden |
+| <img src="../bilder/wiki/effekt-12.png" width="28" alt="Schutz"> | **Schutz** | Die Gruppe steckt weniger ein |
+| <img src="../bilder/wiki/effekt-13.png" width="28" alt="Tempo"> | **Tempo** | Die Gruppe greift schneller an |
+| <img src="../bilder/wiki/effekt-14.png" width="28" alt="Verlangsamt"> | **Verlangsamt** | Die Gruppe greift langsamer an |
+| <img src="../bilder/wiki/effekt-15.png" width="28" alt="Verflucht"> | **Verflucht** | Mehr Gefahr, doppelte Beute |
+| <img src="../bilder/wiki/effekt-16.png" width="28" alt="Ausgeruht"> | **Ausgeruht** | 20 % mehr Erfahrung |
+
 ## Was sich wann öffnet
 
 | Ab Stufe | Bereich | Wozu |

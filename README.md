@@ -49,7 +49,7 @@ Zwei Welten verraten wir hier nicht. [Im Wiki](https://github.com/Delido/leisten
 
 ![Ausrüstung anlegen und vergleichen](bilder/ausruestung.png)
 
-- **Zehn Seltenheiten**, besondere Kräfte und acht Sets
+- **Zehn Seltenheiten**, besondere Kräfte und acht Sets. Je seltener ein Teil, desto mehr funkelt es
 - **Schmiede:** Platz, Seltenheit und Wunschwert bestimmst du selbst
 - **Edelsteine, Haustiere und eine Sternenkarte** für die ganze Gruppe
 - **Wochenprüfung:** jede Woche eine andere Regel, eine eigene Gruppe und Beute für jede dritte Etage

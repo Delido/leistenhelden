@@ -60,7 +60,7 @@ sealed partial class Game
     void Ultimate(Unit h, List<Unit> foes, List<Unit> team)
     {
         int path = h.Save!.Path, id = h.Cls * 2 + path - 1; var w = Ways.Of(h.Cls, path); double p = Ways.Power(h.Save); uint col = w.Color; UltsUsed.Add($"{h.Cls}.{path}");
-        h.Swing = .25; Text(h, w.Ult.ToUpperInvariant(), col, 2); Add(Vfx.Ring, h.X, h.Y + 1, col, .8, 60); Add(Vfx.Aura, h.X, h.Y, col, 1, 12); Shake = Math.Max(Shake, .35);
+        h.Lash(.6); Text(h, w.Ult.ToUpperInvariant(), col, 2); Add(Vfx.Ring, h.X, h.Y + 1, col, .8, 60); Add(Vfx.Aura, h.X, h.Y, col, 1, 12); Shake = Math.Max(Shake, .35);
         void Strike(Unit m, double mult, uint c, bool crit = false) { if (!m.Alive) return; double d = Roll(h, m, mult * p, out bool k); if (crit && !k) { d *= 1 + h.St.CritDmg / 100; k = true; } Hit(h, m, d, k, c, 2, false); }
         void All(double mult) { foreach (var m in foes) Strike(m, mult, col); }
         void Heal(double part) { foreach (var x in team) if (x.Alive) { x.Hp = Math.Min(x.MaxHp, x.Hp + x.MaxHp * part); Text(x, "+" + Fmt.N(x.MaxHp * part), 0xFF7ED957); Add(Vfx.Aura, x.X, x.Y, col, 1, 11); } }
@@ -72,7 +72,7 @@ sealed partial class Game
         {
             case 0: foreach (var m in foes) Add(Vfx.Pillar, m.X, m.Y, 0xFFFFF0A0, 1.1, 13); All(4.5); Heal(.25); foreach (var x in team) Protect(x, .2, col); break;
             case 1: foreach (var m in foes) { Add(Vfx.Slash, m.X, m.Y + 9, col, .5, 22, 1); Add(Vfx.Bolt, m.X, m.Y + 8, col, .6, 6, 1, h.X, h.Y + 9); } int n = foes.Count; All(5.5); h.Hp = Math.Min(h.MaxHp, h.Hp + h.MaxHp * .08 * n); break;
-            case 2: Add(Vfx.Whirl, h.X, h.Y + 6, col, 1, 20); for (int i = 0; i < 18; i++) Later(.15 + i * .16, () => { if (!h.Alive || Any() is not { } m) return; h.Swing = .2; Shots.Add(new Shot { From = h, Target = m, X = h.X + 5, Y = h.Y + 7 + R.Next(8), Dmg = Roll(h, m, 1.1 * p, out bool k), Crit = k, Color = col, Arrow = true }); }); break;
+            case 2: Add(Vfx.Whirl, h.X, h.Y + 6, col, 1, 20); for (int i = 0; i < 18; i++) Later(.15 + i * .16, () => { if (!h.Alive || Any() is not { } m) return; h.Lash(.3); Shots.Add(new Shot { From = h, Target = m, X = h.X + 5, Y = h.Y + 7 + R.Next(8), Dmg = Roll(h, m, 1.1 * p, out bool k), Crit = k, Color = col, Arrow = true }); }); break;
             case 3: for (int i = 0; i < 3; i++) { Add(Vfx.Wolf, h.X - 10 - i * 34, h.Y, col, 1.5 + i * .2, 12, 1, Math.Min(T.W, h.X + 190), 0); Later(.55 + i * .35, () => { foreach (var m in Mobs.ToList()) if (m.Alive) { Add(Vfx.Claw, m.X, m.Y + 8, col, .35, 12, 1); m.Sear(h, h.Atk * .2 * p, 4, 0xFFE04060); Strike(m, 1.7, col); } }); } break;
             case 4: for (int i = 0; i < 8; i++) Later(i * .3, () => { if (Any() is not { } m) return; float x = m.X; uint c = R.Next(2) == 0 ? col : 0xFFFFE27A; Add(Vfx.Meteor, x, T.At(x) + 4, c, .5, 6); _later.Add((Time + .45, () => { Add(Vfx.Explosion, x, T.At(x) + 6, c, .6, 26); Shake = Math.Max(Shake, .15); Splash(x, 2.4, 36, c); })); }); break;
             case 5: Add(Vfx.Dial, foes.Average(m => m.X), foes[0].Y, col, 3.6, 30); Freeze(4); foreach (var x in team) Array.Clear(x.SkillCd); All(1.2); break;

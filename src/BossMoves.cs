@@ -53,7 +53,7 @@ sealed partial class Game
         if (m.Casting is { } mv)
         {
             m.Targets.RemoveAll(h => !h.Alive); if ((m.CastLeft -= dt) > 0) { if (Visual && R.NextDouble() < dt * 14) Puff(m.X, m.Y + 14, mv.Color, -40); return true; }
-            m.Casting = null; m.NextMove = (m.Raging ? 5 : 7.5) + R.NextDouble(); m.Swing = .25; m.Cd = .9; MovesSeen.Add(m.Mob.Sprite + mv.Name); Execute(m, mv, team, foes); return false;
+            m.Casting = null; m.NextMove = (m.Raging ? 5 : 7.5) + R.NextDouble(); m.Lash(.6); m.Cd = .9; MovesSeen.Add(m.Mob.Sprite + mv.Name); Execute(m, mv, team, foes); return false;
         }
         if ((m.NextMove -= dt) > 0 || !team.Any(h => Math.Abs(h.X - m.X) < 130)) return false;
         for (int tries = 0; tries < moves.Length; tries++)

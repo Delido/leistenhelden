@@ -85,7 +85,7 @@ sealed partial class Game
     /// <summary>Nach einem Bosssieg hüpft die Gruppe kurz vor Freude, bevor es weitergeht</summary>
     void Cheer(double dt)
     {
-        foreach (var h in Heroes) { if (!h.Alive) continue; if (h.Y <= T.At(h.X) + .3f && R.NextDouble() < dt * 6) { h.Vy = 48 + R.Next(24); if (R.Next(2) == 0) h.Swing = .25; } if (Visual && R.NextDouble() < dt * 5) Fx.Add(new Particle { X = h.X + R.Next(-9, 10), Y = h.Y + 24, Vx = R.Next(-24, 25), Vy = R.Next(20, 50), G = 60, Life = 1.3, Max = 1.3, Size = 2, Color = Data.RarityColor[R.Next(1, 10)] }); }
+        foreach (var h in Heroes) { if (!h.Alive) continue; if (h.Y <= T.At(h.X) + .3f && R.NextDouble() < dt * 6) { h.Vy = 48 + R.Next(24); if (R.Next(2) == 0) h.Lash(); } if (Visual && R.NextDouble() < dt * 5) Fx.Add(new Particle { X = h.X + R.Next(-9, 10), Y = h.Y + 24, Vx = R.Next(-24, 25), Vy = R.Next(20, 50), G = 60, Life = 1.3, Max = 1.3, Size = 2, Color = Data.RarityColor[R.Next(1, 10)] }); }
     }
     // ---------- Kobold ----------
     bool SpawnGoblin()

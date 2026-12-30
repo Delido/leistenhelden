@@ -49,6 +49,10 @@ static class Dev
         Console.WriteLine("Je Akt (Stunden, Ritter fällt je Stunde, Niederlagen durch Tod/Zeit): " + string.Join("  ", Enumerable.Range(0, 10).Where(i => secs[i] > 600).Select(i => $"{i + 1}: {secs[i] / 3600:0.0}h {falls[i] / secs[i] * 3600:0}/h {dead[i]}/{slow[i]}")));
         // Prüfungen
         void Check(string n, bool ok) { Console.WriteLine($"{(ok ? "OK    " : "FEHLER")} {n}"); if (!ok) fails++; }
+        {
+            Check("Jedes Effektsymbol hat Bild und Text", Status.All.Length == Enum.GetValues<Cond>().Length && Status.All.All(d => d.Grid.Split('|') is { Length: 5 } l && l.All(z => z.Length == 5)) && Status.All.Select(d => d.Grid).Distinct().Count() == Status.All.Length);
+            var conds = new List<(Cond C, double Left)>(); var sick = new Unit { Hp = 10, MaxHp = 10, Stun = 1, Mark = 2, PoisonLeft = 3 }; Status.Of(sick, conds); bool condOk = conds.Select(x => x.C).SequenceEqual([Cond.Stun, Cond.Mark, Cond.Poison]); sick.Hp = 0; Status.Of(sick, conds); condOk &= conds.Count == 0; Status.Of(new Unit { Hero = true, Hp = 1, MaxHp = 1, Ward = 5, WardLeft = 3 }, conds); Check("Effektleiste zeigt, was wirkt, und nichts bei Besiegten", condOk && conds is [(Cond.Ward, 3)]);
+        }
         var j = g.S.ToJson(); var back = Save.FromJson(j); Check("Spielstand verlustfrei", back != null && back.ToJson() == j); Check("Haustiere gefunden", hours < 2 || g.S.Pets.Any(l => l > 0));
         Check("Truhen/Beutel begrenzt", g.S.Bag.Count <= 160 && g.Drops.Count < 50); Check("Eindeutige Erfolge", Data.Achievements.Select(x => x.Id).Distinct().Count() == Data.Achievements.Length);
         var it = g.RollItem(20, 1, 0, 5); g.S.Dust = 1e9; int n0 = it.Affixes.Count; Check("Würfeln behält Anzahl", n0 > 0 && g.Reroll(it) && it.Affixes.Count == n0); while (g.AddRoll(it)) { } Check("Affix-Obergrenze", it.Affixes.Count == Data.MaxAffixes(5) && it.Affixes.Select(x => x.Stat).Distinct().Count() == it.Affixes.Count);
@@ -334,7 +338,8 @@ static class Dev
         var s = Save.New(); var g = new Game(s, 5) { Visual = false }; for (int i = 0; i < 30 * 3600; i++) { g.Tick(1 / 30.0); if (i % 9000 == 0) AutoSpend(g); } for (int i = 0; i < 24; i++) { var it = g.RollItem(s.MaxStage, 1, 0, i % 6); s.Bag.Add(it); }
         s.Pets = [3, 1, 5, 0, 2, 1]; g.ChoosePet(0); var panel = new Panel(null, g); panel.UpTest = new Updater(() => s.Set, () => { }, () => { }); panel.Select(s.Bag.OrderByDescending(b => b.Rarity).First());
         g.Event = null; g.Trigger(Road.Merchant); g.S.Gold = 9e5;
-        for (int i = 0; i < Panel.Tabs.Length; i++) { panel.ShowTab(i); var root = (FrameworkElement)panel.Content; root.Measure(new Size(panel.Width, panel.Height)); root.Arrange(new Rect(0, 0, panel.Width, panel.Height)); root.UpdateLayout(); var b = new RenderTargetBitmap((int)panel.Width, (int)panel.Height, 96, 96, PixelFormats.Pbgra32); b.Render(root); SavePng(b, Path.Combine(dir, $"tab{i}.png")); }
+        for (int i = 0; i < Panel.Tabs.Length; i++) { panel.ShowTab(i); var root = (FrameworkElement)panel.Content; root.Measure(new Size(panel.Width, panel.Height)); root.Arrange(new Rect(0, 0, panel.Width, panel.Height)); root.UpdateLayout(); void Snap(string n) { var b = new RenderTargetBitmap((int)panel.Width, (int)panel.Height, 96, 96, PixelFormats.Pbgra32); b.Render(root); SavePng(b, Path.Combine(dir, n)); } Snap($"tab{i}.png");
+            if (Panel.Tabs[i] == "Optionen") { static void Down(DependencyObject d) { if (d is System.Windows.Controls.ScrollViewer v) v.ScrollToEnd(); for (int k = 0; k < VisualTreeHelper.GetChildrenCount(d); k++) Down(VisualTreeHelper.GetChild(d, k)); } Down(root); root.UpdateLayout(); Snap("legende.png"); } }
         // Wochenprüfung: vor dem ersten Versuch, mittendrin, und die Auswahl über echte Klicks
         { var qg = new Game(Save.New(), 12) { Visual = false, Week = () => 106 }; qg.S.BestStage = qg.S.MaxStage = 52; qg.S.Party = [0, 3, 1, 2]; foreach (var h in qg.S.Heroes) h.Level = 50; qg.StartStage(); for (int i = 0; i < 40; i++) qg.Tick(1 / 30.0); var qp = new Panel(null, qg); void QS(string n) { qp.ShowTab(14); var root = (FrameworkElement)qp.Content; root.Measure(new Size(qp.Width, qp.Height)); root.Arrange(new Rect(0, 0, qp.Width, qp.Height)); root.UpdateLayout(); var b = new RenderTargetBitmap((int)qp.Width, (int)qp.Height, 96, 96, PixelFormats.Pbgra32); b.Render(root); SavePng(b, Path.Combine(dir, n)); }
           QS("pruefung0.png"); var l0 = qg.TrialTeam(); qg.PickTrial(l0[0]); qg.PickTrial(5); QS("pruefung0.png"); qg.S.TrialBest = 7; qg.S.TrialPaid = 2; qg.S.TrialRecord = 11; qg.S.Seals = 3; QS("pruefung1.png"); qg.EnterTrial(); QS("pruefung2.png"); Console.WriteLine($"{(qg.Run?.Trial != null && qg.Run.Floor == 6 ? "OK    " : "FEHLER")} Prüfungsseite"); }
@@ -426,12 +431,22 @@ static class Dev
             }
         }
         SavePng(BitmapSource.Create(1500, 2530, 96, 96, PixelFormats.Pbgra32, null, sc, 10240), Path.Combine(dir, "szenen.png"));
+        {   // Effektleiste: alles auf einmal, dazu Boss und wirkender Boss
+            var ep = new uint[2560 * 230 * 3]; fixed (uint* p = ep) for (int a = 0; a < 3; a++)
+            {
+                var g = new Game(Save.New(), 5); g.S.BestStage = 60; g.S.Party = [0, 5, 2, 1]; g.S.Stage = g.S.MaxStage = a == 0 ? 13 : 19; g.StartStage(); if (a > 0) { g.Encounter = g.Encounters - 1; g.Lead = 300; foreach (var h in g.Heroes) h.X = 280; } foreach (var h in g.S.Heroes) h.Level = 40;
+                for (int k = 0; k < 3000 && !(g.Phase == Phase.Fight && g.PhaseT > 1.2 && (a < 2 || g.Mobs.Any(m => m.Casting != null))); k++) { foreach (var h in g.Heroes) h.Hp = h.MaxHp; g.Tick(1 / 30.0); foreach (var m in g.Mobs) if (m.Boss) m.Hp = m.MaxHp; }
+                g.BuffAtk = g.BuffDef = 5; g.BuffSpeed = 4; g.TeamSlow = a; g.Rested = 200; g.Cursed = a == 1; g.Texts.Clear(); g.Vfxs.Clear(); g.Fx.Clear(); var hs = g.Heroes; hs[0].Ward = hs[0].WardMax = 50; hs[0].WardLeft = 4; hs[1].Big = a; hs[1].Pact = 4; hs[2].Veil = 2; hs[3].BurnLeft = 3; foreach (var h in hs) h.Hp = h.MaxHp * .7;
+                foreach (var m in g.Mobs) { m.Hp = m.MaxHp * .6; m.Weak = 4; m.PoisonLeft = 4; m.Mark = a * 3; m.BurnLeft = 3; m.Raging = m.Boss; m.Chill = a * 3; } var tmp = new uint[2560 * 230]; fixed (uint* q = tmp) { new Renderer(g).Draw(new Canvas((IntPtr)q, 2560, 230)); Compose(q, tmp.Length); int off = Math.Clamp((int)hs[0].X * 3 - 600, 0, 1060); for (int y = 0; y < 230; y++) new Span<uint>(q + y * 2560 + off, 1500).CopyTo(new Span<uint>(p + (a * 230 + y) * 2560, 1500)); }
+            }
+            SavePng(BitmapSource.Create(1500, 690, 96, 96, PixelFormats.Pbgra32, null, ep, 10240), Path.Combine(dir, "effektleiste.png"));
+        }
     }
     /// <summary>Einzelne Figuren und Landschaften als PNG, für Menü-Entwürfe</summary>
     public static int Export(string dir)
     {
         Directory.CreateDirectory(dir); void P(string n, Sprite s, int k = 1) => SavePng(BitmapSource.Create(s.W * k, s.H * k, 96, 96, PixelFormats.Bgra32, null, s.Hi(k)!, s.W * k * 4), Path.Combine(dir, n + ".png"));
-        for (int i = 0; i < 9; i++) { P($"held{i}", Sprites.Hero(i, 0, 0, 2)); P($"kopf{i}", Sprites.Crop($"b{i}.0", Sprites.Hero(i, 0, 0), Chibi.Ox + 1, i switch { 2 => 8, 3 or 7 or 8 => 10, _ => 11 }, 17, 15)); }
+        for (int i = 0; i < 9; i++) { P($"held{i}", Sprites.Hero(i, 0, 0, 2)); P($"kopf{i}", Sprites.Crop($"b{i}.0", Sprites.Hero(i, 0, 0), Chibi.FaceX, Chibi.FaceTop(i, 0), 17, 15)); }
         foreach (var m in new[] { "haendler", "schmied", "schrein", "kobold" }) P(m, Sprites.Mob(m, m == "schrein" ? 275 : 95, .5, .42, 0)); foreach (var q in Data.Pets) P("tier_" + q.Sprite, Sprites.Mob(q.Sprite, q.Hue, q.Sat, q.Light, 0));
         foreach (var q in new[] { "chest", "coin", "key", "dust", "sack" }) P(q, Sprites.Misc(q)); for (int i = 0; i < 15; i++) P($"icon{i}", Sprites.Icon(i, 2, i % 3, i % 5)); for (int i = 0; i < 6; i++) P($"gem{i}", Sprites.GemIcon(i));
         void V(string n, int w, int h, int act, DungeonDef? d, double g) => SavePng(BitmapSource.Create(w, h, 96, 96, PixelFormats.Bgr32, null, Landscape.Vista(w, h, act, d, 7, g), w * 4), Path.Combine(dir, n + ".png")); for (int a = 0; a < 8; a++) V($"land{a}", 420, 150, a, null, .2); V("lager", 420, 236, 0, null, .3); V("lager2", 420, 236, 2, null, .3); V("dungeon", 420, 150, 0, Data.Dungeons[0], .2); return 0;

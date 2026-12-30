@@ -77,14 +77,14 @@ sealed partial class Panel
         }
         _nav.Child = dock; var cur = Ui.Cur;
         // Kopfbild mit Name, einem Satz und lebenden Figuren
-        var figs = H(); figs.VerticalAlignment = VerticalAlignment.Bottom; figs.HorizontalAlignment = HorizontalAlignment.Left; figs.Margin = new Thickness(560, 0, 0, 3); void Fig(Func<int, Sprite> f, double k) { var p = Pic(f(0), k); p.VerticalAlignment = VerticalAlignment.Bottom; p.Margin = new Thickness(0, 0, 6, 0); int off = figs.Children.Count * 3; _anim.Add(n => p.Source = Bmp(f((n + off) % 8), (int)k)); figs.Children.Add(p); }
+        var figs = H(); figs.VerticalAlignment = VerticalAlignment.Bottom; figs.HorizontalAlignment = HorizontalAlignment.Left; figs.Margin = new Thickness(560, 0, 0, 3); void Fig(Func<int, Sprite> f, double k) { var p = Pic(f(0), k); p.VerticalAlignment = VerticalAlignment.Bottom; p.Margin = new Thickness(0, 0, at is 0 or 4 ? -36 : 6, 0); int off = figs.Children.Count * 3; _anim.Add(n => p.Source = Bmp(f((n + off) % 8), (int)k)); figs.Children.Add(p); }
         void Beast(string n, double hue) => Fig(f => Sprites.Mob(n, hue, .6, .5, f), 2);
         switch (at)
         {
-            case 1: var act = Data.Acts[S.Stage % 80 / 10]; foreach (var m in new[] { act.Mobs[0], act.Mobs[4], act.Mobs[8] }) Fig(f => Sprites.Mob(m.Sprite, m.Hue, m.Sat, m.Light, f), 2); break;
+            case 1: var act = Data.Acts[S.Stage % 80 / 10]; foreach (var m in new[] { act.Mobs[0], act.Mobs[4], act.Mobs[8] }) Fig(f => Sprites.Low(Sprites.Mob(m.Sprite, m.Hue, m.Sat, m.Light, f), 29, 7), 2); break;
             case 2: if (S.Pet >= 0) { var q = Data.Pets[S.Pet]; Fig(f => Sprites.Mob(q.Sprite, q.Hue, q.Sat, q.Light, f), 2); } Beast("schmied", 0); Beast("schrein", 275); break;
             case 3: Beast("haendler", 0); break;
-            default: foreach (int c in S.Party.AsEnumerable().Reverse()) { int k = c; Fig(f => Sprites.Hero(k, f, S.Heroes[k].Look, S.Heroes[k].Gear[0]?.Mat ?? 1), 2); } break;
+            default: foreach (int c in S.Party.AsEnumerable().Reverse()) { int k = c; Fig(f => Sprites.Low(Sprites.Hero(k, f, S.Heroes[k].Look, S.Heroes[k].Gear[0]?.Mat ?? 1), 29, 5), 2); } break;
         }
         var title = V(new TextBlock { Text = cur.Name, FontFamily = Head, FontSize = 25, Foreground = GoldText, Margin = new Thickness(0, -4, 0, 0) }, new TextBlock { Text = cur.Hint, FontFamily = Body, FontSize = 14, Foreground = Txt }); title.Margin = new Thickness(18, 0, 0, 0); title.VerticalAlignment = VerticalAlignment.Center;
         var purse = H(); (Sprite s, double k)[] ic = [(Sprites.Misc("coin"), 3), (Sprites.Misc("dust"), 1.5), (Sprites.Small("...1....|...1....|..111...|1111111.|.11111..|..111...|.11.11..|.1...1..", 0xFFFFE27A), 2), (Sprites.GemIcon(3), 1.5)]; string[] tip = ["Gold: für Training und Händler", "Staub: zum Würfeln und Veredeln", "Ruhm: für dauerhafte Freischaltungen", "Kerne aus Neustarts"];
