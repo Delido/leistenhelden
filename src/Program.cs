@@ -56,7 +56,7 @@ sealed class Host : IDisposable
         if (Environment.GetEnvironmentVariable("TD_DEMO") == "dungeon") G.Enter(0, 1);
         var menu = new Forms.ContextMenuStrip();
         menu.Items.Add("Öffnen", null, (_, _) => OpenPanel()); var vis = new Forms.ToolStripMenuItem("Spiel anzeigen") { Checked = set.Visible, CheckOnClick = true }; vis.Click += (_, _) => { set.Visible = vis.Checked; }; menu.Opening += (_, _) => vis.Checked = set.Visible; menu.Items.Add(vis);
-        var upd = new Forms.ToolStripMenuItem("Nach Updates suchen", null, (_, _) => { if (Up.State != UpState.Found) _ = Up.Check(); _panel.ShowTab(10); OpenPanel(); }); menu.Opening += (_, _) => upd.Text = Up.State == UpState.Found ? $"Version {Up.New!.Version} ist da" : "Nach Updates suchen"; menu.Items.Add(upd);
+        var upd = new Forms.ToolStripMenuItem("Nach Updates suchen", null, (_, _) => { if (Up.State != UpState.Found) _ = Up.Check(); _panel.ShowTab(10); OpenPanel(false); }); menu.Opening += (_, _) => upd.Text = Up.State == UpState.Found ? $"Version {Up.New!.Version} ist da" : "Nach Updates suchen"; menu.Items.Add(upd);
         if (updated) _strip.R.Notify($"Willkommen in Version {Updater.Mine}", 0xFF7ED957); Up.Found += r => _strip.R.Notify($"Version {r.Version} ist da. Du findest sie in den Optionen", 0xFFFFC94A); Up.Changed += _panel.UpdateChanged; if (Save.Test && Environment.GetEnvironmentVariable("TD_DEMO") == "update") Up.Found += r => { _ = Up.Install(); }; _ = Up.Watch();
         menu.Items.Add(new Forms.ToolStripSeparator()); menu.Items.Add("Beenden", null, (_, _) => Quit());
         _tray = new Forms.NotifyIcon { Text = "Leistenhelden", Icon = MakeIcon(), ContextMenuStrip = menu, Visible = true }; _tray.MouseClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) OpenPanel(); };
@@ -121,7 +121,7 @@ sealed class Host : IDisposable
         return b.Left == G.T.Left && b.Bottom == G.T.Top + G.T.Height && r.L <= b.Left && r.T <= b.Top && r.R >= b.Right && r.B >= b.Bottom;
     }
     public void TogglePanel() { if (_panel.IsVisible) _panel.Hide(); else OpenPanel(); }
-    public void OpenPanel() { _panel.Open(); }
+    public void OpenPanel(bool home = true) { if (home) _panel.ShowTab(Ui.Camp); _panel.Open(); }
     public void Quit() { G.S.Write(); _app.Shutdown(); }
     static System.Drawing.Icon MakeIcon()
     {

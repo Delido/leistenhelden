@@ -34,13 +34,14 @@ sealed partial class Panel
     /// <summary>Beim Drüberfahren: links das angelegte Teil des Helden, rechts das Teil unter der Maus</summary>
     ToolTip CompareTip(Item i, HeroSave h)
     {
+        using var _ = new Ui.Mode(false);
         var worn = h.Gear[(int)i.Slot]; UIElement Head(string title, Item? x)
         {
             uint c = x != null ? Data.RarityColor[x.Rarity] : Ui.Edge2; var pic = new Border { Child = x != null ? ItemPic(x, 3) : Pic(Sprites.Icon(i.Slot == Slot.Waffe ? h.Cls : 8 + (int)i.Slot, 3), 3, .2), Width = 80, Height = 80, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 5, 0, 0), Background = new RadialGradientBrush(C(Sprites.Mix(Ui.Card, c, .6)), C(Sprites.Mix(Ui.Card, c, .1))), BorderBrush = B(c), BorderThickness = new Thickness(1) };
             return V(Center(T(title, 13, Txt, true)), pic, Center(T(x != null ? Data.ItemName(x) : "Nichts", 14, x != null ? B(c) : Dim, true, 5)), Center(T(x != null ? $"{Data.Rarities[x.Rarity]} · Stufe {x.Level}" : "", 12, Dim)));
         }
         var p = V(Cols(12, (Star(), Head($"{Data.Classes[h.Cls].Name} trägt", worn)), (Star(), Head("Dieses Teil", i))), Table(worn, i)); p.Width = 370;
-        void Extra(string t, Item? x) { if (x == null || x.Power < 0 && x.Set < 0 && x.Gems.Count == 0) return; p.Children.Add(T(t, 12, Dim, true, 8)); GemLines(p, x); if (x.Power >= 0) p.Children.Add(T($"{Data.Powers[x.Power].Name}: {Data.Powers[x.Power].Desc}", 12, B(0xFFFFE27A))); if (x.Set >= 0) p.Children.Add(T("Set: " + Data.Sets[x.Set].Name, 12, Good, true)); }
+        void Extra(string t, Item? x) { if (x == null || x.Power < 0 && x.Set < 0 && x.Gems.Count == 0) return; p.Children.Add(T(t, 12, Dim, true, 8)); GemLines(p, x); if (x.Power >= 0) p.Children.Add(T($"{Data.Powers[x.Power].Name}: {Data.Powers[x.Power].Desc}", 12, Shine)); if (x.Set >= 0) p.Children.Add(T("Set: " + Data.Sets[x.Set].Name, 12, Good, true)); }
         Extra("Angelegt", worn); Extra("Dieses Teil", i);
         return new ToolTip { Content = new Border { Child = p, Background = B(Ui.Deep), BorderBrush = B(Data.RarityColor[i.Rarity]), BorderThickness = new Thickness(2), Padding = new Thickness(12) }, Background = Brushes.Transparent, BorderThickness = new Thickness(0), Padding = new Thickness(0), HasDropShadow = false, Foreground = Txt };
     }

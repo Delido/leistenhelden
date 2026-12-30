@@ -21,6 +21,12 @@ Etwas ist aus dem Papierkorb entkommen. Auf den Wiesen des Desktops wimmelt es p
 
 Du kannst einfach zuschauen. Oder du tüftelst an Skillbäumen, schmiedest Ausrüstung und jagst Trophäen. Das Spiel ist auf lange Sicht gebaut.
 
+## Dein Heldenlager
+
+![Das Heldenlager mit Schmiede, Truhe, Lagerfeuer und Sternwarte](bilder/lager.png)
+
+Ein Klick auf die Leiste, und du stehst im Lager. Am Feuer sitzen deine Helden, nebenan hämmert der Schmied, und auf dem Brett hängen neue Aufträge. Klick einfach an, wo du hinwillst.
+
 ## Neun Helden, achtzehn Wege
 
 ![Alle neun Klassen](bilder/wiki/helden.png)
@@ -102,8 +108,10 @@ Das Spiel läuft auf der normalen Windows-Taskleiste und auf [Smooth](https://gi
 
 ## Mit KI entstanden
 
-Code, Pixelgrafik, Töne und Texte sind mit Hilfe von Claude (Anthropic) entstanden. Fremde Grafiken oder Töne sind nicht enthalten.
+Code, Pixelgrafik, Töne und Texte sind mit Hilfe von Claude (Anthropic) entstanden. Bis auf die Menüschrift sind keine fremden Grafiken oder Töne enthalten.
 
 ## Lizenz
 
 [MIT](LICENSE): nutzen, ändern und weitergeben erlaubt, solange der Lizenzhinweis dabeibleibt.
+
+Die Pixelschrift im Menü ist [Jersey 10](https://github.com/scfried/soft-type-jersey) von Sarah Cadigan-Fried, frei unter der [SIL Open Font License](schrift/OFL.txt).

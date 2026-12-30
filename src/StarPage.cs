@@ -34,7 +34,7 @@ sealed partial class Panel
     /// <summary>Erklärung direkt am Mauszeiger</summary>
     static ToolTip Hint(string name, string kind, uint col, string rank, params (string Text, Brush? Color)[] lines)
     {
-        var p = V(T(name, 18, B(Sprites.Mix(col, 0xFFFFFFFF, .35)), true), T(kind, 12, B(0xFFA8A4BC))); foreach (var (s, c) in lines) if (s != "") p.Children.Add(T(s, 14, c ?? Txt, false, 7)); if (rank != "") p.Children.Add(T(rank, 13, B(0xFFFFE27A), true, 7)); p.MaxWidth = 330;
+        using var _ = new Ui.Mode(false); var p = V(T(name, 18, B(Sprites.Mix(col, 0xFFFFFFFF, .35)), true), T(kind, 12, B(0xFFA8A4BC))); foreach (var (s, c) in lines) if (s != "") p.Children.Add(T(s, 14, c ?? Txt, false, 7)); if (rank != "") p.Children.Add(T(rank, 13, B(0xFFFFE27A), true, 7)); p.MaxWidth = 330;
         return new ToolTip { Content = p, BorderBrush = B(col), Placement = System.Windows.Controls.Primitives.PlacementMode.Right, HorizontalOffset = 10, HasDropShadow = false };
     }
     static void SetHint(Button b, ToolTip t) { b.ToolTip = t; ToolTipService.SetInitialShowDelay(b, 0); ToolTipService.SetBetweenShowDelay(b, 0); ToolTipService.SetShowDuration(b, 60000); }
@@ -50,7 +50,7 @@ sealed partial class Panel
             if (done > 0) Put(new Shapes.Ellipse { Width = 420, Height = 420, Fill = new RadialGradientBrush(C((uint)(full ? 110 : 20 + done * 2) << 24 | g.Color & 0xFFFFFF), Colors.Transparent), IsHitTestVisible = false }, c.X + 14, c.Y - 60);
             for (int i = 1; i < 8; i++) Seg(Stars.Parent(at + i), at + i, g.Color); if (s != 6) Seg(at + 7, at + 8, g.Color);
             var (q1, q2) = s switch { 1 or 2 or 4 => (6, 7), 3 or 5 or 6 or 7 or 9 => (6, 8), 8 => (3, 8), _ => (7, 8) }; Seg(at + q1, at + q2, g.Color); if (s == 6) Seg(at + 5, at + 6, g.Color);
-            var name = T(g.Name, 18, full ? B(0xFFFFE27A) : B(Sprites.Mix(g.Color, 0xFFFFFFFF, .4)), true); name.IsHitTestVisible = false; Put(name, c.X + 16, c.Y + 2); var cnt = T(full ? "vollendet" : $"{done} von 25", 13, B(0xFFB8C0F0)); cnt.IsHitTestVisible = false; Put(cnt, c.X + 17, c.Y + 28);
+            var name = T(g.Name, 18, full ? B(0xFFFFE27A) : B(Sprites.Mix(g.Color, 0xFFFFFFFF, .4)), true); name.IsHitTestVisible = false; Put(name, c.X, c.Y + 2); var cnt = T(full ? "vollendet" : $"{done} von 25", 13, B(0xFFB8C0F0)); cnt.IsHitTestVisible = false; Put(cnt, c.X + 1, c.Y + 28);
         }
         foreach (int n in Enumerable.Range(row * 36, 36).Concat(row == 2 ? [Stars.Pole] : []))
         {

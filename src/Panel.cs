@@ -17,22 +17,23 @@ namespace Leistenhelden;
 
 sealed partial class Panel : Window
 {
-    public static readonly string[] Tabs = ["Helden", "Ausrüstung", "Welt", "Dungeons", "Aufträge", "Ruhm", "Tiere", "Training", "Fokus", "Erfolge", "Optionen", "Sterne", "Schmiede", "Weltboss", "Prüfung"];
-    readonly Host? _host; readonly Game G; Save S => G.S; int _tab, _hero, _sub, _sort, _itemTab, _filter = -1, _diff = -1, _rev = -1; Item? _sel; string _note = ""; bool _confirmRebirth, _confirmReset;
-    readonly Plate _back; readonly ContentControl _body = new() { Focusable = false }; readonly List<Action> _live = new(); double _t; ScrollViewer? _scroll;
+    public static readonly string[] Tabs = ["Helden", "Ausrüstung", "Welt", "Dungeons", "Aufträge", "Ruhm", "Tiere", "Training", "Fokus", "Erfolge", "Optionen", "Sterne", "Schmiede", "Weltboss", "Prüfung", "Lager"];
+    readonly Host? _host; readonly Game G; Save S => G.S; int _tab = Ui.Camp, _hero, _sub, _sort, _itemTab, _filter = -1, _diff = -1, _rev = -1; Item? _sel; string _note = ""; bool _confirmRebirth, _confirmReset;
+    readonly Border _back; readonly ContentControl _body = new() { Focusable = false }; readonly Lives _live = new(); double _t; ScrollViewer? _scroll;
     public IntPtr Hwnd;
     static Brush B(uint c) { var b = new SolidColorBrush(C(c)); b.Freeze(); return b; }
     static Color C(uint c) => Color.FromArgb((byte)(c >> 24), (byte)(c >> 16), (byte)(c >> 8), (byte)c);
-    static readonly Brush Txt = B(0xFFF8F4EA), Good = B(0xFF8CE868), Bad = B(0xFFFF8088);
 
     const string Xaml = """
     <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
       <Style x:Key="star" TargetType="Button"><Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="o" Background="#01000000"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="o" Property="Background" Value="#50FFFFFF"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="o" Property="Background" Value="#50FFFFFF"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+      <Style x:Key="spot" TargetType="Button"><Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border Background="#01000000"><ContentPresenter/></Border><ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.55"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
+      <Style x:Key="slot" TargetType="Button"><Setter Property="Cursor" Value="Hand"/><Setter Property="Padding" Value="0"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Grid x:Name="r" RenderTransformOrigin=".5,.5" Background="{TemplateBinding Background}"><ContentPresenter/><Border x:Name="g" Margin="5" Background="#38FFFFFF" Opacity="0" IsHitTestVisible="False"/></Grid><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="g" Property="Opacity" Value="1"/></Trigger><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="g" Property="Opacity" Value="1"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="r" Property="RenderTransform"><Setter.Value><TranslateTransform Y="3"/></Setter.Value></Setter></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
       <Style x:Key="b" TargetType="ButtonBase">
         <Setter Property="Foreground" Value="#F8F4EA"/><Setter Property="BorderBrush" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/>
-        <Setter Property="Padding" Value="14,6"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FontSize" Value="14"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Padding" Value="14,4"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FontSize" Value="20"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ButtonBase">
-          <Grid><Rectangle Fill="#0C0A12" Margin="3,0"/><Rectangle Fill="#0C0A12" Margin="0,3"/>
+          <Grid><Rectangle Fill="#17101F" Margin="3,0"/><Rectangle Fill="#17101F" Margin="0,3"/>
             <Border x:Name="o" Margin="3" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
             <Grid><Border BorderBrush="#58FFFFFF" BorderThickness="2,2,0,0"/><Border x:Name="l" BorderBrush="#60000000" BorderThickness="0,0,2,4"/><Border x:Name="h" Opacity="0" Background="#28FFFFFF"/>
               <DockPanel x:Name="c" Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
@@ -46,9 +47,9 @@ sealed partial class Panel : Window
             <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.42"/></Trigger>
           </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
       </Style>
-      <Style TargetType="ToolTip"><Setter Property="BorderBrush" Value="#6A6480"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToolTip"><Border Background="#17131F" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="2" Padding="11,7"><ContentPresenter><ContentPresenter.Resources><Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="MaxWidth" Value="340"/></Style></ContentPresenter.Resources></ContentPresenter></Border></ControlTemplate></Setter.Value></Setter><Setter Property="Foreground" Value="#F8F4EA"/><Setter Property="FontSize" Value="14"/></Style>
+      <Style TargetType="ToolTip"><Setter Property="BorderBrush" Value="#B07A40"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToolTip"><Border Background="#241A20" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="3" Padding="12,8"><ContentPresenter><ContentPresenter.Resources><Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="MaxWidth" Value="340"/></Style></ContentPresenter.Resources></ContentPresenter></Border></ControlTemplate></Setter.Value></Setter><Setter Property="Foreground" Value="#F8F4EA"/><Setter Property="FontSize" Value="14"/></Style>
       <Style TargetType="ScrollBar"><Setter Property="Width" Value="11"/><Setter Property="MinWidth" Value="11"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
-        <Border Background="#80000000"><Track x:Name="PART_Track" IsDirectionReversed="True"><Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="#90FFFFFF" BorderBrush="#0C0A12" BorderThickness="2"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track></Border>
+        <Border Background="#80000000"><Track x:Name="PART_Track" IsDirectionReversed="True"><Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="#90FFFFFF" BorderBrush="#17101F" BorderThickness="2"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track></Border>
       </ControlTemplate></Setter.Value></Setter></Style>
     </ResourceDictionary>
     """;
@@ -82,11 +83,11 @@ sealed partial class Panel : Window
 
     public Panel(Host? host, Game? g = null)
     {
-        _host = host; G = g ?? host!.G; Width = 1440; Height = 900; WindowStyle = WindowStyle.None; ResizeMode = ResizeMode.NoResize; ShowInTaskbar = false; Topmost = true; Background = B(Ui.Ink); Title = "Leistenhelden"; FontFamily = Body; FontSize = 14; Foreground = Txt; UseLayoutRounding = true;
+        _host = host; G = g ?? host!.G; Width = 1440; Height = 900; WindowStyle = WindowStyle.None; ResizeMode = ResizeMode.NoResize; ShowInTaskbar = false; Topmost = true; Background = B(Ui.Ink); Title = "Leistenhelden"; FontFamily = Body; FontSize = 14; Foreground = B(0xFFF8F4EA); UseLayoutRounding = true;
         TextOptions.SetTextFormattingMode(this, TextFormattingMode.Display); Resources = (ResourceDictionary)XamlReader.Parse(Xaml);
-        _nav.MouseLeftButtonDown += (_, e) => { if (e.ButtonState == MouseButtonState.Pressed) Drag(); }; _head.Margin = new Thickness(12, 8, 14, 8);
-        var root = new DockPanel { Margin = new Thickness(4) }; DockPanel.SetDock(_nav, Dock.Left); root.Children.Add(_nav); DockPanel.SetDock(_head, Dock.Top); root.Children.Add(_head); root.Children.Add(_body); var stack = new Grid(); stack.Children.Add(root); stack.Children.Add(_over); stack.Children.Add(_stage); stack.PreviewMouseDown += (_, _) => _stage.Skip(); _back = new Plate { Big = true, Child = stack }; Content = _back; TextElement.SetForeground(root, Txt); TextElement.SetFontFamily(root, FontFamily); root.Resources = Resources;
-        IsVisibleChanged += (_, _) => { if (!IsVisible) { Seen(); EndDrag(); _stage.Stop(); } }; PreviewKeyDown += (_, e) => { if (e.Key != Key.Escape) return; if (_drag != null) { EndDrag(); Refresh(); } else Hide(); }; Closing += (_, e) => { if (_host != null && !Dispatcher.HasShutdownStarted) { e.Cancel = true; Hide(); } };
+        _scene.Width = Width; _scene.Height = Height; RenderOptions.SetBitmapScalingMode(_scene, BitmapScalingMode.NearestNeighbor); _scene.MouseLeftButtonDown += (_, e) => { if (e.ButtonState == MouseButtonState.Pressed) Drag(); };
+        var root = new DockPanel(); DockPanel.SetDock(_head, Dock.Top); root.Children.Add(_head); DockPanel.SetDock(_foot, Dock.Bottom); root.Children.Add(_foot); root.Children.Add(_body); var stack = new Grid(); foreach (var e in new UIElement[] { _scene, _field, root, _over, _stage }) stack.Children.Add(e); stack.PreviewMouseDown += (_, _) => _stage.Skip(); _back = new Border { Child = stack, Background = B(Ui.Ink) }; Content = _back; foreach (var e in new FrameworkElement[] { root, _field }) { TextElement.SetForeground(e, B(0xFFF8F4EA)); TextElement.SetFontFamily(e, FontFamily); e.Resources = Resources; }
+        IsVisibleChanged += (_, _) => { if (!IsVisible) { Seen(); EndDrag(); _stage.Stop(); } }; PreviewKeyDown += (_, e) => { if (e.Key != Key.Escape) return; if (_drag != null) { EndDrag(); Refresh(); } else if (_tab == Ui.Camp) Hide(); else ShowTab(Ui.Camp); }; Closing += (_, e) => { if (_host != null && !Dispatcher.HasShutdownStarted) { e.Cancel = true; Hide(); } };
     }
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int s);
     public void Open()
@@ -114,10 +115,11 @@ sealed partial class Panel : Window
     public void ShowTab(int i) { _send = -1; if (i != _tab) { Seen(); _confirmRebirth = _confirmReset = false; _note = ""; } _tab = i; _scroll = null; Refresh(); }
     void Refresh()
     {
-        double off = _scroll?.VerticalOffset ?? 0; _rev = G.Rev; _live.Clear(); _anim.Clear(); _spots.Clear(); _tiles.Clear(); if (_drag != null) EndDrag(); Ui.Show(_tab); _back.InvalidateVisual(); _todo = Todos();
-        Shell();
-        var page = _tab switch { 0 => Heroes(), 1 => Bag(), 2 => World(), 3 => DungeonPage(), 4 => QuestPage(), 5 => FamePage(), 6 => PetsPage(), 7 => Training(), 8 => Focus_(), 9 => Achievements(), 11 => StarPage(), 12 => ForgePage(), 13 => WorldPage(), 14 => TrialPage(), _ => Options() };
-        page.Margin = new Thickness(12, 0, 14, 12); _body.Content = page; if (off > 0 && !_treeJump) _scroll?.ScrollToVerticalOffset(off); _treeJump = false;
+        double off = _scroll?.VerticalOffset ?? 0; Ui.Paper = false; _rev = G.Rev; _live.Clear(); _anim.Clear(); _spots.Clear(); _tiles.Clear(); _field.Children.Clear(); if (_drag != null) EndDrag(); Ui.Show(_tab); _todo = Todos();
+        Shell(); bool tree = _tab == 0 && _sub == 1; Action? paint = tree ? null : _tab switch { Ui.Camp => () => Scene.Camp(_wb, S, _frame * .14, _hot), 0 => () => Scene.Stand(_wb, S, _hero, _frame * .14, Data.Classes[_hero].UnlockStage <= S.BestStage), _ => null };
+        if (paint != null) { paint(); _scene.Source = _wb; _anim.Add(_ => paint()); } else _scene.Source = Scene.Room(tree ? "holz" : Ui.Place);
+        var page = _tab switch { 0 => Heroes(), 1 => Bag(), 2 => World(), 3 => DungeonPage(), 4 => QuestPage(), 5 => FamePage(), 6 => PetsPage(), 7 => Training(), 8 => Focus_(), 9 => Achievements(), 11 => StarPage(), 12 => ForgePage(), 13 => WorldPage(), 14 => TrialPage(), Ui.Camp => CampPage(), _ => Options() };
+        Ui.Paper = false; if (page != null) page.Margin = new Thickness(20, 4, 20, 8); _body.Content = page; if (off > 0 && !_treeJump) _scroll?.ScrollToVerticalOffset(off); _treeJump = false;
     }
     public void Sub(int hero, int item) { _sub = hero; _itemTab = item; }
     public bool Bottom() { _scroll?.ScrollToEnd(); return _scroll != null; }
@@ -126,8 +128,12 @@ sealed partial class Panel : Window
 
     // ---------- Bausteine ----------
     static readonly FontFamily Body = new("Segoe UI Variable Text, Segoe UI");
-    static TextBlock T(string s, double size = 13, Brush? c = null, bool bold = false, double top = 0) { bool head = bold && size >= 14; return new() { Text = s.Replace(" %", "\u00A0%"), FontSize = head ? size + 1 : size < 14 ? size + 1 : size, FontFamily = head && size > 16 ? Head : Body, Foreground = c ?? (head ? GoldText : Txt), FontWeight = head ? FontWeights.Bold : bold ? FontWeights.SemiBold : FontWeights.Normal, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, top, 0, 0) }; }
-    Button Btn(object c, Action a, bool on = false, bool enabled = true, double radius = 15) { var b = new Button { Content = c, IsEnabled = enabled, Style = (Style)Resources["b"], Background = Shade(Sprites.Mix(Sprites.Mix(Ui.Card, Ui.Accent, .16), 0xFFFFFFFF, .1)) }; if (on && c is string) { b.Background = Grad(Sprites.Mix(Ui.Accent, 0xFFFFFFFF, .2), Ui.Accent, Sprites.Mix(Ui.Accent, Ui.Card, .25)); b.Foreground = B(0xFF1A1208); b.FontWeight = FontWeights.Bold; } else if (on) { b.Background = OnFill; b.BorderBrush = OnLine; b.BorderThickness = new Thickness(2); } b.Click += (_, _) => a(); return b; }
+    static TextBlock T(string s, double size = 13, Brush? c = null, bool bold = false, double top = 0) { bool head = bold && size >= 14; return new() { Text = s.Replace(" %", "\u00A0%"), FontSize = bold ? Pt(Math.Max(13.3, head ? size + 1 : size + .6)) : size < 14 ? size + 1 : size, FontFamily = bold ? Head : Body, Foreground = c ?? (head ? GoldText : Txt), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, top, 0, 0) }; }
+    Button Btn(object c, Action a, bool on = false, bool enabled = true, double radius = 15)
+    {
+        bool sheet = Ui.Paper && c is not string; var b = new Button { Content = c, IsEnabled = enabled, Style = (Style)Resources["b"], FontFamily = Head, Background = sheet ? Grad(0xFFFFF0C8, 0xFFF2DEB0, 0xFFDCC08A) : Shade(Ui.Paper ? 0xFF7A4E34 : Sprites.Mix(Sprites.Mix(Ui.Card, 0xFFC07840, .34), 0xFFFFFFFF, .05)) };
+        if (on && c is string) { b.Background = Grad(0xFFFFE08A, 0xFFFFC94A, 0xFFC88428); b.Foreground = B(0xFF3A1E10); } else if (on) { b.Background = sheet ? Grad(0xFFFFE9A0, 0xFFFFD468, 0xFFE0A840) : OnFill; b.BorderBrush = OnLine; b.BorderThickness = new Thickness(2); } b.Click += (_, _) => a(); return b;
+    }
     static Brush Shade(uint c) => Grad(Sprites.Mix(c, 0xFFFFFFFF, .2), c, Sprites.Mix(c, Ui.Ink, .25));
     /// <summary>Knopf mit eigener Farbe und kleinem Pixelbild. Die Farbe sagt, worum es geht: Rot zerstört, Violett ist Magie, Gold schützt, Blau legt ab.</summary>
     static Button Look(Button b, uint col, string icon, uint tint = 0xFFF8F0DC) { b.Background = Shade(col); b.Tag = Bmp(Sprites.Small(icon, tint), 2); return b; }
@@ -136,7 +142,7 @@ sealed partial class Panel : Window
         IcSmash = "11.....11|111...111|.111.111.|..11111..|...111...|..11111..|.111.111.|111...111|22.....22", IcFuse = "1...1...1|11..1..11|.11.1.11.|..11111..|...111...|.........|..11111..|.1112111.|..22222..",
         IcDown = "...111...|...111...|...111...|1111111..|.111111..|..1111...|...11....|111111111|222222222", IcUp = "....1....|...111...|..11111..|.1111111.|...111...|...111...|...111...|111111111|222222222", IcDie = "111111111|1.......1|1.1...1.1|1.......1|1...1...1|1.......1|1.1...1.1|1.......1|222222222",
         IcGem = "..11111..|.1w1.121.|1ww111121|111111122|.1111122.|..11122..|...112...|....2....|.........", IcSwap = "......1..|......11.|11111111.|......11.|..1...1..|.11......|.22222222|.22......|..2......";
-    static Border Box(UIElement c, double pad = 14, Brush? line = null) { var p = new Plate { Child = c, Padding = new Thickness(pad + 3) }; if (line is SolidColorBrush q) p.Metal = q.Color; return p; }
+    static Border Box(UIElement c, double pad = 14, Brush? line = null) { var p = new Plate { Child = c, Padding = new Thickness(pad + 8, pad + 6, pad + 8, pad + 7) }; if (line is SolidColorBrush q) p.Metal = q.Color; return p; }
     static StackPanel V(params UIElement[] c) { var p = new StackPanel(); foreach (var e in c) p.Children.Add(e); return p; }
     static StackPanel H(params UIElement[] c) { var p = new StackPanel { Orientation = Orientation.Horizontal }; foreach (var e in c) p.Children.Add(e); return p; }
     static Grid Cols(double gap, params (GridLength w, UIElement e)[] c) { var g = new Grid(); for (int i = 0; i < c.Length; i++) { g.ColumnDefinitions.Add(new ColumnDefinition { Width = c[i].w }); if (i > 0) ((FrameworkElement)c[i].e).Margin = new Thickness(gap, 0, 0, 0); Grid.SetColumn(c[i].e, i); g.Children.Add(c[i].e); } return g; }
@@ -161,15 +167,15 @@ sealed partial class Panel : Window
     }
     Button Tile(Item? i, Slot slot, int cls, Action a, bool on = false, double size = 58, double dim = 1, int owner = -1, bool up = false)
     {
-        var g = new Grid { Width = size, Height = size }; if (i != null) g.Children.Add(ItemPic(i, size >= 78 ? 3 : 2)); else g.Children.Add(Pic(Sprites.Icon(slot == Slot.Waffe ? cls : 8 + (int)slot, 3), 2, .2));
-        if (i != null) { g.Children.Add(new Border { Child = new TextBlock { Text = (i.Locked ? "🔒" : "") + i.Level, FontSize = size >= 78 ? 15 : 12, FontWeight = FontWeights.Bold, Foreground = Txt }, Background = B(0xC00E0A07), CornerRadius = new CornerRadius(3), Padding = new Thickness(3, 0, 3, 0), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 5, 5) }); }
+        var g = new Grid { Width = size, Height = size }; if (i != null) g.Children.Add(ItemPic(i, size >= 110 ? 4 : size >= 78 ? 3 : 2)); else g.Children.Add(Pic(Sprites.Icon(slot == Slot.Waffe ? cls : 8 + (int)slot, 3), 2, .2));
+        if (i != null) { g.Children.Add(new Border { Child = new TextBlock { Text = (i.Locked ? "🔒" : "") + i.Level, FontFamily = Head, FontSize = size >= 110 ? 30 : 20, Foreground = B(0xFFF8F4EA) }, Background = B(0xC0170F12), Padding = new Thickness(3, 0, 3, 0), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 5, 5) }); }
         if (i != null)
         {
             TextBlock Mark(string s, Brush c, double fs) => new() { Text = s, FontSize = fs, FontWeight = FontWeights.Bold, Foreground = c }; void Put(UIElement e, HorizontalAlignment ha) => g.Children.Add(new Border { Child = e, Background = B(0xD00E0A07), CornerRadius = new CornerRadius(3), Padding = new Thickness(3, 0, 3, 1), HorizontalAlignment = ha, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(5) });
             if (i.Gems.Count > 0) { var st = H(); foreach (int q in i.Gems) st.Children.Add(Pic(Sprites.GemIcon(q / 100), 1)); g.Children.Add(new Border { Child = st, Background = B(0xD00E0A07), Padding = new Thickness(1), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(5) }); }
             if (up) Put(Mark("▲", Good, 12), HorizontalAlignment.Right); else if (i.New && owner < 0) g.Children.Add(new Border { Width = 8, Height = 8, Background = Accent, CornerRadius = new CornerRadius(4), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(6) }); if (owner >= 0) Put(Bust(owner, 0, 1), HorizontalAlignment.Left);
         }
-        var b = Btn(g, a, false, true, 10); b.Opacity = dim; b.Width = b.Height = size + 5; b.Padding = new Thickness(0); b.Margin = new Thickness(0, 0, 6, 6); b.Background = i != null ? (Brush)new RadialGradientBrush(C(Sprites.Mix(Ui.Card, Data.RarityColor[i.Rarity], .62)), C(Sprites.Mix(Ui.Pit, Data.RarityColor[i.Rarity], .1))) : Grad(Ui.Pit, Ui.Deep); b.BorderBrush = on ? Txt : i != null ? Grad(Sprites.Mix(Data.RarityColor[i.Rarity], 0xFFFFFFFF, .35), Data.RarityColor[i.Rarity], Sprites.Mix(Data.RarityColor[i.Rarity], 0xFF000000, .5)) : Line; b.BorderThickness = new Thickness(on || i is { Rarity: >= 3 } ? 2 : 1);
+        uint rim = i != null ? Data.RarityColor[i.Rarity] : 0xFF6A5A62; var b = new Button { Content = g, Style = (Style)Resources["slot"] }; Skin(b, Scene.Socket(rim, on)); b.Click += (_, _) => a(); b.Opacity = dim; b.Width = b.Height = size + 5; b.Margin = new Thickness(0, 0, 6, 6);
         if (i != null) { b.ToolTip = Tip(i); ToolTipService.SetInitialShowDelay(b, 250); }
         System.Windows.Automation.AutomationProperties.SetName(b, i != null ? Data.ItemName(i) : slot + " (leer)"); return b;
     }
@@ -178,95 +184,50 @@ sealed partial class Panel : Window
 
     UIElement Tip(Item i)
     {
+        using var _ = new Ui.Mode(false);
         var p = V(T(Data.ItemName(i), 14, B(Data.RarityColor[i.Rarity]), true), T($"{Data.Rarities[i.Rarity]} · Stufe {i.Level} · {i.Slot}", 12, Dim)); p.MinWidth = 210; p.MaxWidth = 280; AddStats(p, i);
         return new ToolTip { Content = new Border { Child = p, Background = B(Ui.Deep), BorderBrush = B(Data.RarityColor[i.Rarity]), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(3), Padding = new Thickness(12) }, Background = Brushes.Transparent, BorderThickness = new Thickness(0), Padding = new Thickness(0), HasDropShadow = false, Foreground = Txt };
     }
     static void AddStats(StackPanel p, Item i)
     {
         if (i.Atk > 0) p.Children.Add(Row("Angriff", "+" + Fmt.N(i.Atk))); if (i.Hp > 0) p.Children.Add(Row("Leben", "+" + Fmt.N(i.Hp))); if (i.Def > 0) p.Children.Add(Row("Rüstung", "+" + Fmt.N(i.Def)));
-        foreach (var a in i.Affixes) p.Children.Add(Row(Data.Stats[(int)a.Stat].Name, $"+{Num(a.Value)} %", Accent)); GemLines(p, i); if (i.Power >= 0) p.Children.Add(T($"{Data.Powers[i.Power].Name}: {Data.Powers[i.Power].Desc}", 12, B(0xFFFFE27A), false, 6)); if (i.Set >= 0) p.Children.Add(T("Set: " + Data.Sets[i.Set].Name, 12, Good, true, 6));
+        foreach (var a in i.Affixes) p.Children.Add(Row(Data.Stats[(int)a.Stat].Name, $"+{Num(a.Value)} %", Accent)); GemLines(p, i); if (i.Power >= 0) p.Children.Add(T($"{Data.Powers[i.Power].Name}: {Data.Powers[i.Power].Desc}", 12, Shine, false, 6)); if (i.Set >= 0) p.Children.Add(T("Set: " + Data.Sets[i.Set].Name, 12, Good, true, 6));
     }
     static void GemLines(StackPanel p, Item i) { foreach (int q in i.Gems) { var d = Data.Gems[q / 100]; p.Children.Add(Row($"{d.Name} {q % 100}: {Data.Stats[(int)d.Stat].Name}", $"+{Num(Data.InlayBonus(q))} %", B(Sprites.Mix(d.Color, 0xFFFFFFFF, .3)))); } }
     static string SetText(SetDef d, int n) => $"2 Teile: +{Num(d.V2)} % {Data.Stats[(int)d.S2].Name}\n4 Teile: +{Num(d.V4)} % {Data.Stats[(int)d.S4].Name}\n6 Teile: {Data.Powers[d.Power].Name}";
 
     // ---------- Helden ----------
     static uint Tone(int act) => new[] { 0xFFB8FF80, 0xFFD8F0FF, 0xFFB890FF, 0xFFFF9040, 0xFF70F0FF, 0xFFE0E8FF, 0xFF60FFB0, 0xFFFF80F0 }[act];
-    FrameworkElement Heroes()
-    {
-        var c = Data.Classes[_hero]; var h = S.Heroes[_hero]; var st = HeroStats.Of(S, h); bool open = c.UnlockStage <= S.BestStage; int pos = S.Party.IndexOf(_hero), slots = Data.PartySlots(S.BestStage);
-        var bench = Lineup();
-        if (_sub == 1) return TreePage(h, c, open, bench);
-        // Links: der Held mit allem, was er trägt
-        Button GT(Slot sl) { var it = h.Gear[(int)sl]; var b = Tile(it, sl, _hero, () => { Pick(h, sl); ShowTab(1); }, false, 80); b.Margin = new Thickness(0, 0, 0, 12); if (it == null) b.ToolTip = sl + ": leer. Klick zeigt, was im Beutel passt."; return b; }
-        var doll = Doll(h, open, GT, 86);
-        var party = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) }; void PB(string n, Action a, bool en) { var b = Btn(n, () => Do(() => { a(); G.LeaveRun(); G.StartStage(); }), false, en); b.Margin = new Thickness(0, 0, 6, 0); b.Padding = new Thickness(11, 4, 11, 5); party.Children.Add(b); }
-        if (pos >= 0) { PB("Weiter nach vorne", () => { S.Party.RemoveAt(pos); S.Party.Insert(pos - 1, _hero); }, pos > 0); PB("Weiter nach hinten", () => { S.Party.RemoveAt(pos); S.Party.Insert(pos + 1, _hero); }, pos < S.Party.Count - 1); }
-        else if (!open) party.Children.Add(T($"Wird auf Stufe {Data.StageName(c.UnlockStage)} freigeschaltet.", 13, Txt));
-        else if (_send == _hero) party.Children.Add(T("Klick oben auf den Helden, den er ablösen soll.", 13, Accent, true));
-        else { var go = Look(Btn("Aufs Feld schicken", () => Do(() => _send = _hero)), Green, IcUp); go.FontSize = 15; go.Padding = new Thickness(14, 5, 14, 6); go.Margin = new Thickness(0, 0, 10, 0); AutomationProperties.SetName(go, "Aufs Feld schicken"); party.Children.Add(go); party.Children.Add(Pad(T("Sitzt auf der Ersatzbank", 12, Dim), 0, 0, 7)); }
-        var ties = V(); if (open) foreach (int i in Bonds.Of(_hero)) ties.Children.Add(BondRow(i, S.Party.Contains(_hero) && S.Party.Contains(Bonds.Other(i, _hero)), _hero)); ties.Margin = new Thickness(0, 6, 0, 0);
-        var headL = new Border { Child = V(HeroHead(h, h.Path > 0 ? $"{c.Name} · {Ways.Of(_hero, h.Path).Motto}" : c.Role, 25), party, ties), Background = B(0xA80C0A12), Padding = new Thickness(12, 4, 12, 10) }; var ld = new DockPanel(); DockPanel.SetDock(headL, Dock.Top); ld.Children.Add(headL); doll.VerticalAlignment = VerticalAlignment.Bottom; doll.Margin = new Thickness(4, 6, 4, 2); ld.Children.Add(doll);
-        var left = new Plate { Child = ld, Padding = new Thickness(12), Fill = Vista(486, 700, S.Stage % 80 / 10, null, 9, .16) };
-        // Rechts oben: Werte mit farbigen Symbolen
-        var bits = new UniformGrid { Columns = 4, Margin = new Thickness(0, 8, 0, 0) }; void Bit(Stat s, uint col, string v, string n) => bits.Children.Add(StatBit(s, col, v, n));
-        Bit(Stat.Atk, 0xFFFF6B5E, Fmt.N(st.Atk), "Schaden"); Bit(Stat.Hp, 0xFFFF7FB0, Fmt.N(st.Hp), "Leben"); Bit(Stat.Def, 0xFF6FB4FF, Fmt.N(st.Def), "Rüstung"); Bit(Stat.Speed, 0xFFFFD75E, Num(st.Speed) + "/s", "Tempo");
-        Bit(Stat.Crit, 0xFFFF9A4A, Num(st.Crit) + " %", "Krit-Chance"); Bit(Stat.CritDmg, 0xFFFFB84A, "+" + Num(st.CritDmg) + " %", "Krit-Schaden"); Bit(Stat.Dodge, 0xFF7DE8D8, Num(st.Dodge) + " %", "Ausweichen"); Bit(Stat.Leech, 0xFFE84A6A, Num(st.Leech) + " %", "Lebensraub");
-        Bit(Stat.Boss, 0xFFC78BFF, "+" + Num(st.Boss) + " %", "Gegen Bosse"); Bit(Stat.Cdr, 0xFF8FD0FF, "+" + Num(st.Cdr) + " %", "Fähigkeitstempo"); Bit(Stat.Gold, 0xFFFFD040, "+" + Num(st.Gold) + " %", "Goldfund"); Bit(Stat.Magic, 0xFF8CE868, "+" + Num(st.Magic) + " %", "Beuteglück");
-        var extra = new WrapPanel(); void Chip(string s, string tip, uint col) { var b = new Border { Child = T(s, 12, B(Sprites.Mix(col, 0xFFFFFFFF, .3)), true), Background = B(Sprites.Mix(Ui.Ink, col, .25)), Padding = new Thickness(9, 2, 9, 3), Margin = new Thickness(0, 2, 6, 0), ToolTip = tip }; extra.Children.Add(b); }
-        foreach (int q in st.Powers) Chip(Data.Powers[q].Name, Data.Powers[q].Desc, 0xFFFFD75E); foreach (var q in h.Gear.Where(i => i?.Set >= 0).GroupBy(i => i!.Set)) Chip($"{Data.Sets[q.Key].Name} {q.Count()}/6", SetText(Data.Sets[q.Key], q.Count()), 0xFF6FCF6A);
-        var power = new DockPanel(); var kk = H(T("Kampfkraft", 13, Dim, false, 7), Pad(T(Fmt.N(st.Score), 22, null, true), 9)); DockPanel.SetDock(kk, Dock.Right); power.Children.Add(kk); power.Children.Add(T("Werte", 19, null, true)); var stats = Box(V(power, bits, extra), 9);
-        // Mitte: der Weg zum Skillbaum in den Farben der drei Pfade
-        var icons = H(); for (int p = 0; p < 3; p++) { uint k = c.Skills[p].Color; icons.Children.Add(new Border { Child = Pic(Tree.Icon(_hero, p * Tree.PerPath + 3, k), 4), Width = 50, Height = 50, Background = B(Sprites.Mix(Ui.Ink, k, .35)), BorderBrush = B(k), BorderThickness = new Thickness(2), Margin = new Thickness(0, 0, 8, 0) }); }
-        var tt = V(T("Skillbaum", 18, B(0xFFFFFFFF), true), T(h.TreePoints > 0 ? $"{(h.TreePoints == 1 ? "1 Punkt wartet" : $"{h.TreePoints} Punkte warten")} auf dich. Klick hier!" : string.Join("  ·  ", Tree.Paths[_hero].Select(p => p.Name)), 13, Txt)); tt.Margin = new Thickness(8, 0, 0, 0); tt.VerticalAlignment = VerticalAlignment.Center; var tree = Btn(H(icons, tt), () => Do(() => _sub = 1), false, open); tree.HorizontalContentAlignment = HorizontalAlignment.Left; tree.Padding = new Thickness(12, 4, 12, 4); tree.Margin = new Thickness(0, 7, 0, 7); System.Windows.Automation.AutomationProperties.SetName(tree, "Skillbaum öffnen");
-        tree.Background = new LinearGradientBrush(new GradientStopCollection { new(C(Sprites.Mix(Ui.Ink, c.Skills[0].Color, .5)), 0), new(C(Sprites.Mix(Ui.Ink, c.Skills[1].Color, .5)), .5), new(C(Sprites.Mix(Ui.Ink, c.Skills[2].Color, .5)), 1) }, new Point(0, 0), new Point(1, 0)); if (h.TreePoints > 0) { tree.BorderBrush = Accent; tree.BorderThickness = new Thickness(2); }
-        // Unten: Fähigkeiten, Edelsteine, Aussehen
-        var subs = H(); foreach (var (n, k) in new[] { ("Fähigkeiten", 0), ("Spezialisierung", 4), ("Edelsteine", 2), ("Aussehen", 3) }) { var b = Btn(n, () => Do(() => _sub = k), _sub == k); b.Padding = new Thickness(14, 4, 14, 5); b.Margin = new Thickness(0, 0, 6, 0); subs.Children.Add(Badge(b, TodoN(_hero, k))); }
-        var low = new DockPanel(); subs.Margin = new Thickness(0, 0, 0, 6); DockPanel.SetDock(subs, Dock.Top); low.Children.Add(subs); low.Children.Add(new ScrollViewer { Content = _sub switch { 0 => Skills(h, c, open), 2 => Gems(h), 4 => WayPage(h, c, open), _ => Skins(h) }, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false });
-        var right = new DockPanel(); DockPanel.SetDock(stats, Dock.Top); right.Children.Add(stats); var treeB = Badge(tree, TodoN(_hero, 1)); DockPanel.SetDock(treeB, Dock.Top); right.Children.Add(treeB); right.Children.Add(Box(low, 9)); bench.Margin = new Thickness(0, 0, 0, 10);
-        var d = new DockPanel(); var bar = TodoBar(); DockPanel.SetDock(bar, Dock.Top); d.Children.Add(bar); DockPanel.SetDock(bench, Dock.Top); d.Children.Add(bench); d.Children.Add(Cols(10, (Px(486), left), (Star(), right))); return d;
-    }
     const uint Green = 0xFF3E8E48; int _send = -1;   // dieser Held wartet darauf, jemanden abzulösen
     /// <summary>Alle Helden in einer Reihe: links das Feld in Kampfreihenfolge, daneben die Ersatzbank, rechts die gesperrten</summary>
     FrameworkElement Lineup()
     {
         if (_send >= 0 && (S.Party.Contains(_send) || Data.Classes[_send].UnlockStage > S.BestStage)) _send = -1;
         var all = Enumerable.Range(0, Data.Classes.Length).ToArray(); var spare = all.Where(i => !S.Party.Contains(i) && Data.Classes[i].UnlockStage <= S.BestStage).ToArray(); var shut = all.Where(i => Data.Classes[i].UnlockStage > S.BestStage && !S.Party.Contains(i)).ToArray(); var parts = new List<(GridLength, UIElement)>();
-        void Group(string title, Brush col, int[] who) { if (who.Length == 0) return; var u = new UniformGrid { Rows = 1 }; foreach (int i in who) { var t = Tile(i); t.Margin = new Thickness(0, 0, i == who[^1] ? 0 : 5, 0); u.Children.Add(t); } var cap = T(title, 12, col, true); cap.TextWrapping = TextWrapping.NoWrap; cap.Margin = new Thickness(1, 0, 0, 3); parts.Add((new GridLength(who.Length, GridUnitType.Star), V(cap, u))); }
+        void Group(string title, Brush col, int[] who) { if (who.Length == 0) return; var u = new UniformGrid { Rows = 1 }; foreach (int i in who) { var t = Tile(i); t.Margin = new Thickness(0, 0, i == who[^1] ? 0 : 3, 0); u.Children.Add(t); } var cap = T(title, 12, col, true); cap.TextWrapping = TextWrapping.NoWrap; cap.Margin = new Thickness(1, 0, 0, 2); cap.Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 0, ShadowDepth = 2, Direction = 270, Opacity = 1, Color = C(Ui.Ink) }; parts.Add((new GridLength(who.Length * (who == shut ? .8 : 1.15), GridUnitType.Star), V(cap, u))); }
         FrameworkElement Tile(int i)
         {
             int k = i, at = S.Party.IndexOf(i); var d = Data.Classes[i]; bool un = at >= 0 || d.UnlockStage <= S.BestStage, pick = _send >= 0 && at >= 0;
             FrameworkElement last = pick ? T("Ablösen", 12, Accent, true) : at >= 0 ? T(at == 0 ? "Ganz vorne" : $"Platz {at + 1}", 11, Dim) : T(un ? "" : "Gesperrt", 11, Dim);
-            if (un && at < 0) { var go = Look(Btn(_send == i ? "Abbrechen" : "Einsetzen", () => Do(() => { _send = _send == k ? -1 : k; _hero = k; _node = -1; })), _send == i ? 0xFF7A4A4A : Green, ""); go.Click += (_, e) => e.Handled = true;   /* sonst zählt der Klick auch für die Karte dahinter */ go.Tag = null; go.FontSize = 11; go.Padding = new Thickness(4, 0, 4, 1); go.HorizontalAlignment = HorizontalAlignment.Left; go.ToolTip = _send == i ? null : $"{d.Name} aufs Feld schicken"; AutomationProperties.SetName(go, "Einsetzen: " + d.Name); last = go; }
-            var t = V(T(un ? d.Name : "???", d.Name.Length > 8 ? 11 : 12, un ? Txt : Dim, true), un ? T($"Level {S.Heroes[i].Level}", 13, B(Sprites.Mix(Rank.Of(S.Heroes[i].Level), 0xFFFFFFFF, .25)), true) : T($"Ab {Data.StageName(d.UnlockStage).Split(' ')[0]}", 11, Dim), last); t.VerticalAlignment = VerticalAlignment.Center; t.Margin = new Thickness(4, 0, 0, 0);
-            var b = Btn(H(Face(i, 3, 43, 14, un ? 1 : .15), t), () => Do(() => { if (pick) { if (G.Field(_send, k)) _hero = _send; _send = -1; } else { _hero = k; _send = -1; } _node = -1; }), _hero == i && !pick, true, 10); b.HorizontalContentAlignment = HorizontalAlignment.Left; b.Padding = new Thickness(3); b.Height = 66;
+            if (un && at < 0) { var go = Look(Btn(_send == i ? "Abbrechen" : "Einsetzen", () => Do(() => { _send = _send == k ? -1 : k; _hero = k; _node = -1; })), _send == i ? 0xFF7A4A4A : Green, ""); go.Click += (_, e) => e.Handled = true;   /* sonst zählt der Klick auch für die Karte dahinter */ go.Tag = null; go.Padding = new Thickness(4, 0, 4, 0); go.HorizontalAlignment = HorizontalAlignment.Left; go.ToolTip = _send == i ? null : $"{d.Name} aufs Feld schicken"; AutomationProperties.SetName(go, "Einsetzen: " + d.Name); last = go; }
+            var t = V(T(un ? d.Name : "???", d.Name.Length > 8 ? 11 : 12, un ? Txt : Dim, true), un ? T($"Level {S.Heroes[i].Level}", 13, B(Sprites.Mix(Rank.Of(S.Heroes[i].Level), 0xFFFFFFFF, .25)), true) : T($"Ab {Data.StageName(d.UnlockStage).Split(' ')[0]}", 11, Dim), last); t.VerticalAlignment = VerticalAlignment.Center; t.Margin = new Thickness(0);
+            var b = Btn(H(HeroPic(i, S.Heroes[i].Look, 2, 12, 29, un ? 1 : .15), t), () => Do(() => { if (pick) { if (G.Field(_send, k)) _hero = _send; _send = -1; } else { _hero = k; _send = -1; } _node = -1; }), _hero == i && !pick, true, 10); b.HorizontalContentAlignment = HorizontalAlignment.Left; b.Padding = new Thickness(0); b.Height = 80; if (Ui.Paper) b.Background = Shade(0xFF7A4E34);
             if (pick) { b.BorderBrush = Accent; b.BorderThickness = new Thickness(2); b.ToolTip = $"{Data.Classes[_send].Name} kämpft statt {d.Name}. Die Stufe beginnt von vorn."; } AutomationProperties.SetName(b, (pick ? "Ablösen: " : "Held: ") + (un ? d.Name : "gesperrt")); return Badge(b, pick ? 0 : TodoN(i));
         }
         Group(_send >= 0 ? $"Wen soll {Data.Classes[_send].Name} ablösen?" : $"Auf dem Feld ({S.Party.Count} von {Data.PartySlots(S.BestStage)})", _send >= 0 ? Accent : Txt, S.Party.ToArray()); Group("Ersatzbank", Txt, spare); Group("Noch gesperrt", Dim, shut);
-        var g = Cols(16, parts.ToArray()); g.Margin = new Thickness(0, 0, 0, 10); return g;
-    }
-    FrameworkElement Skills(HeroSave h, ClassDef c, bool open)
-    {
-        var sk = new StackPanel(); var two = new UniformGrid { Columns = 2 }; sk.Children.Add(two);
-        for (int i = 0; i < 4; i++)
-        {
-            int k = i; var s = c.Skills[i]; int lv = h.Skills[i]; double pw = Data.SkillPower(s, lv); int max = Data.SkillMax(s.Kind); string val = s.Kind switch { Kind.Passive => $"+{Num(pw)} % {Data.Stats[(int)s.Stat].Name}", Kind.BuffAtk or Kind.BuffSpeed => $"+{Num(pw * 100)} % für {s.Extra} s", Kind.BuffDef => $"-{Num(Math.Min(.6, pw) * 100)} % Schaden für {s.Extra} s", Kind.Heal => $"{Num(Math.Min(Data.HealCap, pw) * 100)} % Leben", _ => $"{Num(pw * 100)} % Angriff" };
-            var plus = Btn("+", () => Do(() => { int n = Ui.Shift ? 10 : 1; while (n-- > 0 && h.Points > 0 && h.Skills[k] < max) h.Skills[k]++; G.Changed(); }), false, h.Points > 0 && lv < max && open); System.Windows.Automation.AutomationProperties.SetName(plus, s.Name + " verbessern"); plus.VerticalAlignment = VerticalAlignment.Center; var d = new DockPanel(); DockPanel.SetDock(plus, Dock.Right); d.Children.Add(plus);
-            var ic = new Border { Child = Pic(Sprites.SkillIcon(s.Kind, s.Color), 3.4), Width = 46, Height = 46, CornerRadius = new CornerRadius(3), Background = B(Sprites.Mix(Ui.Card, s.Color, .2)), BorderBrush = B(Sprites.Mix(Ui.Card, s.Color, .6)), BorderThickness = new Thickness(1), Opacity = lv > 0 ? 1 : .45, Margin = new Thickness(0, 0, 11, 0), VerticalAlignment = VerticalAlignment.Center };
-            DockPanel.SetDock(ic, Dock.Left); d.Children.Add(ic); d.Children.Add(V(H(T(s.Name, 13, B(s.Color), true), Pad(T($"{lv} / {max}", 12, Dim), 8, 0)), T(s.Desc, 12, Dim), T(lv == 0 ? "Noch nicht gelernt" : val + (s.Cd > 0 ? $", alle {s.Cd:0} s" : "") + (max > 25 && lv < 100 && s.Kind is not (Kind.BuffAtk or Kind.BuffSpeed) ? $"  ·  Schub bei Rang {(lv / 25 + 1) * 25}" : ""), 12))); var bx = new Border { Child = d, Background = B(Ui.Row), CornerRadius = new CornerRadius(3), Padding = new Thickness(9), Margin = new Thickness(0, 0, 7, 7), BorderBrush = B(Sprites.Mix(Ui.Row, s.Color, .75)), BorderThickness = new Thickness(4, 0, 0, 0) }; two.Children.Add(bx);
-        }
-        sk.Children.Add(H(T(h.Points > 0 ? $"{h.Points} Punkte frei. " : S.Set.AutoSkill ? "Punkte werden automatisch verteilt. " : "Keine Punkte frei. ", 12, h.Points > 0 ? Good : Dim, false, 8), Btn("Zurücksetzen", () => Do(() => { S.Set.AutoSkill = false; h.Skills = [1, 0, 0, 0]; G.Changed(); }), false, h.Skills.Sum() > 1))); return sk;
+        var g = Cols(10, parts.ToArray()); return g;
     }
     /// <summary>Die zwei Wege eines Helden nebeneinander</summary>
     FrameworkElement WayPage(HeroSave h, ClassDef c, bool open)
     {
-        var g = new UniformGrid { Columns = 2 }; bool can = open && Ways.CanPick(h);
+        var g = new UniformGrid { Columns = 1 }; bool can = open && Ways.CanPick(h);
         for (int i = 1; i < 3; i++)
         {
             int p = i; var w = Ways.Of(h.Cls, p); bool on = h.Path == p; var pic = new Border { Child = HeroPic(h.Cls, h.Skin + p * 10, 3, 9, 39), Width = 118, Height = 122, Background = new RadialGradientBrush(C(Sprites.Mix(Ui.Ink, w.Color, .45)), C(Ui.Ink)), Padding = new Thickness(0, 0, 0, 3) };
             var bon = H(); foreach (var (s, v) in w.Stats) { var x = H(Pic(Tree.StatIcon(s, w.Color), 2), Pad(T($"+{Num(v)} %", 14, Txt, true), 6)); x.Margin = new Thickness(0, 7, 14, 0); x.ToolTip = $"+{Num(v)} % {Data.Stats[(int)s].Name}"; bon.Children.Add(x); }
-            var tx = V(T(Ways.Name(h.Cls, p), 18, B(Sprites.Mix(w.Color, 0xFFFFFFFF, .3)), true), T(w.Motto, 13, Dim), bon); string names = string.Join(" und ", w.Stats.Select(s => Data.Stats[(int)s.S].Name)); tx.Children.Add(T(names, 12, Dim, false, 2));
+            var tx = V(T(Ways.Name(h.Cls, p), 18, B(Ui.Lit(w.Color, .3)), true), T(w.Motto, 13, Dim), bon); string names = string.Join(" und ", w.Stats.Select(s => Data.Stats[(int)s.S].Name)); tx.Children.Add(T(names, 12, Dim, false, 2));
             var b = Btn(on ? "Dein Weg" : !can ? $"Ab Level {Ways.From}" : h.Path == 0 ? "Diesen Weg wählen" : "Hierher wechseln", () => Do(() => G.PickPath(h, p)), on, can || on); System.Windows.Automation.AutomationProperties.SetName(b, "Weg: " + Ways.Name(h.Cls, p)); b.Margin = new Thickness(0, 9, 0, 0);
-            var ult = V(T(w.Ult + (on && Ways.Rank(h) > 1 ? $"  Rang {Ways.Rank(h)}" : ""), 15, B(0xFFFFE27A), true, 7), T(w.Desc, 13, Txt)); ult.MinHeight = 78; if (on) { var ch = new ContentControl { Focusable = false }; void Live() => ch.Content = Progress(G.Charge[h.Cls] / 100, B(w.Color)); Live(); _live.Add(Live); ult.Children.Add(ch); }
+            var ult = V(T(w.Ult + (on && Ways.Rank(h) > 1 ? $"  Rang {Ways.Rank(h)}" : ""), 15, Shine, true, 7), T(w.Desc, 13, Txt)); ult.MinHeight = 78; if (on) { var ch = new ContentControl { Focusable = false }; void Live() => ch.Content = Progress(G.Charge[h.Cls] / 100, B(w.Color)); Live(); _live.Add(Live); ult.Children.Add(ch); }
             var bx = new Border { Child = V(Cols(11, (Px(118), pic), (Star(), tx)), ult, b), Background = B(on ? Sprites.Mix(Ui.Row, w.Color, .16) : Ui.Row), BorderBrush = B(on ? w.Color : Sprites.Mix(Ui.Row, w.Color, .4)), BorderThickness = new Thickness(on ? 3 : 2), Padding = new Thickness(10), Margin = new Thickness(0, 0, 8, 4) }; g.Children.Add(bx);
         }
         return V(g, T(can ? "Die Superfähigkeit lädt sich im Kampf auf und löst von selbst aus. Wechseln kostet nichts, alle 25 Level wird sie stärker." : $"Ab Level {Ways.From} wählst du einen Weg: neues Aussehen, dauerhafte Werte und eine Superfähigkeit. {c.Name} ist Level {h.Level}.", 12, Dim, false, 2));
@@ -309,7 +270,7 @@ sealed partial class Panel : Window
         {
             var it = hero.Gear[(int)sl]; int fits = S.Bag.Count(x => x.Slot == sl && Game.Fits(hero, x)); var tile = Tile(it, sl, _hero, () => Do(() => Pick(hero, sl)), _sel != null && _sel == it, 80); tile.Margin = new Thickness(0); if (it != null) Draggable(tile, it);
             else tile.ToolTip = $"{sl}: noch leer. " + (fits == 0 ? "Im Beutel liegt gerade nichts dafür." : $"Klick zeigt, was im Beutel dafür liegt ({fits}).");
-            var g = new Grid(); g.Children.Add(tile); if (it == null && fits > 0) g.Children.Add(new Border { Child = T($"{fits} im Beutel", 11, Txt, true), Background = B(0xD00C0A12), Padding = new Thickness(5, 0, 5, 1), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 7), IsHitTestVisible = false });
+            var g = new Grid(); g.Children.Add(tile); if (it == null && fits > 0) g.Children.Add(new Border { Child = T($"{fits} im Beutel", 11, Txt), Background = B(0xD00C0A12), Padding = new Thickness(4, 0, 4, 1), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 7), IsHitTestVisible = false });
             return rows[sl] = new Border { Child = g, Padding = new Thickness(3), Background = _filter == (int)sl ? B(Ui.Accent) : Brushes.Transparent };
         }
         var fig = Doll(hero, true, Place, 91); fig.VerticalAlignment = VerticalAlignment.Bottom; var cap = new Border { Child = HeroHead(hero, "Klick auf einen Platz zeigt, was dafür passt.", 22), Background = B(0xA80C0A12), Padding = new Thickness(12, 5, 12, 9) };
@@ -332,7 +293,7 @@ sealed partial class Panel : Window
         var mid = new DockPanel(); var mh2 = new Border { Child = mh }; mid.Children.Add(mh2); DockPanel.SetDock(mh2, Dock.Top); DockPanel.SetDock(foot, Dock.Bottom); mid.Children.Add(foot); mid.Children.Add(Scroll(list));
         var wornBox = worn; var bagBox = Box(mid, 12); var bagLit = new Border { Child = bagBox };
         _spots.Add(new(wornBox, i => Game.Fits(hero, i), i => Give(hero, i), i => rows[i.Slot])); _spots.Add(new(bagLit, i => !S.Bag.Contains(i), i => { var w = S.Heroes.First(h => h.Gear.Contains(i)); G.Unequip(w, i.Slot); _note = $"{Data.ItemName(i)} liegt wieder im Beutel."; }, _ => mh2));
-        var body = Cols(10, (Px(436), wornBox), (Star(), bagLit), (Px(356), _sel != null ? Detail(_sel, hero) : Box(V(T("Kein Teil gewählt", 15, Txt, true), T("Klick auf ein Teil. Hier stehen dann beide Teile mit ihren Werten nebeneinander.", 13, Dim, false, 6)))));
+        var body = Cols(10, (Px(436), wornBox), (Star(), bagLit), (Px(384), _sel != null ? Detail(_sel, hero) : Box(V(T("Kein Teil gewählt", 15, Txt, true), T("Klick auf ein Teil. Hier stehen dann beide Teile mit ihren Werten nebeneinander.", 13, Dim, false, 6)))));
         var d = new DockPanel(); DockPanel.SetDock(top, Dock.Top); d.Children.Add(top); d.Children.Add(body); return d;
     }
     /// <summary>Zuwachs an Kampfkraft, wenn der Held dieses Teil anlegt</summary>
@@ -351,9 +312,9 @@ sealed partial class Panel : Window
         else { var ti = V(T(Data.ItemName(i), 15, rc, true), T($"{Data.Rarities[i.Rarity]} · Stufe {i.Level} · {i.Slot}", 12, Dim)); ti.VerticalAlignment = VerticalAlignment.Center; p.Children.Add(Cols(12, (Px(76), Frame(i, 76)), (Star(), ti))); }
         // Nur sagen, wer es trägt oder tragen kann
         if (owner != null || !usable) p.Children.Add(new Border { Child = Mid(T(owner != null ? $"Wird getragen von: {Data.Classes[owner.Cls].Name}" : $"Nur für: {Data.Classes[i.Cls].Name}", 15, Accent, true)), Background = B(Ui.Row), BorderBrush = Accent, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(3), Padding = new Thickness(8, 5, 8, 6), Margin = new Thickness(0, 12, 0, 0) });
-        Button Main(string n, Action a, bool on, string ic) { var b = Btn(n, () => Do(a), on); if (on) b.Tag = Bmp(Sprites.Small(ic, 0xFF3A2A10), 2); else Look(b, Blue, ic); b.FontSize = 15; b.Height = 40; b.Margin = new Thickness(0, 8, 0, 0); b.HorizontalAlignment = HorizontalAlignment.Stretch; System.Windows.Automation.AutomationProperties.SetName(b, n); return b; }
+        Button Main(string n, Action a, bool on, string ic) { var b = Btn(n, () => Do(a), on); if (on) b.Tag = Bmp(Sprites.Small(ic, 0xFF3A2A10), 2); else Look(b, Blue, ic); b.FontSize = Pt(15); b.Height = 40; b.Margin = new Thickness(0, 8, 0, 0); b.HorizontalAlignment = HorizontalAlignment.Stretch; System.Windows.Automation.AutomationProperties.SetName(b, n); return b; }
         if (owner != null) p.Children.Add(Main("Ablegen", () => G.Unequip(owner, i.Slot), false, IcDown)); else if (usable) p.Children.Add(Main("Anlegen", () => { G.Equip(hero, i); _note = $"{name} trägt jetzt {Data.ItemName(i)}."; }, true, IcUp)); else if (Data.Classes[i.Cls].UnlockStage <= S.BestStage) p.Children.Add(Main($"Zu {Data.Classes[i.Cls].Name} wechseln", () => { _hero = i.Cls; _filter = -1; }, false, IcSwap));
-        var tabs = H(); tabs.Margin = new Thickness(0, 9, 0, 0); string[] tn = ["Werte", "Würfel", "Edelsteine"]; foreach (int k in new[] { 0, 2, 1 }) { int q = k; var b = Btn(tn[k], () => Do(() => _itemTab = q), _itemTab == k, k != 1 || Data.Open(S, "Würfel")); b.Padding = new Thickness(11, 4, 11, 6); b.Margin = new Thickness(0, 0, 5, 0); if (k > 0 && _itemTab != k) b.Tag = Bmp(Sprites.Small(k == 1 ? IcDie : IcGem, k == 1 ? 0xFFF8F0DC : 0xFFC79BFF), 2); if (k == 1) { b.ToolTip = b.IsEnabled ? "Zusatzwerte neu auslosen oder das Teil veredeln" : $"Ab Stufe {Data.StageName(4)}"; ToolTipService.SetShowOnDisabled(b, true); } tabs.Children.Add(b); } p.Children.Add(tabs);
+        var tabs = H(); tabs.Margin = new Thickness(0, 9, 0, 0); string[] tn = ["Werte", "Würfel", "Edelsteine"]; foreach (int k in new[] { 0, 2, 1 }) { int q = k; var b = Btn(tn[k], () => Do(() => _itemTab = q), _itemTab == k, k != 1 || Data.Open(S, "Würfel")); b.Padding = new Thickness(8, 3, 8, 4); b.Margin = new Thickness(0, 0, 4, 0); if (k > 0 && _itemTab != k) b.Tag = Bmp(Sprites.Small(k == 1 ? IcDie : IcGem, k == 1 ? 0xFFF8F0DC : 0xFFC79BFF), 2); if (k == 1) { b.ToolTip = b.IsEnabled ? "Zusatzwerte neu auslosen oder das Teil veredeln" : $"Ab Stufe {Data.StageName(4)}"; ToolTipService.SetShowOnDisabled(b, true); } tabs.Children.Add(b); } p.Children.Add(tabs);
         if (_itemTab == 1 && Data.Open(S, "Würfel")) Dice(p, i, rc); else if (_itemTab == 2) Inlays(p, i);
         else
         {
@@ -366,7 +327,7 @@ sealed partial class Panel : Window
             else { p.Children.Add(T("Werte dieses Teils", 13, Txt, true, 12)); if (i.Atk > 0) p.Children.Add(Row("Angriff", "+" + Fmt.N(i.Atk))); if (i.Hp > 0) p.Children.Add(Row("Leben", "+" + Fmt.N(i.Hp))); if (i.Def > 0) p.Children.Add(Row("Rüstung", "+" + Fmt.N(i.Def))); foreach (var a in i.Affixes) p.Children.Add(Row(Data.Stats[(int)a.Stat].Name, $"+{Num(a.Value)} %")); GemLines(p, i); Extra("Besonderheit", i); }
             void Extra(string h, Item? x)
             {
-                if (x == null || x.Power < 0 && x.Set < 0 && (x.Gems.Count == 0 || h == "Besonderheit")) return; p.Children.Add(T(h, 13, Txt, true, 12)); if (h != "Besonderheit") GemLines(p, x); if (x.Power >= 0) p.Children.Add(T($"{Data.Powers[x.Power].Name}: {Data.Powers[x.Power].Desc}", 12, B(0xFFFFE27A), false, 3));
+                if (x == null || x.Power < 0 && x.Set < 0 && (x.Gems.Count == 0 || h == "Besonderheit")) return; p.Children.Add(T(h, 13, Txt, true, 12)); if (h != "Besonderheit") GemLines(p, x); if (x.Power >= 0) p.Children.Add(T($"{Data.Powers[x.Power].Name}: {Data.Powers[x.Power].Desc}", 12, Shine, false, 3));
                 if (x.Set >= 0) { int cnt = hero.Gear.Count(g => g?.Set == x.Set); p.Children.Add(T($"Set {Data.Sets[x.Set].Name} ({cnt} getragen)", 13, Accent, true, 5)); p.Children.Add(T(SetText(Data.Sets[x.Set], cnt), 12, Dim)); }
             }
         }
@@ -377,7 +338,7 @@ sealed partial class Panel : Window
     /// <summary>Zusatzwerte mit Balken: wie nah ist der Wurf am Bestwert?</summary>
     static void Affixes(StackPanel p, Item i)
     {
-        foreach (var a in i.Affixes) { var d = Data.Stats[(int)a.Stat]; double m = 1 + i.Rarity * .12, q = (a.Value / m - d.Min) / (d.Max - d.Min); p.Children.Add(Row(d.Name, $"+{Num(a.Value)} %", q > .85 ? B(0xFFFFE27A) : Accent)); var pr = Progress(Math.Clamp(q, .03, 1), q > .85 ? B(0xFFFFE27A) : Accent, 3); pr.Margin = new Thickness(0, 2, 0, 3); pr.ToolTip = $"Möglich: {Num(d.Min * m)} bis {Num(d.Max * m)} %"; p.Children.Add(pr); }
+        foreach (var a in i.Affixes) { var d = Data.Stats[(int)a.Stat]; double m = 1 + i.Rarity * .12, q = (a.Value / m - d.Min) / (d.Max - d.Min); p.Children.Add(Row(d.Name, $"+{Num(a.Value)} %", q > .85 ? Shine : Accent)); var pr = Progress(Math.Clamp(q, .03, 1), q > .85 ? Shine : Accent, 3); pr.Margin = new Thickness(0, 2, 0, 3); pr.ToolTip = $"Möglich: {Num(d.Min * m)} bis {Num(d.Max * m)} %"; p.Children.Add(pr); }
     }
     int _inlay;
     /// <summary>Fassungen dieses Teils: Fassung wählen, dann einen Stein aus dem Vorrat</summary>
@@ -411,7 +372,7 @@ sealed partial class Panel : Window
     FrameworkElement DungeonPage()
     {
         var p = new StackPanel(); var next = new ContentControl { Focusable = false }; void N() => next.Content = T(S.Keys >= S.KeyMax ? "Voll" : $"Nächster in {TimeSpan.FromSeconds(1800 - S.KeyTime):mm\\:ss}", 12, Dim); N(); _live.Add(N);
-        var top = new DockPanel { Margin = new Thickness(0, 0, 9, 10) }; if (G.Run != null) { var lv = Btn(G.Run.Trial != null ? "Prüfung verlassen" : "Dungeon verlassen", () => Do(G.LeaveRun)); lv.ToolTip = "Der Schlüssel ist dann verbraucht"; DockPanel.SetDock(lv, Dock.Right); top.Children.Add(lv); } top.Children.Add(H(T($"{S.Keys} Schlüssel", 18, B(0xFFFFE27A), true), Pad(next, 12, 0, 7), Pad(T("Weitere gibt es von Bossen und für Aufträge.", 12, Dim), 14, 0, 7))); p.Children.Add(top);
+        var top = new DockPanel { Margin = new Thickness(0, 0, 9, 10) }; if (G.Run != null) { var lv = Btn(G.Run.Trial != null ? "Prüfung verlassen" : "Dungeon verlassen", () => Do(G.LeaveRun)); lv.ToolTip = "Der Schlüssel ist dann verbraucht"; DockPanel.SetDock(lv, Dock.Right); top.Children.Add(lv); } top.Children.Add(H(T($"{S.Keys} Schlüssel", 18, Shine, true), Pad(next, 12, 0, 7), Pad(T("Weitere gibt es von Bossen und für Aufträge.", 12, Dim), 14, 0, 7))); p.Children.Add(top);
         var g = new UniformGrid { Columns = 2 };
         for (int i = 0; i < 6; i++)
         {
@@ -444,10 +405,10 @@ sealed partial class Panel : Window
     {
         var p = V(GuideBox()); if (S.ShopLeft > 0) p.Children.Add(new Border { Child = ShopBox(), Margin = new Thickness(0, 14, 0, 0) }); foreach (var x in new[] { T("Aufträge am Brett", 18, Txt, true, 18), T(S.BestStage < 3 ? $"Ab Stufe {Data.StageName(3).Split(' ')[0]} hängen hier zusätzlich Aufträge, die nie ausgehen." : "Sobald du einen abholst, hängt ein neuer am Brett. Jeder fünfte bringt zusätzlich 1 Ruhm.", 13, Dim) }) p.Children.Add(x); foreach (var q in S.Quests)
         {
-            var qq = q; var c = new ContentControl { Focusable = false }; bool done = G.QuestProgress(q) >= q.Goal; void U() => c.Content = V(T(string.Format(Data.QuestTypes[qq.Type].Text, Fmt.N(qq.Goal)).Replace("ße 1 Dungeons", "ße 1 Dungeon"), 15, Txt, true), T("Belohnung: " + G.QuestReward(qq), 13, B(0xFFFFE27A)), T($"{Fmt.N(G.QuestProgress(qq))} von {Fmt.N(qq.Goal)}", 12, Dim, false, 4), Progress(G.QuestProgress(qq) / qq.Goal, done ? Good : Accent)); U(); _live.Add(() => { U(); if (!done && G.QuestProgress(qq) >= qq.Goal) { done = true; Dispatcher.BeginInvoke(Refresh); } });
-            var b = Btn("Abholen", () => Do(() => G.Claim(qq)), done, done); b.VerticalAlignment = VerticalAlignment.Center; b.Margin = new Thickness(16, 0, 0, 0); DockPanel.SetDock(b, Dock.Right); var ri = new Border { Child = Pic(q.Reward switch { 0 => Sprites.Misc("key"), 1 => Sprites.GemIcon(q.Type % 6), 2 => Sprites.Misc("dust"), _ => Sprites.Misc("coin") }, q.Reward == 3 ? 6 : 3), Width = 66, Height = 66, Margin = new Thickness(0, 0, 14, 0), Background = B(Ui.Pit) }; DockPanel.SetDock(ri, Dock.Left); var d = new DockPanel(); d.Children.Add(b); d.Children.Add(ri); d.Children.Add(c); var bx = Box(d, 10, done ? Good : null); bx.Margin = new Thickness(0, 10, 9, 0); p.Children.Add(bx);
+            using var _ = new Ui.Mode(true); var qq = q; var c = new ContentControl { Focusable = false }; bool done = G.QuestProgress(q) >= q.Goal; void U() => c.Content = V(T(string.Format(Data.QuestTypes[qq.Type].Text, Fmt.N(qq.Goal)).Replace("ße 1 Dungeons", "ße 1 Dungeon"), 15, Txt, true), T("Belohnung: " + G.QuestReward(qq), 13, Shine), T($"{Fmt.N(G.QuestProgress(qq))} von {Fmt.N(qq.Goal)}", 12, Dim, false, 4), Progress(G.QuestProgress(qq) / qq.Goal, done ? Good : Accent)); U(); _live.Add(() => { U(); if (!done && G.QuestProgress(qq) >= qq.Goal) { done = true; Dispatcher.BeginInvoke(Refresh); } });
+            var b = Btn("Abholen", () => Do(() => G.Claim(qq)), done, done); b.VerticalAlignment = VerticalAlignment.Center; b.Margin = new Thickness(16, 0, 0, 0); DockPanel.SetDock(b, Dock.Right); var ri = new Border { Child = Pic(q.Reward switch { 0 => Sprites.Misc("key"), 1 => Sprites.GemIcon(q.Type % 6), 2 => Sprites.Misc("dust"), _ => Sprites.Misc("coin") }, q.Reward == 3 ? 6 : 3), Width = 66, Height = 66, Margin = new Thickness(0, 0, 14, 0), Background = B(Ui.Pit) }; DockPanel.SetDock(ri, Dock.Left); var d = new DockPanel(); d.Children.Add(b); d.Children.Add(ri); d.Children.Add(c); var bx = Box(d, 10); ((Plate)bx).Pin = true; ((Plate)bx).Unit = 3; bx.Margin = new Thickness(0, 10, 9, 0); p.Children.Add(bx);
         }
-        p.Children.Add(T($"Bisher erfüllt: {Fmt.N(S.QuestsDone)}", 12, Dim, false, 12)); if (S.ShopLeft <= 0) p.Children.Add(ShopBox()); return Scroll(p);
+        p.Children.Add(T($"Bisher erfüllt: {Fmt.N(S.QuestsDone)}", 12, Dim, false, 12)); if (S.ShopLeft <= 0) p.Children.Add(ShopBox()); return Box(Scroll(p), 12);
     }
     // ---------- Ruhm ----------
     FrameworkElement FamePage()
@@ -458,22 +419,7 @@ sealed partial class Panel : Window
             bool has = S.Has(u.Id), st = S.BestStage >= u.Stage; var b = Btn(has ? "Freigeschaltet" : st ? $"{u.Cost} Ruhm" : $"Ab Stufe {Data.StageName(u.Stage)}", () => Do(() => G.Buy(u)), !has && st && S.Fame >= u.Cost, !has && st && S.Fame >= u.Cost); b.Margin = new Thickness(0, 9, 0, 0); b.HorizontalAlignment = HorizontalAlignment.Left;
             var tx = V(T(u.Name, 14, has ? Good : st ? Txt : Dim, true), T(u.Desc, 12, Dim), b); var bx = Box(u.Skin >= 0 ? Cols(10, (Star(), tx), (Px(76), HeroPic(u.Skin % 3, u.Skin, 2, 10, 38, has || st ? 1 : .3))) : tx, 12, has ? B(0xFF35503A) : null); bx.Margin = new Thickness(0, 0, 9, 9); g.Children.Add(bx);
         }
-        return Scroll(V(T($"{Fmt.N(S.Fame)} Ruhm", 18, B(0xFFFFE27A), true), T("Ruhm bekommst du für erste Bosssiege, neue Dungeon-Stufen, Turmrekorde, Erfolge und Aufträge. Freischaltungen bleiben für immer, auch nach einem Systemneustart.", 13, Dim, false, 2), Pad(g, 0, 0, 12)));
-    }
-
-    // ---------- Welt ----------
-    FrameworkElement World()
-    {
-        if (_diff < 0) _diff = S.Stage / 80; int maxD = Math.Max(4, S.MaxStage / 80); var ds = new WrapPanel(); for (int d = 0; d <= maxD; d++) { int k = d; var b = Btn(d < 5 ? Data.Difficulties[d] : $"Endlos {d - 4}", () => Do(() => _diff = k), _diff == d, d * 80 <= S.MaxStage); b.Margin = new Thickness(0, 0, 6, 6); ds.Children.Add(b); }
-        var auto = Btn(S.AutoAdvance ? "Vorrücken: an" : "Vorrücken: aus", () => Do(() => { S.AutoAdvance = !S.AutoAdvance; S.HoldClears = 0; }), S.AutoAdvance); DockPanel.SetDock(auto, Dock.Right); auto.VerticalAlignment = VerticalAlignment.Top; var top = new DockPanel { Margin = new Thickness(0, 0, 0, 6) }; top.Children.Add(auto); top.Children.Add(ds); var p = V(top);
-        for (int a = 0; a < 8; a++)
-        {
-            var act = Data.Acts[a]; var row = new UniformGrid { Rows = 1, Margin = new Thickness(0, 10, 0, 0) };
-            for (int s = 0; s < 10; s++) { int g = _diff * 80 + a * 10 + s; bool boss = s is 4 or 9; var b = Btn(boss ? $"Boss {s + 1}" : $"{s + 1}", () => Do(() => G.GoTo(g)), S.Stage == g, g <= S.MaxStage, 10); b.Margin = new Thickness(0, 0, 6, 0); b.Padding = new Thickness(4, 7, 4, 7); if (S.Stage != g && g <= S.MaxStage) b.Background = Grad(Sprites.Mix(Ui.Ink, boss ? 0xFFFF5A60 : Tone(a), .55), Sprites.Mix(Ui.Ink, boss ? 0xFFFF5A60 : Tone(a), .36)); if (boss && S.BestStage >= a * 10) { b.ToolTip = BossMoves.Tip(s == 4 ? act.MidBoss : act.Boss); ToolTipService.SetShowOnDisabled(b, true); } row.Children.Add(b); }
-            var mobs = new UniformGrid { Rows = 2, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(14, 0, 0, 0) }; foreach (var m in act.Mobs) mobs.Children.Add(Pad(Pic(Sprites.Monster(m.Sprite, m.Hue, m.Sat, m.Light, false), 2, S.Bestiary.ContainsKey(m.Name) ? 1 : .18), 5)); DockPanel.SetDock(mobs, Dock.Right); var hd = new DockPanel(); hd.Children.Add(mobs);
-            hd.Children.Add(V(T(S.BestStage >= a * 10 ? $"Akt {a + 1}: {act.Name}" : $"Akt {a + 1}: ???", 15, Txt, true), T(S.BestStage >= a * 10 ? Data.Story[a] : "Noch unerforscht.", 12, Dim), T(S.BestStage >= a * 10 ? $"Bosse: {act.MidBoss.Name}; {act.Boss.Name}" : "", 12, B(0xFFFF9A92), false, 2))); bool seen = S.BestStage >= a * 10; var ban = new Border { Child = new Border { Child = hd, Padding = new Thickness(12, 9, 12, 9), Background = new LinearGradientBrush(new GradientStopCollection { new(C(0xB0080510), 0), new(C(0x70080510), .45), new(C(0x00080510), 1) }, new Point(0, 0), new Point(1, 0)) }, Background = seen ? Vista(1140, 118, a, null, a + 20, .1) : B(Ui.Pit), BorderBrush = B(Ui.Edge2), BorderThickness = new Thickness(1) }; foreach (var e in hd.Children) if (e is StackPanel sp) foreach (TextBlock tb in sp.Children) tb.Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 5, ShadowDepth = 1, Opacity = 1 }; if (seen) foreach (var e in hd.Children) if (e is StackPanel sp) ((TextBlock)sp.Children[1]).Foreground = Txt; var bx = Box(V(ban, row), 9); bx.Margin = new Thickness(0, 0, 9, 9); p.Children.Add(bx);
-        }
-        return Scroll(p);
+        return Scroll(V(T($"{Fmt.N(S.Fame)} Ruhm", 18, Shine, true), T("Ruhm bekommst du für erste Bosssiege, neue Dungeon-Stufen, Turmrekorde, Erfolge und Aufträge. Freischaltungen bleiben für immer, auch nach einem Systemneustart.", 13, Dim, false, 2), Pad(g, 0, 0, 12)));
     }
 
     // ---------- Haustiere ----------

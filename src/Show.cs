@@ -47,7 +47,7 @@ sealed partial class Panel
     }
     void Words(DrawingContext d, string s, double cx, double y, double size, uint c, double a, double zoom = 1)
     {
-        if (a <= 0) return; FormattedText F(uint q) => new(s, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface(size > 24 ? Head : Body, FontStyles.Normal, FontWeights.Bold, FontStretches.Normal), size, Ink(q, a), 1.0); var dark = F(0xFF08060C); var t = F(c); double x = cx - t.Width / 2; d.PushTransform(new ScaleTransform(zoom, zoom, cx, y + size / 2)); foreach (var (ox, oy) in new[] { (-3, 0), (3, 0), (0, -3), (0, 3), (2, 5) }) d.DrawText(dark, new Point(x + ox, y + oy)); d.DrawText(t, new Point(x, y)); d.Pop();
+        if (a <= 0) return; FormattedText F(uint q) => new(s, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, new Typeface(Head, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal), size * 1.35, Ink(q, a), 1.0); var dark = F(0xFF08060C); var t = F(c); double x = cx - t.Width / 2; d.PushTransform(new ScaleTransform(zoom, zoom, cx, y + size / 2)); foreach (var (ox, oy) in new[] { (-3, 0), (3, 0), (0, -3), (0, 3), (2, 5) }) d.DrawText(dark, new Point(x + ox, y + oy)); d.DrawText(t, new Point(x, y)); d.Pop();
     }
     /// <summary>Wo liegen die Teile gerade im Beutel? Nur, was im Ausschnitt zu sehen ist</summary>
     Dictionary<Item, Point> Places(IEnumerable<Item> items)

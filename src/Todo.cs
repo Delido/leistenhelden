@@ -42,7 +42,7 @@ sealed partial class Panel
     static FrameworkElement Badge(FrameworkElement e, int n)
     {
         if (n <= 0) return e; var g = new Grid { Margin = e.Margin }; e.Margin = new Thickness(0); g.Children.Add(e);
-        g.Children.Add(new Border { Child = new TextBlock { Text = n > 99 ? "99+" : n.ToString(), FontSize = 12, FontWeight = FontWeights.Bold, Foreground = Brushes.White, FontFamily = Body }, Background = B(0xFFE0404E), BorderBrush = B(Ui.Ink), BorderThickness = new Thickness(2), Padding = new Thickness(5, 0, 5, 1), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, -6, -4, 0), IsHitTestVisible = false }); return g;
+        g.Children.Add(new Border { Child = new TextBlock { Text = n > 99 ? "99+" : n.ToString(), FontSize = 20, Foreground = Brushes.White, FontFamily = Head }, Background = B(0xFFE0404E), BorderBrush = B(Ui.Ink), BorderThickness = new Thickness(2), Padding = new Thickness(5, 0, 4, 0), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, -6, -4, 0), IsHitTestVisible = false }); return g;
     }
     /// <summary>Was kommt als Nächstes frei?</summary>
     string NextGoal()
@@ -59,23 +59,13 @@ sealed partial class Panel
         {
         var row = Guide.Row(S, aside).ToList(); if (row.Count == 0) continue; if (aside) p.Children.Add(T("Nebenbei, wenn es sich ergibt", 14, Txt, true, 14)); var g = new UniformGrid { Columns = 3, Margin = new Thickness(0, aside ? 5 : 10, 0, 0) }; foreach (var a in row)
         {
-            var q = a; bool done = Guide.Done(S, q), open = q.Tab < 0 || Data.Open(S, Tabs[q.Tab]); var c = new ContentControl { Focusable = false }; void U() => c.Content = V(T($"{Fmt.N(Math.Min(q.Goal, Math.Floor(q.Value(S))))} von {Fmt.N(q.Goal)}", 12, Dim, false, 4), Progress(Math.Min(1, q.Value(S) / q.Goal), done ? Good : Accent)); U(); _live.Add(() => { U(); if (!done && Guide.Done(S, q)) { done = true; Dispatcher.BeginInvoke(Refresh); } });
+            using var _ = new Ui.Mode(true); var q = a; bool done = Guide.Done(S, q), open = q.Tab < 0 || Data.Open(S, Tabs[q.Tab]); var c = new ContentControl { Focusable = false }; void U() => c.Content = V(T($"{Fmt.N(Math.Min(q.Goal, Math.Floor(q.Value(S))))} von {Fmt.N(q.Goal)}", 12, Dim, false, 4), Progress(Math.Min(1, q.Value(S) / q.Goal), done ? Good : Accent)); U(); _live.Add(() => { U(); if (!done && Guide.Done(S, q)) { done = true; Dispatcher.BeginInvoke(Refresh); } });
             var b = done ? Btn("Belohnung abholen", () => Do(() => G.ClaimAim(q)), true) : Btn(q.Id is "truhe" or "kobold" or "event" or "fluch" ? "Achte auf die Leiste" : q.Tab < 0 ? "Läuft im Kampf" : "Hingehen  ›", () => GoAim(q), false, q.Tab >= 0 && open); AutomationProperties.SetName(b, "Ziel: " + q.Id); b.HorizontalAlignment = HorizontalAlignment.Stretch; b.Margin = new Thickness(0, 9, 0, 0);
             var pic = new Border { Child = Pic(q.Pay switch { Prize.Key => Sprites.Misc("key"), Prize.Gem => Sprites.GemIcon(q.Amount % 6), Prize.Dust => Sprites.Misc("dust"), Prize.Gold => Sprites.Misc("coin"), Prize.Fame => Sprites.Small(StarBig, 0xFFFFE27A), _ => Sprites.Misc("chest") }, q.Pay is Prize.Gold or Prize.Fame ? 5 : q.Pay == Prize.Item ? 2 : 3), Width = 58, Height = 58, VerticalAlignment = VerticalAlignment.Top, Background = B(Ui.Pit) };
-            var name = T(q.Text, 15, Txt, true); var tx = V(name, T(G.AimReward(q), 13, B(0xFFFFE27A), false, 2)); tx.MinHeight = 62; var bx = Box(V(Cols(11, (Px(58), pic), (Star(), tx)), c, b), 10, done ? Good : null); bx.Margin = new Thickness(0, 0, 9, 0); g.Children.Add(bx);
+            var name = T(q.Text, 15, Txt, true); var tx = V(name, T(G.AimReward(q), 13, Shine, false, 2)); tx.MinHeight = 62; var bx = Box(V(Cols(11, (Px(58), pic), (Star(), tx)), c, b), 10); ((Plate)bx).Pin = true; ((Plate)bx).Unit = 3; bx.Margin = new Thickness(0, 0, 9, 0); g.Children.Add(bx);
         }
         p.Children.Add(g);
         }
         return p;
-    }
-    FrameworkElement TodoBar()
-    {
-        var p = H(); p.Children.Add(Lab(_todo.Count > 0 ? "Jetzt möglich:" : "Gerade nichts zu tun.", _todo.Count > 0 ? GoldText : Txt, true));
-        TextBlock Lab(string s, Brush b, bool bold) { var t = T(s, 14, b, bold); t.VerticalAlignment = VerticalAlignment.Center; t.Margin = new Thickness(0, 0, 10, 0); return t; }
-        int max = 4; foreach (var q in _todo.Take(max)) { var b = Btn(q.Text + "  ›", () => q.Go()); AutomationProperties.SetName(b, "Tun: " + q.Text); b.Padding = new Thickness(11, 3, 11, 4); b.Margin = new Thickness(0, 0, 7, 0); b.BorderBrush = Accent; p.Children.Add(b); }
-        if (_todo.Count > max) { var m = Lab($"+{_todo.Count - max} mehr", Dim, false); m.ToolTip = string.Join("\n", _todo.Skip(max).Select(q => q.Text)); p.Children.Add(m); }
-        // Platz übrig: das nächste offene Ziel vom Wegweiser zeigen
-        if (_todo.Count < 3 && Guide.Now(S).FirstOrDefault(a => !Guide.Done(S, a)) is { } aim) { var b = Btn($"Ziel: {aim.Text}" + (aim.Goal > 1 ? $" ({Fmt.N(Math.Min(aim.Goal, aim.Value(S)))}/{Fmt.N(aim.Goal)})" : "") + "  ›", () => ShowTab(4)); AutomationProperties.SetName(b, "Ziel"); b.Padding = new Thickness(11, 3, 11, 4); b.Margin = new Thickness(0, 0, 10, 0); p.Children.Add(b); }
-        if (_todo.Count < 2) p.Children.Add(Lab(NextGoal(), Dim, false)); return new Border { Child = p, Background = B(Ui.Row), Padding = new Thickness(10, 5, 10, 5), Margin = new Thickness(3, 0, 3, 10), ClipToBounds = true };
     }
 }

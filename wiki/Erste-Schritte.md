@@ -1,8 +1,14 @@
 # Erste Schritte
 
 1. [Leistenhelden.exe](https://github.com/Delido/leistenhelden/releases/latest/download/Leistenhelden.exe) in einen eigenen Ordner legen und starten.
-2. Auf der Taskleiste erscheint eine kleine **Pille** mit Stufe und Gold. Ein Klick darauf öffnet das Menü, ein Rechtsklick zeigt Ausblenden und Beenden.
+2. Auf der Taskleiste erscheint eine kleine **Pille** mit Stufe und Gold. Ein Klick darauf öffnet dein Heldenlager, ein Rechtsklick zeigt Ausblenden und Beenden.
 3. Deine ersten beiden Helden laufen von selbst los. Schau unter **Aufträge** nach den nächsten Zielen und hol dir dort die Belohnungen ab.
+
+## Das Heldenlager
+
+![Das Heldenlager mit Schmiede, Truhe, Lagerfeuer und Sternwarte](../bilder/lager.png)
+
+Das Lager ist dein Startbild. Klick auf einen Ort, um hinzugehen: Schmiede, Beute, Training, Sternwarte, Abenteuer oder Aufträge. Ein Klick auf einen Helden am Feuer öffnet seine Seite. Auf dem Zettel oben links steht, was du gerade tun kannst. Mit der Leiste unten wechselst du von überall direkt den Ort, und **Esc** bringt dich zurück ins Lager.
 
 ## Was die roten Zahlen bedeuten
 
@@ -55,7 +61,7 @@ Eine rote Zahl heißt: Hier kannst du gerade etwas tun. Es gibt sie für freie P
 | 3-1 | 4 |
 | 7-1 | 5 |
 
-Unter **Helden** siehst du links, wer auf dem Feld steht, und daneben die Ersatzbank. Klick dort auf **Einsetzen** und dann auf den Helden, der Platz machen soll.
+Unter **Helden** siehst du unten, wer auf dem Feld steht, und daneben die Ersatzbank. Klick dort auf **Einsetzen** und dann auf den Helden, der Platz machen soll.
 
 Erfahrung bekommt nur, wer auf dem Feld steht. Liegt dort jemand mindestens 3 Level hinter dem Stärksten, lernt er 4-mal so schnell. Neue Helden kommen knapp hinter dem Schwächsten der Gruppe an.
 

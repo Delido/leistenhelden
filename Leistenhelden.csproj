@@ -9,7 +9,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RootNamespace>Leistenhelden</RootNamespace>
     <AssemblyName>Leistenhelden</AssemblyName>
-    <Version>1.5.1</Version>
+    <Version>1.6.0</Version>
     <Product>Leistenhelden</Product>
     <Description>Leistenhelden</Description>
     <Authors>Delido</Authors>
@@ -35,4 +35,9 @@
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
   </PropertyGroup>
+  <!-- Pixelschrift Jersey 10, SIL Open Font License -->
+  <ItemGroup>
+    <Resource Include="schrift\Jersey10-Regular.ttf" />
+    <Resource Include="schrift\OFL.txt" />
+  </ItemGroup>
 </Project>

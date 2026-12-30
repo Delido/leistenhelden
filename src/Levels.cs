@@ -19,7 +19,7 @@ static class Rank
 sealed partial class Panel
 {
     /// <summary>Kleine Plakette mit der Levelzahl, sitzt unten auf einem Heldenbild</summary>
-    static Border LvPlate(int n, double size) => new() { Background = B(Ui.Ink), BorderBrush = B(Rank.Of(n)), BorderThickness = new Thickness(2), Padding = new Thickness(5, 0, 5, 0), MinWidth = size * 1.9, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, IsHitTestVisible = false, Child = new TextBlock { Text = n.ToString(), FontFamily = Head, FontSize = size, FontWeight = FontWeights.Bold, Foreground = B(Sprites.Mix(Rank.Of(n), 0xFFFFFFFF, .35)), TextAlignment = TextAlignment.Center, Margin = new Thickness(0, -2, 0, -1) } };
+    static Border LvPlate(int n, double size) => new() { Background = B(Ui.Ink), BorderBrush = B(Rank.Of(n)), BorderThickness = new Thickness(2), Padding = new Thickness(5, 0, 5, 0), MinWidth = size * 1.9, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, IsHitTestVisible = false, Child = new TextBlock { Text = n.ToString(), FontFamily = Head, FontSize = Fit(size * 1.35), Foreground = B(Sprites.Mix(Rank.Of(n), 0xFFFFFFFF, .35)), TextAlignment = TextAlignment.Center, Margin = new Thickness(0, -3, 0, -2) } };
     /// <summary>Heldenbild mit Levelplakette</summary>
     FrameworkElement Face(int cls, int k, double w, double plate, double opacity = 1)
     {
@@ -31,7 +31,7 @@ sealed partial class Panel
     {
         uint c = Rank.Of(n); PointCollection P(double i) { double r = w - i, m = w / 2, h = w * 1.12 - i; return [new(m, i * .7), new(r, w * .2 + i * .2), new(r, h * .66), new(m, h), new(i, h * .66), new(i, w * .2 + i * .2)]; }
         var g = new Grid { Width = w, Height = w * 1.14, ToolTip = Rank.Tip(n), Background = Brushes.Transparent }; g.Children.Add(new System.Windows.Shapes.Polygon { Points = P(0), Fill = B(Ui.Ink) }); g.Children.Add(new System.Windows.Shapes.Polygon { Points = P(3), Fill = new LinearGradientBrush(C(Sprites.Mix(c, 0xFFFFFFFF, .55)), C(Sprites.Mix(c, 0xFF000000, .45)), 70) }); g.Children.Add(new System.Windows.Shapes.Polygon { Points = P(8), Fill = new LinearGradientBrush(C(Sprites.Mix(Ui.Ink, c, .42)), C(Sprites.Mix(Ui.Ink, c, .12)), 90) });
-        var t = V(Center(new TextBlock { Text = "LEVEL", FontFamily = Body, FontSize = Math.Max(10, w * .125), FontWeight = FontWeights.Bold, Foreground = B(Sprites.Mix(c, 0xFFFFFFFF, .3)) }), Center(new TextBlock { Text = n.ToString(), FontFamily = Head, FontSize = w * (n > 99 ? .37 : .47), FontWeight = FontWeights.Bold, Foreground = B(0xFFFFFFFF), Margin = new Thickness(0, -w * .09, 0, 0) })); t.VerticalAlignment = VerticalAlignment.Center; t.Margin = new Thickness(0, 0, 0, w * .04); g.Children.Add(t); return g;
+        var t = V(Center(new TextBlock { Text = "LEVEL", FontFamily = Head, FontSize = 20, Foreground = B(Sprites.Mix(c, 0xFFFFFFFF, .3)) }), Center(new TextBlock { Text = n.ToString(), FontFamily = Head, FontSize = Fit(w * (n > 99 ? .48 : .6)), Foreground = B(0xFFFFFFFF), Margin = new Thickness(0, -w * .09, 0, 0) })); t.VerticalAlignment = VerticalAlignment.Center; t.Margin = new Thickness(0, 0, 0, w * .04); g.Children.Add(t); return g;
     }
     /// <summary>Name, Wappen und Weg zum nächsten Level</summary>
     FrameworkElement HeroHead(HeroSave h, string sub, double size)
