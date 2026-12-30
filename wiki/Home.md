@@ -10,6 +10,7 @@ Leistenhelden ist ein Idle-RPG auf deiner Windows-Taskleiste. Hier steht, wer k�
 | [Helden](Helden.md) | 9 Klassen, ihre F채higkeiten, Skillb채ume und Spezialisierungen |
 | [Welten und Bosse](Welten-und-Bosse.md) | 8 Welten, 112 Monsterarten, 16 Bosse |
 | [Weltbosse](Weltbosse.md) | Jeden Wochentag ein anderer Riese |
+| [Wochenpr체fung](Wochenpruefung.md) | Jede Woche eine andere Regel und deine eigene Gruppe |
 | [Dungeons und Turm](Dungeons.md) | 5 Dungeons und der Turm der Ewigkeit |
 | [Ausr체stung](Ausruestung.md) | Seltenheiten, Kr채fte, Sets, W체rfel |
 | [Schmiede](Schmiede.md) | Material und Schmiederang |

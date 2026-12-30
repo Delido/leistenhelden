@@ -19,12 +19,12 @@ sealed class Unit
     public bool Alive => Hp > 0 && Dying <= 0;
     public Unit? PoisonBy;
     /// <summary>So lange macht der Gegner weniger Schaden, und wie weit ihn Treffer gerade weggestoßen haben. Er rutscht von selbst zurück.</summary>
-    public double Weak; public float Kick; public void Push(float by) { float k = Math.Clamp(Kick + by, -5, 5); X += k - Kick; Kick = k; }
+    public double Weak, Chill, Pact, Cap, Taint = 1; public float Kick; public void Push(float by) { float k = Math.Clamp(Kick + by, -5, 5); X += k - Kick; Kick = k; }
     /// <summary>Gift (0-8) und Brand (9-17) je Heldenklasse, damit sich die Helden nicht gegenseitig die Wirkung löschen: Schaden je Sekunde und Restzeit</summary>
     readonly double[,] _dot = new double[18, 2]; void Dot(int c, double dps, double left) { _dot[c, 0] = _dot[c, 1] > 0 ? Math.Max(_dot[c, 0], dps) : dps; _dot[c, 1] = left; }
     public void Venom(Unit by, double dps, double left) { Poison = dps; PoisonLeft = Math.Max(PoisonLeft, left); PoisonBy = by; Dot(by.Cls, dps, left); }
     public void Sear(Unit by, double dps, double left, uint col) { Burn = dps; BurnLeft = Math.Max(BurnLeft, left); BurnBy = by; BurnColor = col; Dot(by.Cls + 9, dps, left); }
-    public void Suffer(int from, double dt) { for (int c = from; c < from + 9; c++) if (_dot[c, 1] > 0) { _dot[c, 1] -= dt; Hp -= _dot[c, 0] * dt; } }
+    public void Suffer(int from, double dt) { for (int c = from; c < from + 9; c++) if (_dot[c, 1] > 0) { _dot[c, 1] -= dt; Hp -= _dot[c, 0] * dt * Taint; } }
 }
 sealed class Shot { public float X, Y; public Unit Target = null!, From = null!; public double Dmg; public bool Crit; public uint Color; public bool Arrow; }
 enum Vfx { Slash, Impact, Ring, Explosion, Ice, Bolt, Pillar, Arrows, Crack, Whirl, Aura, Claw, Breath, Beam, Meteor, Wolf, Dial, Moon }
@@ -38,7 +38,7 @@ enum Room { Kampf, Elite, Schatz, Schrein, Falle, Quelle, Boss }
 sealed class Run
 {
     public int Id, Level, Floor = 1, Floors; public Room[] Rooms = []; public double Atk = 1, Def = 1, Speed = 1, Loot = 1; public int Blessings, Kills; public bool Tower => Id == Data.Tower;
-    public Titan? World; public DungeonDef Def_ => World?.Place ?? Data.Dungeons[Id]; public int MobStage => World != null ? Level : Tower ? Floor * 2 + 4 : StageOf(Id, Level) + (Floor - 1); public static int StageOf(int id, int level) => Data.Dungeons[id].Unlock + (level - 1) * 4;
+    public Titan? World; public Rule? Trial; public Law Law = Law.None; public List<HeroSave>? Team; public DungeonDef Def_ => World?.Place ?? (Trial is { } q ? _def ??= new(q.Name, "", "", 0, q.Theme, q.Color) : Data.Dungeons[Id]); DungeonDef? _def; public int MobStage => World != null ? Level : Trial != null ? Level + Floor - 1 : Tower ? Floor * 2 + 4 : StageOf(Id, Level) + (Floor - 1); public static int StageOf(int id, int level) => Data.Dungeons[id].Unlock + (level - 1) * 4;
 }
 sealed partial class Game
 {
@@ -47,7 +47,7 @@ sealed partial class Game
     public List<Unit> Heroes = new(), Mobs = new(); public List<Shot> Shots = new(); public List<Particle> Fx = new(); public List<Effect> Vfxs = new(); public double HudPulse; public List<Floater> Texts = new(); public List<Drop> Drops = new();
     /// <summary>Abstand der Helden beim Laufen in Kunst-Pixeln</summary>
     const int Gap = 17;
-    public float Lead = 10; public int Encounter; public Run? Run; public int Encounters => Run?.World != null ? 1 : Run?.Tower == true ? 4 : 7; public int Lvl => Run?.MobStage ?? S.Stage; public int Act => Run != null ? Run.Tower ? Run.Floor / 5 % 8 : Run.Def_.Theme : S.Stage % Data.StagesPerDiff / Data.StagesPerAct; double _pause, _lastDun; double _fightT; int _wipes;
+    public float Lead = 10; public int Encounter; public Run? Run; public int Encounters => Run?.World != null ? 1 : Run?.Trial != null ? 3 : Run?.Tower == true ? 4 : 7; public int Lvl => Run?.MobStage ?? S.Stage; public int Act => Run != null ? Run.Tower ? Run.Floor / 5 % 8 : Run.Def_.Theme : S.Stage % Data.StagesPerDiff / Data.StagesPerAct; double _pause, _lastDun; double _fightT; int _wipes;
     public double BuffAtk, BuffDef, BuffSpeed, BuffAtkV, BuffDefV, BuffSpeedV, Shake;
     public Unit? Pet; public event Action<Sfx>? Sound; public int Rev; public event Action<string, uint>? Toast; readonly Random R; public bool Visual = true;
     double _goldAcc, _xpAcc, _rateT, _pulseT;
@@ -69,12 +69,12 @@ sealed partial class Game
         S.Party = S.Party.Where(c => Data.Classes[c].UnlockStage <= S.BestStage).Distinct().Take(Data.PartySlots(S.BestStage)).ToList();
         for (int c = 0; S.Party.Count < Data.PartySlots(S.BestStage) && c < Data.Classes.Length; c++) if (!S.Party.Contains(c) && Data.Classes[c].UnlockStage <= S.BestStage) S.Party.Add(c);
         Lead = 14; int i = 0;
-        foreach (int c in S.Party)
+        foreach (var sv in Run?.Team ?? S.Party.Select(c => S.Heroes[c]).ToList())
         {
-            var h = new Unit { Hero = true, Cls = c, Save = S.Heroes[c], Range = Data.Classes[c].Range, X = Lead - Gap * i, Name = Data.Classes[c].Name, Spawn = .4 + i * .15 };
+            int c = sv.Cls; var h = new Unit { Hero = true, Cls = c, Save = sv, Range = Data.Classes[c].Range, X = Lead - Gap * i, Name = Data.Classes[c].Name, Spawn = .4 + i * .15 };
             Recalc(h); h.Hp = h.MaxHp * (hpOf != null && hpOf.TryGetValue(c, out double hf) ? hf : 1); h.Y = T.At(h.X); Heroes.Add(h); i++;
         }
-        Pet = null; SyncPet(); Encounter = 0; Phase = Phase.Walk; PhaseT = 0; BuffAtk = BuffDef = BuffSpeed = TeamSlow = 0; _starRevived = _phoenix = false; ResetEvents(); Rev++;
+        Pet = null; SyncPet(); Encounter = 0; Phase = Phase.Walk; PhaseT = 0; BuffAtk = BuffDef = BuffSpeed = TeamSlow = 0; _starRevived = _phoenix = _watched = _cheer = false; ResetEvents(); TellBonds(); Rev++;
     }
     void SyncPet() { if (S.Pet < 0) Pet = null; else if (Pet?.Cls != S.Pet) { float x = Heroes[^1].X - 18; Pet = new Unit { Hero = true, Cls = S.Pet, X = x, Y = T.At(x) }; } }
     public void ChoosePet(int p) { if (p >= 0 && S.Pets[p] == 0) return; S.Pet = p; SyncPet(); Changed(); }
@@ -89,7 +89,7 @@ sealed partial class Game
     public void Tick(double dt)
     {
         Time += dt; S.PlaySeconds += dt; PhaseT += dt; Shake = Math.Max(0, Shake - dt);
-        if ((_pulseT -= dt) <= 0) { _pulseT = 1; FillQuests(); if (Visual) Pulse.Sample(); CheckAchievements(); TellAims(); WorldDay(); }
+        if ((_pulseT -= dt) <= 0) { _pulseT = 1; FillQuests(); if (Visual) Pulse.Sample(); CheckAchievements(); TellAims(); WorldDay(); TrialWeek(); }
         if ((_rateT += dt) >= 60) { S.GoldRate += (_goldAcc / _rateT - S.GoldRate) * (S.GoldRate == 0 ? 1 : .25); S.XpRate += (_xpAcc / _rateT - S.XpRate) * (S.XpRate == 0 ? 1 : .25); _goldAcc = _xpAcc = _rateT = 0; }
         if (S.FocusLeft > 0 && (S.FocusLeft -= dt) <= 0) FinishFocus();
         if (S.Keys < S.KeyMax && Data.Open(S, "Dungeons") && (S.KeyTime += dt) >= 1800) { S.KeyTime = 0; S.Keys++; Rev++; }
@@ -99,6 +99,7 @@ sealed partial class Game
             case Phase.Walk: WalkPhase(dt); break;
             case Phase.Fight: FightPhase(dt); break;
             case Phase.Portal:
+                if (PhaseT < 0) { Cheer(dt); break; }
                 foreach (var h in Heroes) { MoveTo(h, T.W - 12, 42, dt); if (h.X > T.W - 18) h.Ghost = true; }
                 if (PhaseT > 2.2) NextStage(); break;
             case Phase.Dead: if (PhaseT > 3) { EndRun(); StartStage(); } break;
@@ -143,7 +144,7 @@ sealed partial class Game
         {
             var h = Heroes[i]; h.Ghost = false; h.Hp = Math.Min(h.MaxHp, Math.Max(h.Hp, h.MaxHp * .3) + h.MaxHp * (Run != null ? .015 : .05) * dt);
             for (int k = 0; k < 4; k++) h.SkillCd[k] = Math.Max(0, h.SkillCd[k] - dt);
-            MoveTo(h, Lead - Gap * i, 58, dt);
+            MoveTo(h, Camping(i) ?? Lead - Gap * i, 58, dt);
         }
         if (Lead >= next - .1f && _pause <= 0) { if (Run == null) SpawnWave(); else EnterRoom(Run.Rooms[Encounter]); }
     }
@@ -180,7 +181,7 @@ sealed partial class Game
     }
     void NextFloor()
     {
-        var r = Run!; if (r.World != null) { EndRun(); StartStage(); return; }
+        var r = Run!; if (r.World != null) { EndRun(); StartStage(); return; } if (r.Trial != null) { TrialFloor(); return; }
         if (r.Tower)
         {
             if (r.Floor > S.Tower) { S.Tower = r.Floor; Say($"Turmrekord: Etage {r.Floor}, +1 % Angriff und Leben", r.Def_.Color); if (r.Floor % 5 == 0) S.Fame++; S.Dust += 4 * (1 + Lvl * .1); if (r.Floor % 3 == 0) GainGem(1 + Lvl / 30); Changed(); }
@@ -273,19 +274,19 @@ sealed partial class Game
 
     void SpawnWave()
     {
-        if (Run?.World != null) { SpawnGiant(); Phase = Phase.Fight; PhaseT = 0; _fightT = 0; StarStart(); return; }
-        if (SpawnGoblin()) return; int g = Lvl; var act = Data.Acts[Act]; int st = Run != null ? 8 : g % 10; bool bossWave = Encounter == Encounters - 1; var room = Run?.Rooms[Encounter];
+        foreach (var h in Heroes) h.Cap = 0; if (Run?.World != null) { SpawnGiant(); Phase = Phase.Fight; PhaseT = 0; _fightT = 0; StarStart(); return; }
+        if (SpawnGoblin()) return; int g = Lvl; var act = Data.Acts[Act]; int st = Run != null ? 8 : g % 10; bool bossWave = Encounter == Encounters - 1 || Law == Law.Bosses; var room = Run?.Rooms[Encounter];
         var gates = T.Gates.Where(q => q.X > Lead + 34 && q.X < Lead + 190 && q.X < T.W - 16).OrderBy(_ => R.Next()).ToList();
         int pool = Math.Min(act.Mobs.Length, 5 + st);
         if (bossWave)
         {
-            var def = Run != null ? room == Room.Boss ? Run.Tower && Run.Floor % 10 != 0 ? act.MidBoss : act.Boss : null : st == 9 ? act.Boss : st == 4 ? act.MidBoss : null;
+            var def = Run != null ? room == Room.Boss || Law == Law.Bosses ? Run.Tower && Run.Floor % 10 != 0 || Run.Trial != null && Encounter < Encounters - 1 ? act.MidBoss : act.Boss : null : st == 9 ? act.Boss : st == 4 ? act.MidBoss : null;
             if (def != null) { AddMob(def, Math.Min(T.W - 40, Lead + 110), true, false, ""); Say($"{def.Name} erscheint!", 0xFFE8505B); Play(Sfx.Boss); }
             else { AddMob(act.Mobs[R.Next(pool)], Math.Min(T.W - 30, Lead + 90), false, true, ""); for (int i = 0; i < 2; i++) AddMob(act.Mobs[R.Next(pool)], Math.Min(T.W - 14, Lead + 113 + i * 23), false, false, ""); }
         }
         else
         {
-            int n = R.Next(2, 4) + (st >= 5 ? 1 : 0) + (g >= 40 ? 1 : 0);
+            int n = R.Next(2, 4) + (st >= 5 ? 1 : 0) + (g >= 40 ? 1 : 0); if (Law == Law.Horde) n = Math.Min(9, n * 2);
             for (int i = 0; i < n; i++)
             {
                 var gate = gates.Count > 0 ? gates[i % gates.Count] : null;
@@ -300,7 +301,7 @@ sealed partial class Game
     {
         int lv = Lvl; if (Run == null && lv >= 20 && lv % 5 == 4) lv -= (int)((boss ? Tune.BossEase : Tune.Ease) * (lv % 10 == 9 ? 2 : 1)); double s = MobPower(lv) * (Run?.World != null ? 1 : Math.Pow(Tune.Tough, Math.Clamp(lv - 19, 0, 20))), bite = MobPower(Math.Min(lv, 20)) * Math.Pow(Tune.Bite, Math.Max(0, lv - 20)); double em = elite ? 2.4 : 1;
         var m = new Unit { Mob = d, Boss = boss, Elite = elite, X = x, Range = d.Range + (boss ? 6 : d.Range < 40 ? 7 : 0), Speed = d.Speed, Name = d.Name, Spawn = .55 + R.NextDouble() * .3, Cd = 1 + R.NextDouble() * .5 };
-        m.MaxHp = m.Hp = Tune.Hp * s * d.Hp * em; m.Atk = Tune.Atk * bite * d.Atk * (elite ? 1.35 : 1); if (Cursed) { m.MaxHp = m.Hp *= CurseHp; m.Atk *= CurseAtk; } if (boss && Star(8)) { m.Hp *= .88; StarsUsed.Add(8); } m.Y = T.At(x); Mobs.Add(m);
+        m.MaxHp = m.Hp = Tune.Hp * s * d.Hp * em; m.Atk = Tune.Atk * bite * d.Atk * (elite ? 1.35 : 1); if (Cursed) { m.MaxHp = m.Hp *= CurseHp; m.Atk *= CurseAtk; } if (boss && Star(8)) { m.Hp *= .88; StarsUsed.Add(8); } if (Run?.Trial != null) LawMob(m); m.Y = T.At(x); Mobs.Add(m);
         if (elite && lv >= 4) { m.Affix = R.Next(5); if (m.Affix == 0) m.Speed *= 1.6; Text(m, Unit.AffixNames[m.Affix], Unit.AffixColors[m.Affix]); }
         if (Visual) for (int i = 0; i < 10; i++) Puff(x, m.Y + 6, 0xFFB57BF5, 40);
     }
@@ -311,25 +312,25 @@ sealed partial class Game
         _fightT += dt; var foes = Mobs.Where(m => m.Alive).ToList(); var team = Heroes.Where(h => h.Alive).ToList();
         if (foes.Count == 0 && Shots.Count == 0) { EndWave(); return; }
         if (team.Count == 0 || _fightT > (Run?.World != null ? Titans.Seconds : Mobs.Any(m => m.Boss) ? BossSeconds : 75)) { TooSlow = team.Count > 0; Wipe(); return; } TickWorld(dt);
-        double haste = (BuffSpeed > 0 ? 1 + BuffSpeedV : 1) * (Run?.Speed ?? 1) * (TeamSlow > 0 ? .6 : 1); TickHolds(team, dt); TickTree(team, foes, dt); TickStars(team, foes, dt); TickPaths(team, foes, dt);
+        double haste = (BuffSpeed > 0 ? 1 + BuffSpeedV : 1) * (Run?.Speed ?? 1) * (TeamSlow > 0 ? .6 : 1); TickHolds(team, dt); TickTree(team, foes, dt); TickStars(team, foes, dt); TickPaths(team, foes, dt); foreach (var h in team) h.Pact = Math.Max(0, h.Pact - dt);
         foreach (var h in team)
         {
             if (h.Stun > 0) continue;
-            for (int k = 0; k < 4; k++) h.SkillCd[k] = Math.Max(0, h.SkillCd[k] - dt * (1 + h.St.Cdr / 100));
+            for (int k = 0; k < 4; k++) h.SkillCd[k] = Math.Max(0, h.SkillCd[k] - dt * (1 + h.St.Cdr / 100) * (Law == Law.Magic ? 2 : 1));
             var t = Nearest(foes, h.X); if (t == null) continue;
             float d = Math.Abs(t.X - h.X), reach = (h.Range < 40 ? h.Range + 6 + 15 * team.TakeWhile(o => o != h).Count(o => o.Range < 40) : 74 + 16 * team.TakeWhile(o => o != h).Count(o => o.Range >= 40)) + (t.Giant ? 26 : t.Boss ? 10 : 0);
             if (d > reach) { MoveTo(h, t.X - Math.Sign(t.X - h.X) * reach * .95f, 40, dt); }
             if (d <= reach + 6) TrySkills(h, t, foes, team);
             if ((h.Cd -= dt * h.St.Speed * haste) <= 0 && d <= reach + 2) { h.Cd = 1; Swing(h, t); if (h.St.Powers.Contains(4) && R.NextDouble() < .25) h.Cd = .12; }
         }
-        // Abstand halten, damit die Figuren einzeln erkennbar bleiben. Wer weiter vorne kämpfen soll, darf aber vorbei, etwa nach dem Wiederaufstehen.
+        // Abstand halten, damit die Figuren einzeln erkennbar bleiben. Wer weiter vorne kämpfen soll, darf aber vorbei, etwa nach dem Wiederaufstehen, und Nahkämpfer kommen immer an Fernkämpfern vorbei.
         var line = team.OrderBy(h => h.X).ThenByDescending(h => Heroes.IndexOf(h)).ToList();
-        for (int i = line.Count - 1; i > 0; i--) { float gap = line[i].X - line[i - 1].X; if (gap >= 15 || line[i - 1].Moving && Heroes.IndexOf(line[i - 1]) < Heroes.IndexOf(line[i])) continue; float push = Math.Min(15 - gap, 46 * (float)dt); if (line[i - 1].X - push > 5) line[i - 1].X -= push; else line[i].X += push; }
+        for (int i = line.Count - 1; i > 0; i--) { float gap = line[i].X - line[i - 1].X; if (gap >= 15 || line[i - 1].Moving && (Heroes.IndexOf(line[i - 1]) < Heroes.IndexOf(line[i]) || line[i - 1].Range < 40 && line[i].Range >= 40)) continue; float push = Math.Min(15 - gap, 46 * (float)dt); if (line[i - 1].X - push > 5) line[i - 1].X -= push; else line[i].X += push; }
         // Gegner dürfen sich halb überlappen, sonst schieben sie einander nach hinten weg
         var mobs = foes.Where(m => m.Spawn <= 0).OrderBy(m => m.X).ToList(); for (int i = 1; i < mobs.Count; i++) { float need = mobs[i].Boss || mobs[i - 1].Boss ? 24 : Crowd, gap = mobs[i].X - mobs[i - 1].X; if (gap < need && mobs[i].X < T.W - 8) mobs[i].X += Math.Min(need - gap, 40 * (float)dt); }
         foreach (var m in foes)
         {
-            m.Weak = Math.Max(0, m.Weak - dt); if (m.Kick != 0) m.Push(-Math.Sign(m.Kick) * Math.Min(Math.Abs(m.Kick), 9 * (float)dt)); if (m.PoisonLeft > 0) { m.PoisonLeft -= dt; m.Suffer(0, dt); if (Visual && R.NextDouble() < dt * 8) Puff(m.X, m.Y + 8, 0xFF7ED957, 12); if (m.Hp <= 0) { Kill(m, m.PoisonBy); continue; } }
+            m.Weak = Math.Max(0, m.Weak - dt); if (m.Chill > 0) { m.Chill -= dt; if (Visual && R.NextDouble() < dt * 5) Puff(m.X + R.Next(-5, 6), m.Y + R.Next(4, 14), 0xFFB8E8FF, 6); } if (m.Kick != 0) m.Push(-Math.Sign(m.Kick) * Math.Min(Math.Abs(m.Kick), 9 * (float)dt)); if (m.PoisonLeft > 0) { m.PoisonLeft -= dt; m.Suffer(0, dt); if (Visual && R.NextDouble() < dt * 8) Puff(m.X, m.Y + 8, 0xFF7ED957, 12); if (m.Hp <= 0) { Kill(m, m.PoisonBy); continue; } }
             if (m.Boss && !m.Summoned && m.Hp < m.MaxHp * .55) { m.Summoned = true; var ac = Data.Acts[Act]; for (int i = 0; i < 2; i++) AddMob(ac.Mobs[R.Next(ac.Mobs.Length)], Math.Min(T.W - 10, m.X + 36 + i * 23), false, false, ""); Say($"{m.Name} ruft Verstärkung!", 0xFFE8505B); }
             if (m.Boss && !m.Raging && m.Hp < m.MaxHp * .25) { m.Raging = true; Text(m, "RASEREI", 0xFFFF5A40, 2); Add(Vfx.Ring, m.X, m.Y + 1, 0xFFFF5A40, .7, 50); Shake = .3; }
             if (m.Spawn > 0) continue; if (m.Stun > 0) { m.Stun -= dt; continue; } if (m.Goblin) { GoblinTurn(m, team, dt); continue; } if (m.Boss && BossTurn(m, team, foes, dt)) continue;
@@ -342,18 +343,19 @@ sealed partial class Game
                 if (m.Range > 40) Shots.Add(new Shot { From = m, Target = t, X = m.X, Y = m.Y + 8, Dmg = dmg, Color = 0xFFF58AC4 }); else { Add(Vfx.Claw, t.X, t.Y + 8, 0xFFFF6A70, .22, 7, Math.Sign(t.X - m.X)); Hurt(t, m, dmg); }
             }
         }
+        LawHeal();
     }
     const float Crowd = 12; static readonly double BossSeconds = Tune.BossTime;
     static Unit? Nearest(List<Unit> l, float x) { Unit? b = null; float bd = 1e9f; foreach (var u in l) if (u.Alive) { float d = Math.Abs(u.X - x) + (u.Spawn > 0 && !u.Hero ? 30 : 0); if (d < bd) { bd = d; b = u; } } return b; }
     double Roll(Unit h, Unit t, double mult, out bool crit)
     {
-        crit = R.NextDouble() * 100 < h.St.Crit; double d = h.Atk * mult * (.88 + R.NextDouble() * .24) * (crit ? 1 + h.St.CritDmg / 100 : 1);
-        if (Run != null) d *= Run.Atk; if (t.Affix == 1) d *= .6; if (BuffAtk > 0) d *= 1 + BuffAtkV; if (Might > 0) d *= 1.15; if (Eclipse > 0) d *= 1.4; if (h.Big > 0) d *= 2; if (t.Boss) d *= 1 + h.St.Boss / 100; var p = h.St.Powers;
+        crit = R.NextDouble() * 100 < h.St.Crit + (Law == Law.Luck ? 20 : 0) + (h.Cls == 4 && t.PoisonLeft > 0 && Use(Bonds.Venom) ? 35 : 0); double d = h.Atk * mult * (.88 + R.NextDouble() * .24) * (crit ? 1 + h.St.CritDmg / 100 : 1);
+        if (Run != null) d *= Run.Atk * LawHit(h, crit); d *= BondHit(h, t, crit); if (t.Affix == 1) d *= .6; if (BuffAtk > 0) d *= 1 + BuffAtkV; if (Might > 0) d *= 1.15; if (Eclipse > 0) d *= 1.4; if (h.Big > 0) d *= 2; if (t.Boss) d *= 1 + h.St.Boss / 100; var p = h.St.Powers;
         if (p.Contains(9)) d *= 1 + Pulse.Cpu / 100; if (p.Contains(10) && Pulse.Night) d *= 1.4; if (p.Contains(11) && Pulse.Idle > 60) d *= 1.5; return d;
     }
     void Swing(Unit h, Unit t)
     {
-        h.Swing = .25; double d = Roll(h, t, 1, out bool c);
+        h.Swing = .25; double d = Roll(h, t, Law == Law.Magic ? .25 : 1, out bool c);
         if (h.Range > 40) Shots.Add(new Shot { From = h, Target = t, X = h.X + 5, Y = h.Y + 9, Dmg = d, Crit = c, Color = ShotColor(h), Arrow = h.Cls == 1 }); else { Add(Vfx.Slash, h.X + Math.Sign(t.X - h.X) * 7, h.Y + 8, ShotColor(h), .24, h.Cls == 5 ? 13 : 11, Math.Sign(t.X - h.X)); Hit(h, t, d, c, 0xFFFFFFFF); }
     }
     void TrySkills(Unit h, Unit t, List<Unit> foes, List<Unit> team)
@@ -362,13 +364,13 @@ sealed partial class Game
         for (int k = 0; k < 4; k++)
         {
             var s = defs[k]; int lv = h.Save!.Skills[k]; if (lv == 0 || s.Kind == Kind.Passive || h.SkillCd[k] > 0) continue;
-            double pw = Data.SkillPower(s, lv); if (k < 3) pw *= 1 + h.St.Boost[k]; double span = s.Kind is Kind.BuffAtk or Kind.BuffDef or Kind.BuffSpeed ? s.Extra * (Use(h, k, Mod.Long) ? 1.6 : 1) : s.Extra;
+            double pw = Data.SkillPower(s, lv); if (k < 3) pw *= 1 + h.St.Boost[k]; double span = s.Kind is Kind.BuffAtk or Kind.BuffDef or Kind.BuffSpeed ? s.Extra * (Use(h, k, Mod.Long) ? 1.6 : 1) * (k == 2 && h.Cls is 5 or 7 && Use(Bonds.Pump) ? 1.5 : 1) : s.Extra;
             if (s.Kind == Kind.Heal && team.Min(x => x.Hp / x.MaxHp) > .75 && !CanRevive(h, k)) continue;
             h.SkillCd[k] = s.Cd * ((h.St.Fast >> k & 1) != 0 ? .75 : 1); h.Swing = .25; SkillFx(h, t, k, s);
             switch (s.Kind)
             {
                 case Kind.Single or Kind.Aoe or Kind.Chain or Kind.Poison: Attack(h, t, pw, s, k); break;
-                case Kind.Heal: foreach (var x in team) { double a = x.MaxHp * Math.Min(.45, pw); x.Hp = Math.Min(x.MaxHp, x.Hp + a); Text(x, "+" + Fmt.N(a), 0xFF7ED957); Add(Vfx.Aura, x.X, x.Y, s.Color, .9, 10); if (Visual) for (int i = 0; i < 6; i++) Puff(x.X, x.Y + 4, s.Color, -30); } break;
+                case Kind.Heal: foreach (var x in team) { double a = x.MaxHp * Math.Min(.45, pw) * BondCare(h); BondHeal(h, x, a, s.Color); x.Hp = Math.Min(x.MaxHp, x.Hp + a); Text(x, "+" + Fmt.N(a), 0xFF7ED957); Add(Vfx.Aura, x.X, x.Y, s.Color, .9, 10); if (Visual) for (int i = 0; i < 6; i++) Puff(x.X, x.Y + 4, s.Color, -30); } break;
                 case Kind.BuffAtk: BuffAtk = span; BuffAtkV = pw; Aura(team, s.Color); break;
                 case Kind.BuffDef: BuffDef = span; BuffDefV = Math.Min(.6, pw); Aura(team, s.Color); break;
                 case Kind.BuffSpeed: BuffSpeed = span; BuffSpeedV = pw; Aura(team, s.Color); break;
@@ -395,43 +397,45 @@ sealed partial class Game
     public void Hurt(Unit h, Unit from, double d)
     {
         if (!h.Alive) return; if (h.Big > 0) d *= .5; if (h.Veil > 0 || R.NextDouble() * 100 < h.St.Dodge) { Text(h, "AUSWEICHEN", 0xFF9AA3B5); return; }
-        double k = Tune.Armor * from.Atk, guard = Data.Guard(h.Cls); d *= Math.Max(.35, k / (k + h.Def)) * guard; if (BuffDef > 0) d *= 1 - BuffDefV; if (from.Weak > 0) d *= 1 - Data.Weaken; if (Run != null) d /= Run.Def; if (h.Ward > 0) { double w = Math.Min(h.Ward, d); h.Ward -= w; d -= w; if (d <= 0) { h.Flash = .4; return; } }
+        double k = Tune.Armor * from.Atk, guard = Data.Guard(h.Cls); d *= Math.Max(.35, k / (k + h.Def)) * guard; if (BuffDef > 0) d *= 1 - BuffDefV; if (from.Weak > 0) d *= 1 - Data.Weaken; if (Run != null) d *= LawHurt / Run.Def; if (h.Ward > 0) { double w = Math.Min(h.Ward, d); h.Ward -= w; d -= w; if (d <= 0) { h.Flash = .4; return; } }
         d = Math.Min(d, h.MaxHp * (from.Boss ? BossCap : HitCap) * guard);
         h.Hp -= d; h.Flash = 1; if (S.Set.DamageNumbers) Number(h, d, 0xFFE04A55, false);
         if (h.St.Powers.Contains(5) && from.Alive) Hit(h, from, d * .6, false, 0xFFF58AC4, 1, false);
         if (h.Hp <= 0)
         {
             if (h.St.Powers.Contains(6) && !_phoenix) { _phoenix = true; h.Hp = h.MaxHp * .3; Burst(h.X, h.Y + 7, 0xFFF08A3C, 30); Text(h, "PHÖNIX", 0xFFF08A3C, 2); }
+            else if (BondSave(h)) { }
             else { h.Hp = 0; Burst(h.X, h.Y + 7, 0xFF9AA3B5, 14); }
         }
     }
     void Kill(Unit m, Unit? by, bool proc = true)
     {
-        if (m.Dying > 0) return; PoisonKill(m); m.Hp = 0; m.Dying = .35; S.Kills++; if (m.Goblin) GoblinLoot(m); if (m.Elite) S.Elites++; if (Run != null) Run.Kills++; if (m.Affix == 3) { Add(Vfx.Explosion, m.X, m.Y + 6, 0xFFFF9A40, .5, 20); foreach (var h in Heroes) if (h.Alive && Math.Abs(h.X - m.X) < 26) Hurt(h, m, m.Atk * .8); } if (m.Boss) { S.Bosses++; Shake = .5; } if (m.Giant) GiantFalls(m);
+        if (m.Dying > 0) return; PoisonKill(m); BondKill(by); m.Hp = 0; m.Dying = .35; S.Kills++; if (m.Goblin) GoblinLoot(m); if (m.Elite) S.Elites++; if (Run != null) Run.Kills++; if (m.Affix == 3) { Add(Vfx.Explosion, m.X, m.Y + 6, 0xFFFF9A40, .5, 20); foreach (var h in Heroes) if (h.Alive && Math.Abs(h.X - m.X) < 26) Hurt(h, m, m.Atk * .8); } if (m.Boss) { S.Bosses++; Shake = .5; } if (m.Giant) GiantFalls(m);
         if (!m.Goblin) S.Bestiary[m.Name] = S.Bestiary.GetValueOrDefault(m.Name) + 1; var hero = by?.Hero == true ? by : Heroes[0];
         double val = m.Boss ? 14 : m.Elite ? 4 : 1, sc = Data.Scale(Lvl), goldB = 0, xpB = 0, mf = S.Upgrades[4] * 3;
         foreach (var h in Heroes) { goldB = Math.Max(goldB, h.St.Gold); xpB = Math.Max(xpB, h.St.Xp); mf = Math.Max(mf, h.St.Magic + S.Upgrades[4] * 3); }
         double gold = 5 * val * sc * (1 + goldB / 100) * (1 + S.Upgrades[3] * .03) * (1 + S.Kernels * .03) * (Pulse.Hot ? 1.5 : 1) * (Cursed ? 2 : 1) * (.8 + R.NextDouble() * .4);
         if (Star(2) && S.Kills % 30 == 0) { gold *= 15; StarsUsed.Add(2); Text(m, "GOLDADER", 0xFFFFE27A, 2); Burst(m.X, m.Y + 7, 0xFFFFD75E, 30); }
         if (Star(5)) { StarsUsed.Add(5); foreach (var h in Heroes) if (h.Alive) h.Hp = Math.Min(h.MaxHp, h.Hp + h.MaxHp * .03); }
-        AddGold(gold); GainXp(6 * val * Math.Pow(1.10, Lvl) * (1 + xpB / 100) * (1 + S.Upgrades[5] * .03) * (Pulse.Away ? 1.25 : 1));
+        AddGold(gold); GainXp(6 * val * Math.Pow(1.10, Lvl) * (1 + xpB / 100) * (1 + S.Upgrades[5] * .03) * (Pulse.Away ? 1.25 : 1) * (Rested > 0 ? RestXp : 1)); if (m.Boss && Encounter == Encounters - 1 && Run?.World == null) _cheer = true;
         if (Pulse.Night) mf += 20;
         if (Visual)
         {
             Shatter(m); int coins = m.Boss ? 16 : m.Elite ? 7 : 3; for (int i = 0; i < coins; i++) { double l = 1.5 + R.NextDouble() * .6; Fx.Add(new Particle { Coin = true, X = m.X, Y = m.Y + 6, Vx = R.Next(-38, 39), Vy = R.Next(45, 105), G = 200, Life = l + 1.6, Max = l + 1.6, Color = 0xFFFFD75E, Size = 2 }); }
             if (m.Boss) { Add(Vfx.Explosion, m.X, m.Y + 12, 0xFFFFD75E, .8, 34); Add(Vfx.Ring, m.X, m.Y + 1, 0xFFFFE9A0, .8, 70); } Text(m, "+" + Fmt.N(gold), 0xFFFFD75E); }
+        if (proc && hero.St.Powers.Contains(1)) { Burst(m.X, m.Y + 6, 0xFFF08A3C, 14); Add(Vfx.Explosion, m.X, m.Y + 6, 0xFFF08A3C, .4, 14); foreach (var o in Mobs.Where(o => o.Alive && Math.Abs(o.X - m.X) < 46).ToList()) Hit(hero, o, hero.Atk * .8, false, 0xFFF08A3C, 1, false); }
+        if (Run?.Trial != null) return;   // in der Prüfung zählt nur, wie weit man kommt
         double chance = m.Boss ? 1 : m.Elite ? .45 : .06; if (Cursed) chance *= 2;
         if (R.NextDouble() < chance) DropItem(m.X, m.Y, RollItem(Lvl, m.Boss ? 2.5 : m.Elite ? 1.6 : 1, mf));
         DropStuff(m, mf);
         if (m.Boss || m.Elite && R.NextDouble() < .35) Drops.Add(new Drop { Chest = true, X = Math.Min(T.W - 8, m.X + 6), Y = m.Y + 10, Vy = 70, Life = 25, Quality = m.Boss ? 2 : 1 });
         if (m.Boss && Run == null && R.NextDouble() < .12 && S.Keys < 99 && Data.Open(S, "Dungeons")) { S.Keys++; Say("Schlüssel gefunden!", 0xFFFFE27A); }
         if (m.Boss && R.NextDouble() < (S.Pets.All(l => l == 0) ? .5 : .12)) FindPet(m.X, m.Y);
-        if (proc && hero.St.Powers.Contains(1)) { Burst(m.X, m.Y + 6, 0xFFF08A3C, 14); Add(Vfx.Explosion, m.X, m.Y + 6, 0xFFF08A3C, .4, 14); foreach (var o in Mobs.Where(o => o.Alive && Math.Abs(o.X - m.X) < 46).ToList()) Hit(hero, o, hero.Atk * .8, false, 0xFFF08A3C, 1, false); }
     }
     void EndWave()
     {
         Phase = Phase.Walk; PhaseT = 0; Lead = Math.Max(Lead, Heroes.Where(h => h.Alive).Select(h => h.X).DefaultIfEmpty(Lead).Max()); Encounter++;
-        if (Encounter >= Encounters) { Phase = Phase.Portal; foreach (var d in Drops) if (d.Chest) d.Life = Math.Min(d.Life, 9); }
+        if (Encounter >= Encounters) { Phase = Phase.Portal; if (_cheer) PhaseT = -CheerTime; foreach (var d in Drops) if (d.Chest) d.Life = Math.Min(d.Life, 9); }
         else { Lead = Math.Min(Lead, EncAt(Encounter) - 5); MaybeEvent(); }
     }
     void NextStage()
@@ -460,7 +464,7 @@ sealed partial class Game
     void Wipe()
     {
         Play(Sfx.Wipe); Phase = Phase.Dead; PhaseT = 0; _wipes++; Shots.Clear(); foreach (var m in Mobs) m.Dying = .5; foreach (var h in Heroes) h.Hp = 0;
-        if (Run != null) { _wipes = 0; if (Run.World != null) Say($"Anlauf vorbei. Der Weltboss hat noch {Math.Ceiling(S.WorldHp * 100)} % Leben, Anläufe übrig: {S.WorldTries}", Run.World.Color); else if (Run.Tower) Say($"Turm beendet auf Etage {Run.Floor}", Run.Def_.Color); else { _failed[Run.Id] = Run.Level; Reward(Run, .25 * Run.Floor / Run.Floors); } return; }
+        if (Run != null) { _wipes = 0; if (Run.World != null) Say($"Anlauf vorbei. Der Weltboss hat noch {Math.Ceiling(S.WorldHp * 100)} % Leben, Anläufe übrig: {S.WorldTries}", Run.World.Color); else if (Run.Trial != null) Say($"Prüfung vorbei auf Etage {Run.Floor}. Bestwert diese Woche: {S.TrialBest}", Run.Trial.Color); else if (Run.Tower) Say($"Turm beendet auf Etage {Run.Floor}", Run.Def_.Color); else { _failed[Run.Id] = Run.Level; Reward(Run, .25 * Run.Floor / Run.Floors); } return; }
         if (S.AutoAdvance) { S.Stage = Math.Max(0, S.Stage - Math.Min(3, _wipes)); S.HoldClears = 1 + _wipes; Say($"{(TooSlow ? "Zeit abgelaufen, euch fehlt Schaden" : "Gruppe besiegt")}. Training auf {Data.StageName(S.Stage)}", 0xFFE8505B); }
         else Say((TooSlow ? "Zeit abgelaufen, euch fehlt Schaden" : "Gruppe besiegt") + ". Neuer Versuch …", 0xFFE8505B);
     }

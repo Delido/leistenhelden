@@ -39,7 +39,7 @@ sealed class Save
     public int[] Stars = new int[Leistenhelden.Stars.Count]; public int StarTotal => BestStage + BestStage / 5 + Achieved.Count + Tower / 2; public int StarPoints => Math.Max(0, StarTotal - Stars.Sum()); public double Fame; public int FameStage; public HashSet<string> Owned = new(); public bool Has(string u) => Owned.Contains(u); public int BagTree => Math.Min(140, Heroes.Sum(Leistenhelden.Tree.BagOf)); public int BagFame => (Has("bag1") ? 50 : 0) + (Has("bag2") ? 100 : 0); public int BagSize => 60 + BagTree + BagFame;
     /// <summary>Wurde der Beutel kleiner als sein Inhalt, bleibt der Inhalt trotzdem liegen, bis er von selbst weniger wird</summary>
     public int BagKeep; public void KeepBag() { if (Bag.Count > BagSize) BagKeep = Bag.Count; } public int KeyMax => Has("keys") ? 20 : 10;
-    public int WorldDay, WorldKind, WorldTries, WorldPaid, WorldLvl; public double WorldHp; public long WorldKills; public int[] Relics = new int[7]; public int[] Mats = new int[9]; public int ForgeRank = 1; public double ForgeXp; public long Crafted; public long StagesCleared, DungeonsDone, Elites, QuestsDone;
+    public int TrialWeek, TrialLvl, TrialBest, TrialPaid, TrialRecord, Seals; public List<int> TrialTeam = new(); public int WorldDay, WorldKind, WorldTries, WorldPaid, WorldLvl; public double WorldHp; public long WorldKills; public int[] Relics = new int[7]; public int[] Mats = new int[9]; public int ForgeRank = 1; public double ForgeXp; public long Crafted; public long StagesCleared, DungeonsDone, Elites, QuestsDone;
     public double EventIn = 120, ShopLeft; public List<Offer> Shop = new(); public long Events, Goblins, CursesBeaten, Bought;
     public Dictionary<string, long> Bestiary = new(); public HashSet<string> Achieved = new(), Aims = new(); public DateTime LastSeen = DateTime.UtcNow; public Settings Set = new();
 
@@ -103,9 +103,9 @@ sealed class HeroStats
         for (int i = 0; i < 8; i++) { var d = Data.Sets[i]; if (sets[i] >= 2) add[(int)d.S2] += d.V2; if (sets[i] >= 4) add[(int)d.S4] += d.V4; if (sets[i] >= 6) r.Powers.Add(d.Power); }
         if (h.Path > 0) foreach (var (ws, wv) in Ways.Of(h.Cls, h.Path).Stats) add[(int)ws] += wv; for (int i = 0; i < 7; i++) add[(int)Titans.All[i].Stat] += Titans.All[i].Per * s.Relics[i]; Stars.Apply(s, add); Tree.Apply(h, r, add);
         foreach (int g in h.Gems) if (g > 0) add[(int)Data.Gems[g / 100].Stat] += Data.GemBonus(g / 100, g % 100);
-        double lvl = Math.Pow(1.022, h.Level - 1) * (1 + .03 * (h.Level - 1)), ker = 1 + s.Kernels * .05, ach = (1 + s.Achieved.Count * .01) * (1 + s.Tower * .01);
+        double lvl = Math.Pow(1.022, h.Level - 1) * (1 + .03 * (h.Level - 1)), ker = 1 + s.Kernels * .05, ach = (1 + s.Achieved.Count * .01) * (1 + s.Tower * .01) * (1 + s.Seals * Trials.PerSeal / 100);
         r.Atk = atk * c.Atk * lvl * ker * ach * (1 + add[0] / 100) * (1 + s.Upgrades[0] * .04);
-        r.Hp = hp * c.Hp * lvl * ker * (1 + s.Tower * .01) * (1 + add[1] / 100) * (1 + s.Upgrades[1] * .04);
+        r.Hp = hp * c.Hp * lvl * ker * (1 + s.Tower * .01) * (1 + s.Seals * Trials.PerSeal / 100) * (1 + add[1] / 100) * (1 + s.Upgrades[1] * .04);
         r.Def = def * c.Def * lvl * (1 + add[2] / 100) * (1 + s.Upgrades[2] * .04);
         r.Crit += add[3]; r.CritDmg += add[4]; r.Speed = c.Speed * (1 + Math.Min(150, add[5]) / 100); r.Leech = Math.Min(20, add[6] + (r.Powers.Contains(2) ? 8 : 0));
         r.Dodge = Math.Min(50, add[7]); r.Cdr = Math.Min(60, add[8] + (r.Powers.Contains(8) ? 25 : 0)); r.Gold = add[9] + (r.Powers.Contains(3) ? 60 : 0); r.Magic = add[10]; r.Xp = add[11]; r.Boss = add[12] + (r.Powers.Contains(7) ? 60 : 0);

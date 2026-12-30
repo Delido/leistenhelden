@@ -20,6 +20,7 @@ Eine rote Zahl heißt: Hier kannst du gerade etwas tun. Es gibt sie für freie P
 | 1-6 | **Dungeons** | Der erste Dungeon ist offen |
 | 1-10 | **Tiere** | Bosse können Haustiere hinterlassen |
 | 2-1 | **Weltboss** | Jeden Tag stampft ein anderer Riese über die Leiste |
+| 2-6 | **Prüfung** | Jede Woche gilt eine andere Regel. Stell dafür deine eigene Gruppe zusammen |
 
 ## Wie groß ist die Gruppe?
 

@@ -31,6 +31,7 @@ sealed partial class Panel
         }
         int fresh = S.Bag.Count(x => x.New && !used.Contains(x)); if (fresh > 0) l.Add(new(1, -1, -1, 0, Count(fresh, "neues Teil", "neue Teile") + " ansehen", () => { _filter = -1; ShowTab(1); }));
         if (G.WorldReady && G.Run == null) l.Add(new(13, -1, -1, 0, $"Weltboss ({Count(S.WorldTries, "Anlauf", "Anläufe")})", () => ShowTab(13)));
+        if (G.TrialOpen && S.TrialWeek > 0 && S.TrialBest == 0 && G.Run == null) l.Add(new(14, -1, -1, 0, $"Wochenprüfung: {Trials.Of(S).Name}", () => ShowTab(14)));
         int quests = S.Quests.Count(q => G.QuestProgress(q) >= q.Goal) + Guide.Now(S).Count(a => Guide.Done(S, a)); if (quests > 0) l.Add(new(4, -1, -1, quests, Count(quests, "Belohnung", "Belohnungen") + " abholen", () => ShowTab(4)));
         if (Data.Open(S, "Sterne") && S.StarPoints > 0) l.Add(new(11, -1, -1, S.StarPoints, Count(S.StarPoints, "Stern", "Sterne") + " verteilen", () => ShowTab(11)));
         if (Up?.State == UpState.Found) l.Add(new(10, -1, -1, 1, $"Version {Up.New!.Version} ist da", () => ShowTab(10)));

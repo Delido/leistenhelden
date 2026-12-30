@@ -52,7 +52,9 @@ Zwei Welten verraten wir hier nicht. [Im Wiki](https://github.com/Delido/leisten
 - **Zehn Seltenheiten**, besondere Kräfte und acht Sets
 - **Schmiede:** Platz, Seltenheit und Wunschwert bestimmst du selbst
 - **Edelsteine, Haustiere und eine Sternenkarte** für die ganze Gruppe
-- **Fünf Dungeons und ein endloser Turm**, dazu Händler, verfluchte Schreine und Schatzkobolde am Wegrand
+- **Wochenprüfung:** jede Woche eine andere Regel, eine eigene Gruppe und Beute für jede dritte Etage
+- **Verbindungen:** Jeder Held hat zwei Partner, mit denen er mehr kann
+- **Fünf Dungeons und ein endloser Turm**, dazu Händler, verfluchte Schreine und Schatzkobolde am Wegrand, nachts auch mal ein Lagerfeuer
 
 ## Fühlt sich an wie ein Teil von Windows
 

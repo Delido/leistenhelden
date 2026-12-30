@@ -10,6 +10,7 @@ Ab Stufe 1-6 trifft deine Gruppe alle paar Minuten jemanden am Weg.
 | **Verfluchter Schrein** | Klick ihn an: Bis zum Ende der Stufe haben Monster 60 % mehr Leben und 30 % mehr Angriff, dafür gibt es doppelte Beute und am Ende einen Schatz. |
 | **Wanderschmied** | Er hebt ein getragenes Teil um eine Seltenheit. |
 | **Schatzkobold** | Er läuft mit der Beute davon. Ein Klick hält ihn kurz fest, dann muss die Gruppe ihn erwischen. |
+| **Lagerfeuer** | Nur nachts: Die Gruppe rastet kurz, heilt sich voll und bekommt 5 Minuten lang 20 % mehr Erfahrung. |
 
 ## Truhen
 

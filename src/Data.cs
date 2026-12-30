@@ -232,7 +232,7 @@ static class Data
     /// <summary>Bereiche, die sich im Verlauf öffnen (Stufenindex)</summary>
     public static readonly (string Tab, int Stage, string Hint)[] Features =
     [
-        ("Training", 1, "Gib Gold für dauerhafte Stärke aus"), ("Ruhm", 2, "Schalte Komfort und Aussehen frei"), ("Sterne", 3, "Dein Ruhm leuchtet am Himmel: verteile Sterne für die ganze Gruppe"), ("Schmiede", 2, "Schmiede dir Ausrüstung aus Material"), ("Weltboss", 10, "Jeden Tag stampft ein anderer Riese über die Leiste"), ("Würfel", 4, "Verändere deine Ausrüstung im Beutel"), ("Dungeons", 5, "Der erste Dungeon ist offen"), ("Tiere", 9, "Bosse können Haustiere hinterlassen"),
+        ("Training", 1, "Gib Gold für dauerhafte Stärke aus"), ("Ruhm", 2, "Schalte Komfort und Aussehen frei"), ("Sterne", 3, "Dein Ruhm leuchtet am Himmel: verteile Sterne für die ganze Gruppe"), ("Schmiede", 2, "Schmiede dir Ausrüstung aus Material"), ("Prüfung", Trials.From, "Jede Woche gilt eine andere Regel. Stell dafür deine eigene Gruppe zusammen"), ("Weltboss", 10, "Jeden Tag stampft ein anderer Riese über die Leiste"), ("Würfel", 4, "Verändere deine Ausrüstung im Beutel"), ("Dungeons", 5, "Der erste Dungeon ist offen"), ("Tiere", 9, "Bosse können Haustiere hinterlassen"),
     ];
     public static bool Open(Save s, string tab) => Array.Find(Features, f => f.Tab == tab) is not { Tab: not null } f || s.BestStage >= f.Stage;
 

@@ -4,6 +4,7 @@
 - [Helden](Helden.md)
 - [Welten und Bosse](Welten-und-Bosse.md)
 - [Weltbosse](Weltbosse.md)
+- [Wochenprüfung](Wochenpruefung.md)
 - [Dungeons und Turm](Dungeons.md)
 - [Ausrüstung](Ausruestung.md)
 - [Schmiede](Schmiede.md)

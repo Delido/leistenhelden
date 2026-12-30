@@ -4,9 +4,9 @@ using System.Linq;
 
 namespace Leistenhelden;
 
-enum Road { Merchant, Shrine, Smith, Goblin }
+enum Road { Merchant, Shrine, Smith, Goblin, Camp }
 /// <summary>Begegnung am Wegrand. Die Gruppe hält kurz an und zieht dann weiter.</summary>
-sealed class RoadEvent { public Road Kind; public float X; public double Age; public bool Used; public string Sprite => Kind switch { Road.Merchant => "haendler", Road.Shrine => "schrein", _ => "schmied" }; public string Title => Kind switch { Road.Merchant => "HÄNDLER", Road.Shrine => "VERFLUCHTER SCHREIN", _ => "WANDERSCHMIED" }; }
+sealed class RoadEvent { public Road Kind; public float X; public double Age; public bool Used; public string Sprite => Kind switch { Road.Merchant => "haendler", Road.Shrine => "schrein", Road.Camp => "", _ => "schmied" }; public string Title => Kind switch { Road.Merchant => "HÄNDLER", Road.Shrine => "VERFLUCHTER SCHREIN", _ => "WANDERSCHMIED" }; }
 /// <summary>Kind: 0 Gegenstand, 1 Schlüssel, 2 Edelstein, 3 Staub, 4 Wundertüte</summary>
 sealed class Offer { public int Kind, Amount; public double Price; public Item? Item; public bool Sold; }
 
@@ -21,23 +21,25 @@ sealed partial class Game
     void MaybeEvent()
     {
         if (Run != null || S.BestStage < EventStage || S.EventIn > 0 || Encounter < 1 || Encounter > Encounters - 3 || Event != null || Cursed) return;
+        if (Pulse.Night && R.NextDouble() < .35) { Trigger(Road.Camp); return; }
         Trigger(R.Next(100) switch { < 26 => Road.Merchant, < 50 => Road.Shrine, < 70 => Road.Smith, _ => Road.Goblin });
     }
     public void Trigger(Road k)
     {
         S.EventIn = 420 + R.Next(360); S.Events++; if (k == Road.Goblin) { _goblin = true; return; }
-        Event = new RoadEvent { Kind = k, X = Math.Min(T.W - 24, Lead + 34) }; _pause = k switch { Road.Shrine => 9, Road.Merchant => 6, _ => 5 }; Add(Vfx.Ring, Event.X, T.At(Event.X) + 1, 0xFFFFE27A, .6, 24); Play(Sfx.Chest);
+        Event = new RoadEvent { Kind = k, X = Math.Min(T.W - 24, Lead + 34) }; _pause = k switch { Road.Shrine => 9, Road.Merchant => 6, Road.Camp => CampTime, _ => 5 }; Add(Vfx.Ring, Event.X, T.At(Event.X) + 1, 0xFFFFE27A, .6, 24); Play(Sfx.Chest);
         switch (k)
         {
             case Road.Merchant: Restock(); Say("Ein fahrender Händler! Seine Waren findest du 45 Minuten lang unter „Aufträge“", 0xFFFFD75E); break;
             case Road.Shrine: Say("Verfluchter Schrein: Klick ihn an für stärkere Monster und doppelte Beute", 0xFFD090FF); break;
+            case Road.Camp: Say("Die Gruppe macht Rast am Lagerfeuer", 0xFFFFB060); break;
             default: Say("Ein Wanderschmied nimmt sich eure Ausrüstung vor", 0xFFFFB060); break;
         }
     }
     void TickEvent(double dt)
     {
         if (S.EventIn > 0) S.EventIn -= dt; if (S.ShopLeft > 0 && (S.ShopLeft -= dt) <= 0) { S.Shop.Clear(); Rev++; }
-        if (Event is not { } e) return; e.Age += dt;
+        Rested -= dt; if (Event is not { } e) return; e.Age += dt; if (e.Kind == Road.Camp) { TickCamp(e, dt); return; }
         if (e.Kind == Road.Smith && !e.Used && e.Age > 3.2) Forge(e); if (e.Kind == Road.Shrine && !e.Used && S.Set.AutoShrine && e.Age > 1.5) ClickEvent();
     }
     /// <summary>Verbessert das am schlechtesten bewertete getragene Stück der Gruppe um eine Seltenheit.</summary>
@@ -68,6 +70,22 @@ sealed partial class Game
     void CurseReward()
     {
         if (!Cursed) return; S.CursesBeaten++; var it = RollItem(Math.Max(S.Stage, S.MaxStage - 5), 2.5, 0, Lim(3)); Receive(it); AddGold(MinuteGold * 4); GainGem(1 + S.MaxStage / 25); S.Fame++; Say($"Fluch gebrochen: {Data.ItemName(it)}, ein Edelstein und 1 Ruhm", 0xFFD090FF); Play(Sfx.Rare);
+    }
+    // ---------- Lagerfeuer und Siegesjubel ----------
+    public const double CampTime = 9, RestTime = 300, RestXp = 1.2, CheerTime = 1.7; public double Rested; bool _cheer;
+    /// <summary>Platz am Feuer: abwechselnd rechts und links davon</summary>
+    float? Camping(int i) => Event is { Kind: Road.Camp } e && _pause > .8 ? e.X + (i % 2 == 0 ? 1 : -1) * (25 + i / 2 * 17) : null;
+    void TickCamp(RoadEvent e, double dt)
+    {
+        if (_pause <= .8 && e.Age > 2) { e.Used = true; if (_pause <= .05) Event = null; return; }
+        foreach (var h in Heroes) h.Hp = Math.Min(h.MaxHp, Math.Max(h.Hp, 1) + h.MaxHp * .2 * dt); if (Rested < RestTime - 20 && e.Age > 3) { Rested = RestTime; Say("Ausgeruht: 5 Minuten lang 20 % mehr Erfahrung", 0xFFFFB060); }
+        if (Visual && e.Age > 3 && R.NextDouble() < dt * .9) { var h = Heroes[R.Next(Heroes.Count)]; Texts.Add(new Floater { X = h.X + R.Next(-3, 4), Y = h.Y + 19, Text = R.Next(3) == 0 ? "ZZ" : "Z", Color = 0xFFB8C8FF }); }
+        if (Visual && R.NextDouble() < dt * 9) Fx.Add(new Particle { X = e.X + R.Next(-3, 4), Y = T.At(e.X) + 6, Vx = R.Next(-4, 5), Vy = 14, G = -14, Life = 1.3, Max = 1.3, Color = 0xFFFFA040, Lit = true });
+    }
+    /// <summary>Nach einem Bosssieg hüpft die Gruppe kurz vor Freude, bevor es weitergeht</summary>
+    void Cheer(double dt)
+    {
+        foreach (var h in Heroes) { if (!h.Alive) continue; if (h.Y <= T.At(h.X) + .3f && R.NextDouble() < dt * 6) { h.Vy = 48 + R.Next(24); if (R.Next(2) == 0) h.Swing = .25; } if (Visual && R.NextDouble() < dt * 5) Fx.Add(new Particle { X = h.X + R.Next(-9, 10), Y = h.Y + 24, Vx = R.Next(-24, 25), Vy = R.Next(20, 50), G = 60, Life = 1.3, Max = 1.3, Size = 2, Color = Data.RarityColor[R.Next(1, 10)] }); }
     }
     // ---------- Kobold ----------
     bool SpawnGoblin()

@@ -29,7 +29,7 @@ sealed class Renderer
         c.LightLevel = G.S.Set.FullFx ? 1 : .3; var t = G.T; int land = G.S.Set.Decor ? G.S.Set.Landscape : 0; _veil = Math.Clamp(Math.Round(_veil + (Behind ? -.1 : .1), 1), .2, 1); _land.Load(c, t, G.Act, G.Run?.Def_, land, _veil); int s = t.Scale;
         int PX(double x) => (int)Math.Round(x * s); int PY(double y) => t.GroundY - (int)Math.Round(y * s);
         double ll = c.LightLevel; c.LightLevel *= .3 + .7 * _veil; Landscape.Lights(c, t, G.Act, G.Run?.Def_, land, G.Time); c.LightLevel = ll; if (G.Run != null) Rooms(c, t, s);
-        if (G.Phase == Phase.Portal) Portal(c, PX(t.W - 12), PY(t.At(t.W - 12) + 10), s, Math.Min(1, G.PhaseT * 2));
+        if (G.Phase == Phase.Portal) Portal(c, PX(t.W - 12), PY(t.At(t.W - 12) + 10), s, Math.Clamp(G.PhaseT * 2, 0, 1));
         else if (G.Phase == Phase.Walk && G.Encounter == 0 && G.PhaseT < 1.4) Portal(c, PX(8), PY(t.At(8) + 10), s, Math.Clamp((1.4 - G.PhaseT) * 2, 0, 1));
 
         if (G.Event is { } ev) Wayside(c, ev, PX(ev.X), PY(t.At(ev.X)), s);
@@ -79,7 +79,7 @@ sealed class Renderer
         for (int i = G.Heroes.Count - 1; i >= 0; i--)
         {
             var h = G.Heroes[i]; if (h.Ghost) continue; bool dead = !h.Alive;
-            double idle = G.Time + i * 1.3; int fr = h.Swing > 0 && !dead ? 16 + Math.Min(5, (int)((.25 - h.Swing) / .25 * 6)) : h.Vy > 5 ? 9 : h.Walk > 0 ? 8 + (int)h.Walk % 8 : dead ? 0 : h.Stun > 0 ? 0 : (int)(idle * 5) % 8; bool flip = G.Phase == Phase.Fight && G.Mobs.FirstOrDefault(m => m.Alive) is { } nm && nm.X < h.X - 4;
+            double idle = G.Time + i * 1.3; int fr = h.Swing > 0 && !dead ? 16 + Math.Min(5, (int)((.25 - h.Swing) / .25 * 6)) : h.Vy > 5 ? 9 : h.Walk > 0 ? 8 + (int)h.Walk % 8 : dead ? 0 : h.Stun > 0 ? 0 : (int)(idle * 5) % 8; bool flip = G.Phase == Phase.Fight && G.Mobs.FirstOrDefault(m => m.Alive) is { } nm && nm.X < h.X - 4 || G.Event is { Kind: Road.Camp, Used: false } fire && h.Walk == 0 && h.X > fire.X;
             var gear = h.Save!.Gear[0]; uint aura = gear is { Rarity: >= 3 } ? Data.RarityColor[gear.Rarity] : 0; var sp = Sprites.Hero(h.Cls, fr, h.Save.Look, gear?.Mat ?? 0, aura);
             double lunge = h.Swing > 0 && h.Range < 40 ? Math.Sin(h.Swing / .25 * Math.PI) * 4 : 0; int dir = flip ? -1 : 1;
             int hs = h.Big > 0 ? s + Math.Max(1, s / 2) : s, x = PX(h.X + dir * lunge) - sp.W * hs / 2, y = PY(h.Y) - (sp.H - 1) * hs; double a = dead ? .3 : h.Spawn > 0 ? Math.Max(0, 1 - h.Spawn * 2) : 1;
@@ -104,10 +104,17 @@ sealed class Renderer
         Hud(c, t);
         if (_toast != null) { int x = Math.Clamp(t.HudX + t.HudW / 2 - _tw / 2, 6, Math.Max(6, t.Width - _tw - 6)); c.Bitmap(_toast, _tw, _th, x, Math.Max(2, t.HudY - _th - 20 * s)); }
     }
+    /// <summary>Lagerfeuer: Steine, Holz und Flammen aus Pixeln</summary>
+    void Fire(Canvas c, RoadEvent e, int x, int y, int s)
+    {
+        double a = Math.Clamp(e.Used ? 0 : e.Age * 2, 0, 1), f = .85 + .15 * Math.Sin(G.Time * 11) * Math.Sin(G.Time * 7.3); c.Glow(x, y - 7 * s, 46, 26, s, 0xFFFF9030, .22 * f * a); c.Glow(x, y - 5 * s, 16, 13, s, 0xFFFFC060, .28 * f * a);
+        for (int i = -3; i <= 3; i++) c.Rect(x + (i * 3 - 1) * s, y - (Math.Abs(i) == 3 ? 2 : 1) * s, 2 * s, (Math.Abs(i) == 3 ? 2 : 1) * s, i % 2 == 0 ? 0xFF7A7488 : 0xFF565064); for (int i = -5; i <= 5; i++) { c.Rect(x + i * s, y - (3 + i / 3) * s, s, 2 * s, 0xFF6A4224); c.Rect(x + i * s, y - (3 - i / 3) * s, s, s, 0xFF8A5A30); }
+        for (int i = -4; i <= 4; i++) { double n = Math.Sin(G.Time * 9 + i * 1.9) * .5 + Math.Sin(G.Time * 14.7 + i * 3.1) * .5; int h = (int)((16 - Math.Abs(i) * 3 + n * 3.4) * a); for (int k = 0; k < h; k++) { double q = (double)k / h + Math.Abs(i) * .12; c.Rect(x + i * s, y - (4 + k) * s, s, s, q < .28 ? 0xFFFFF2B0 : q < .55 ? 0xFFFFC040 : q < .82 ? 0xFFFF8A2A : 0xFFE0482A, .95); } }
+    }
     /// <summary>Händler, Schrein oder Schmied am Wegrand</summary>
     void Wayside(Canvas c, RoadEvent e, int x, int y, int s)
     {
-        var sp = Sprites.Mob(e.Sprite, e.Kind == Road.Shrine ? 275 : 0, .6, .5, (int)(e.Age * 7) % 8 + (e.Kind == Road.Shrine && e.Used ? 12 : 0)); double a = Math.Min(1, e.Age * 3); bool can = e.Kind == Road.Merchant && G.S.Shop.Count > 0 || e.Kind == Road.Shrine && !e.Used, hot = HoverEvent && can;
+        if (e.Kind == Road.Camp) { Fire(c, e, x, y, s); return; } var sp = Sprites.Mob(e.Sprite, e.Kind == Road.Shrine ? 275 : 0, .6, .5, (int)(e.Age * 7) % 8 + (e.Kind == Road.Shrine && e.Used ? 12 : 0)); double a = Math.Min(1, e.Age * 3); bool can = e.Kind == Road.Merchant && G.S.Shop.Count > 0 || e.Kind == Road.Shrine && !e.Used, hot = HoverEvent && can;
         uint col = e.Kind switch { Road.Merchant => 0xFFFFD75E, Road.Shrine => 0xFFC070FF, _ => 0xFFFFA050 }; Shadow(c, x, y, 12, s, 0); c.Glow(x, y - 12 * s, 22, 18, s, col, (hot ? .5 : .2 + .06 * Math.Sin(e.Age * 4)) * a); c.Sprite(sp, x - sp.W * s / 2, y - (sp.H - 1) * s, s, false, a, hot ? .2 : 0);
         if (e.Age > 9 && !hot) return; int k = Math.Max(2, s - 1), ty = y - (sp.H + 4) * s; void L(string z, int yy, uint q, double al) { int w = Canvas.TextW(z, k); c.Text(z, Math.Clamp(x - w / 2, 4, Math.Max(4, G.T.Width - w - 4)), yy, k, q, al); }
         L(e.Title, ty - 7 * k, col, a); if (can) L(e.Kind == Road.Merchant ? "KLICK: WAREN ANSEHEN" : "KLICK: MEHR GEFAHR, MEHR BEUTE", ty, 0xFFFFFFFF, a * (.65 + .35 * Math.Sin(e.Age * 6)));
@@ -191,7 +198,7 @@ sealed class Renderer
     static void Pix(Graphics g, Sprite s, float x, float y, int k) { g.SmoothingMode = SmoothingMode.None; for (int i = 0; i < s.Px.Length; i++) if (s.Px[i] != 0) { using var b = new SolidBrush(Color.FromArgb((int)s.Px[i])); g.FillRectangle(b, x + i % s.GW * k, y + i / s.GW * k, k, k); } g.SmoothingMode = SmoothingMode.AntiAlias; }
     void Hud(Canvas c, Terrain t)
     {
-        var s = G.S; double prog = Math.Min(1, G.Encounter / (double)G.Encounters); string stage = G.Run is { } run ? $"{(run.Tower ? $"{run.Floor}" : $"{run.Floor}/{run.Floors}")} {run.Def_.Name}" : Data.StageName(s.Stage); int sp = stage.IndexOf(' '); bool boss = G.Mobs.Any(m => m.Boss && m.Alive); var wb = G.Run?.World;
+        var s = G.S; double prog = Math.Min(1, G.Encounter / (double)G.Encounters); string stage = G.Run is { } run ? $"{(run.Tower || run.Trial != null ? $"{run.Floor}" : $"{run.Floor}/{run.Floors}")} {run.Def_.Name}" : Data.StageName(s.Stage); int sp = stage.IndexOf(' '); bool boss = G.Mobs.Any(m => m.Boss && m.Alive); var wb = G.Run?.World;
         string l2 = s.FocusLeft > 0 ? $"Fokus {TimeSpan.FromSeconds(s.FocusLeft):mm\\:ss}" : wb != null ? $"Noch {Math.Ceiling(s.WorldHp * 100)} %" : boss ? "BOSS" : G.Phase == Phase.Dead ? "Besiegt" : (stage.Length - sp > 20 ? stage[(sp + 1)..(sp + 18)] + "…" : stage[(sp + 1)..]) + (G.Cursed ? " · Verflucht" : s.HoldClears > 0 && G.Run == null ? " · Training" : ""); string gold = Fmt.N(s.Gold); bool fresh = s.Bag.Any(b => b.New && b.Rarity >= 3) || G.QuestReady;
         string key = $"{prog:0.00}{stage}{l2}{gold}{HudHover}{PanelOpen}{fresh}{t.HudW}x{t.HudH}{s.Party[0]}.{s.Heroes[s.Party[0]].Level}";
         if (key != _hudKey)

@@ -17,7 +17,7 @@ namespace Leistenhelden;
 
 sealed partial class Panel : Window
 {
-    public static readonly string[] Tabs = ["Helden", "Ausrüstung", "Welt", "Dungeons", "Aufträge", "Ruhm", "Tiere", "Training", "Fokus", "Erfolge", "Optionen", "Sterne", "Schmiede", "Weltboss"];
+    public static readonly string[] Tabs = ["Helden", "Ausrüstung", "Welt", "Dungeons", "Aufträge", "Ruhm", "Tiere", "Training", "Fokus", "Erfolge", "Optionen", "Sterne", "Schmiede", "Weltboss", "Prüfung"];
     readonly Host? _host; readonly Game G; Save S => G.S; int _tab, _hero, _sub, _sort, _itemTab, _filter = -1, _diff = -1, _rev = -1; Item? _sel; string _note = ""; bool _confirmRebirth, _confirmReset;
     readonly Plate _back; readonly ContentControl _body = new() { Focusable = false }; readonly List<Action> _live = new(); double _t; ScrollViewer? _scroll;
     public IntPtr Hwnd;
@@ -116,7 +116,7 @@ sealed partial class Panel : Window
     {
         double off = _scroll?.VerticalOffset ?? 0; _rev = G.Rev; _live.Clear(); _anim.Clear(); _spots.Clear(); _tiles.Clear(); if (_drag != null) EndDrag(); Ui.Show(_tab); _back.InvalidateVisual(); _todo = Todos();
         Shell();
-        var page = _tab switch { 0 => Heroes(), 1 => Bag(), 2 => World(), 3 => DungeonPage(), 4 => QuestPage(), 5 => FamePage(), 6 => PetsPage(), 7 => Training(), 8 => Focus_(), 9 => Achievements(), 11 => StarPage(), 12 => ForgePage(), 13 => WorldPage(), _ => Options() };
+        var page = _tab switch { 0 => Heroes(), 1 => Bag(), 2 => World(), 3 => DungeonPage(), 4 => QuestPage(), 5 => FamePage(), 6 => PetsPage(), 7 => Training(), 8 => Focus_(), 9 => Achievements(), 11 => StarPage(), 12 => ForgePage(), 13 => WorldPage(), 14 => TrialPage(), _ => Options() };
         page.Margin = new Thickness(12, 0, 14, 12); _body.Content = page; if (off > 0 && !_treeJump) _scroll?.ScrollToVerticalOffset(off); _treeJump = false;
     }
     public void Sub(int hero, int item) { _sub = hero; _itemTab = item; }
@@ -204,7 +204,8 @@ sealed partial class Panel : Window
         else if (!open) party.Children.Add(T($"Wird auf Stufe {Data.StageName(c.UnlockStage)} freigeschaltet.", 13, Txt));
         else if (_send == _hero) party.Children.Add(T("Klick oben auf den Helden, den er ablösen soll.", 13, Accent, true));
         else { var go = Look(Btn("Aufs Feld schicken", () => Do(() => _send = _hero)), Green, IcUp); go.FontSize = 15; go.Padding = new Thickness(14, 5, 14, 6); go.Margin = new Thickness(0, 0, 10, 0); AutomationProperties.SetName(go, "Aufs Feld schicken"); party.Children.Add(go); party.Children.Add(Pad(T("Sitzt auf der Ersatzbank", 12, Dim), 0, 0, 7)); }
-        var headL = new Border { Child = V(HeroHead(h, h.Path > 0 ? $"{c.Name} · {Ways.Of(_hero, h.Path).Motto}" : c.Role, 25), party), Background = B(0xA80C0A12), Padding = new Thickness(12, 4, 12, 10) }; var ld = new DockPanel(); DockPanel.SetDock(headL, Dock.Top); ld.Children.Add(headL); doll.VerticalAlignment = VerticalAlignment.Bottom; doll.Margin = new Thickness(4, 6, 4, 2); ld.Children.Add(doll);
+        var ties = V(); if (open) foreach (int i in Bonds.Of(_hero)) ties.Children.Add(BondRow(i, S.Party.Contains(_hero) && S.Party.Contains(Bonds.Other(i, _hero)), _hero)); ties.Margin = new Thickness(0, 6, 0, 0);
+        var headL = new Border { Child = V(HeroHead(h, h.Path > 0 ? $"{c.Name} · {Ways.Of(_hero, h.Path).Motto}" : c.Role, 25), party, ties), Background = B(0xA80C0A12), Padding = new Thickness(12, 4, 12, 10) }; var ld = new DockPanel(); DockPanel.SetDock(headL, Dock.Top); ld.Children.Add(headL); doll.VerticalAlignment = VerticalAlignment.Bottom; doll.Margin = new Thickness(4, 6, 4, 2); ld.Children.Add(doll);
         var left = new Plate { Child = ld, Padding = new Thickness(12), Fill = Vista(486, 700, S.Stage % 80 / 10, null, 9, .16) };
         // Rechts oben: Werte mit farbigen Symbolen
         var bits = new UniformGrid { Columns = 4, Margin = new Thickness(0, 8, 0, 0) }; void Bit(Stat s, uint col, string v, string n) => bits.Children.Add(StatBit(s, col, v, n));
@@ -410,7 +411,7 @@ sealed partial class Panel : Window
     FrameworkElement DungeonPage()
     {
         var p = new StackPanel(); var next = new ContentControl { Focusable = false }; void N() => next.Content = T(S.Keys >= S.KeyMax ? "Voll" : $"Nächster in {TimeSpan.FromSeconds(1800 - S.KeyTime):mm\\:ss}", 12, Dim); N(); _live.Add(N);
-        var top = new DockPanel { Margin = new Thickness(0, 0, 9, 10) }; if (G.Run != null) { var lv = Btn("Dungeon verlassen", () => Do(G.LeaveRun)); lv.ToolTip = "Der Schlüssel ist dann verbraucht"; DockPanel.SetDock(lv, Dock.Right); top.Children.Add(lv); } top.Children.Add(H(T($"{S.Keys} Schlüssel", 18, B(0xFFFFE27A), true), Pad(next, 12, 0, 7), Pad(T("Weitere gibt es von Bossen und für Aufträge.", 12, Dim), 14, 0, 7))); p.Children.Add(top);
+        var top = new DockPanel { Margin = new Thickness(0, 0, 9, 10) }; if (G.Run != null) { var lv = Btn(G.Run.Trial != null ? "Prüfung verlassen" : "Dungeon verlassen", () => Do(G.LeaveRun)); lv.ToolTip = "Der Schlüssel ist dann verbraucht"; DockPanel.SetDock(lv, Dock.Right); top.Children.Add(lv); } top.Children.Add(H(T($"{S.Keys} Schlüssel", 18, B(0xFFFFE27A), true), Pad(next, 12, 0, 7), Pad(T("Weitere gibt es von Bossen und für Aufträge.", 12, Dim), 14, 0, 7))); p.Children.Add(top);
         var g = new UniformGrid { Columns = 2 };
         for (int i = 0; i < 6; i++)
         {

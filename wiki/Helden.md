@@ -24,6 +24,22 @@ Jeder Held hat drei Pfade, je einen für seine drei aktiven Fähigkeiten. Jeder 
 
 Ab **Level 50** wählt jeder Held einen von zwei Wegen. Er bekommt ein neues Aussehen, feste Werte und eine Superfähigkeit, die sich im Kampf auflädt. Sie wird alle 25 Level um 15 % stärker.
 
+## Verbindungen
+
+Jeder Held hat zwei Partner. Stehen beide auf dem Feld, haben sie zusammen einen zusätzlichen Vorteil. Fällt einer von ihnen, setzt die Wirkung aus. Eine Ausnahme ist die Totenwache: Sie greift gerade dann, wenn der Ritter fällt.
+
+| | Verbindung | Wer | Wirkung |
+|---|---|---|---|
+| <img src="../bilder/wiki/bund-0.png" width="100" alt="Heiliger Schild"> | **Heiliger Schild** | Ritter und Priester | Heilung gibt dem Ritter einen Schild über 30 % seines Lebens. |
+| <img src="../bilder/wiki/bund-1.png" width="100" alt="Lebensquell"> | **Lebensquell** | Priester und Druide | Beide heilen 30 % mehr. Was zu viel ist, wird zum Schild. |
+| <img src="../bilder/wiki/bund-2.png" width="100" alt="Jagdgründe"> | **Jagdgründe** | Druide und Waldläufer | Beide machen 25 % mehr Schaden an geschwächten Gegnern. |
+| <img src="../bilder/wiki/bund-3.png" width="100" alt="Giftmischer"> | **Giftmischer** | Waldläufer und Schurke | Vergiftete Gegner trifft der Schurke 35 % öfter kritisch. |
+| <img src="../bilder/wiki/bund-4.png" width="100" alt="Eisbrecher"> | **Eisbrecher** | Schurke und Magier | Nach der Frostnova: 6 s lang doppelt harte Krits des Schurken. |
+| <img src="../bilder/wiki/bund-5.png" width="100" alt="Flächenbrand"> | **Flächenbrand** | Magier und Mechaniker | Feuerball und Streubombe setzen in Brand: 80 % Schaden extra. |
+| <img src="../bilder/wiki/bund-6.png" width="100" alt="Volle Drehzahl"> | **Volle Drehzahl** | Mechaniker und Berserker | Übertaktung und Blutrausch halten 50 % länger. |
+| <img src="../bilder/wiki/bund-7.png" width="100" alt="Blutpakt"> | **Blutpakt** | Berserker und Nekromant | Besiegt einer einen Gegner: beide 5 s lang 35 % mehr Schaden. |
+| <img src="../bilder/wiki/bund-8.png" width="100" alt="Totenwache"> | **Totenwache** | Nekromant und Ritter | Fällt der Ritter, kommt er 1× pro Stufe mit 40 % Leben zurück. |
+
 ---
 
 ## Ritter

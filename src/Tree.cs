@@ -135,7 +135,7 @@ sealed partial class Game
         if (!m.Alive) return; double d = Roll(h, m, pw, out bool c); if (m.Hp < m.MaxHp * .35 && Use(h, k, Mod.Slay)) d *= 2; if (Use(h, k, Mod.Crit) && !c) { d *= 1 + h.St.CritDmg / 100; c = true; }
         if (Use(h, k, Mod.Burn)) m.Sear(h, d * .4 / 4, 4, s.Color); if (Use(h, k, Mod.Drain)) h.Hp = Math.Min(h.MaxHp, h.Hp + h.MaxHp * .04);
         if (Use(h, k, Mod.Stun)) stun += 1; if (stun > 0) { m.Stun = Math.Max(m.Stun, m.Boss ? s.Kind == Kind.Single ? 0 : stun * .3 : stun); Interrupt(m); }
-        if (h.Cls == 1 && k < 2) m.Weak = Data.WeakenFor; if (h.Cls == 6 && k == 0) foreach (var x in Heroes) if (x.Alive) x.Hp = Math.Min(x.MaxHp, x.Hp + x.MaxHp * Data.SoulHeal);
+        if (h.Cls == 1 && k < 2) m.Weak = Data.WeakenFor; if (h.Cls == 2 && k == 2) m.Chill = 6; if (k == 0 && h.Cls is 2 or 7 && Use(Bonds.Fire)) m.Sear(h, d * .8 / 3, 3, s.Color); if (h.Cls == 6 && k == 0) foreach (var x in Heroes) if (x.Alive) x.Hp = Math.Min(x.MaxHp, x.Hp + x.MaxHp * Data.SoulHeal);
         Hit(h, m, d, c, s.Color, 2); if (Use(h, k, Mod.Mark)) m.Mark = 6; if (!m.Alive && Use(h, k, Mod.Refund)) h.SkillCd[k] = Math.Min(h.SkillCd[k], s.Cd * .5);
     }
     /// <summary>Angriffsfähigkeit ausführen, samt allem, was der Skillbaum daran verändert</summary>

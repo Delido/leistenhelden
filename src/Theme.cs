@@ -21,7 +21,7 @@ static class Ui
     const uint Base = 0xFF2C2B4E, Gold = 0xFFFFC94A;
     public static readonly Area[] Areas =
     [
-        new("Gruppe", "", 2, [0, 1]), new("Abenteuer", "", 0, [2, 3, 13, 8]), new("Stärker werden", "", 3, [7, 11, 12, 6, 5]), new("Aufträge", "", 7, [4, 9]), new("Optionen", "", 1, [10]),
+        new("Gruppe", "", 2, [0, 1]), new("Abenteuer", "", 0, [2, 3, 14, 13, 8]), new("Stärker werden", "", 3, [7, 11, 12, 6, 5]), new("Aufträge", "", 7, [4, 9]), new("Optionen", "", 1, [10]),
     ];
     /// <summary>Name und ein Satz je Seite, in der Reihenfolge von Panel.Tabs</summary>
     static readonly (string Name, string Hint)[] Pages =
@@ -29,7 +29,7 @@ static class Ui
         ("Helden", "Wer kämpft, und wie? Wähle einen Helden aus der Reihe."), ("Ausrüstung", "Zieh ein Teil aus dem Beutel auf einen Platz, oder klick es an."), ("Weltkarte", "Wohin soll die Reise gehen?"), ("Dungeons", "Jeder Besuch kostet einen Schlüssel."),
         ("Ziele und Händler", "Hol dir Belohnungen ab und sieh nach, was der Händler dabeihat."), ("Ruhm", "Tausche Ruhm gegen Freischaltungen, die für immer bleiben."), ("Tiere", "Ein Tier begleitet euch und hilft der ganzen Gruppe."), ("Training", "Gib Gold aus und werde dauerhaft stärker."),
         ("Fokus", "Arbeite in Ruhe, deine Helden sind solange unterwegs."), ("Erfolge", "Jeder Erfolg gibt dauerhaft 1 % Angriff."), ("Optionen", "Stell das Spiel so ein, wie es dir passt."), ("Sterne", "Ein Himmel für alle Helden. Was hier leuchtet, bleibt für immer."),
-        ("Schmiede", "Aus Material wird Ausrüstung, und einen Wert bestimmst du selbst."), ("Weltboss", "Ein Riese pro Tag. Gemeinsam bringt ihr ihn zu Fall."),
+        ("Schmiede", "Aus Material wird Ausrüstung, und einen Wert bestimmst du selbst."), ("Weltboss", "Ein Riese pro Tag. Gemeinsam bringt ihr ihn zu Fall."), ("Wochenprüfung", "Jede Woche eine neue Regel. Wer passt diesmal in die Gruppe?"),
     ];
     public static string Name(int page) => Pages[page].Name;
     public static void Show(int page) => Cur = Areas[Of(page)] with { Name = Pages[page].Name, Hint = Pages[page].Hint };
