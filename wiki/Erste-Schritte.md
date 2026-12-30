@@ -30,6 +30,10 @@ Eine rote Zahl heißt: Hier kannst du gerade etwas tun. Fahr mit der Maus über 
 | 3-1 | 4 |
 | 7-1 | 5 |
 
+Unter **Helden** siehst du links, wer auf dem Feld steht, und daneben die Ersatzbank. Klick dort auf **Einsetzen** und dann auf den Helden, der Platz machen soll.
+
+Erfahrung bekommt nur, wer auf dem Feld steht. Liegt dort jemand mindestens 3 Level hinter dem Stärksten, lernt er 4-mal so schnell. Neue Helden kommen knapp hinter dem Schwächsten der Gruppe an.
+
 ## Wenn du nicht da bist
 
 Ist das Spiel aus, sammelt die Gruppe trotzdem weiter: halb so viel Gold und Erfahrung wie zuletzt, bis zu 12 Stunden lang. Die Freischaltung „Nachtwache“ macht daraus 24 Stunden.

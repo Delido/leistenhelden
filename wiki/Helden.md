@@ -81,7 +81,7 @@ Ab **Level 50** wählt jeder Held einen von zwei Wegen. Er bekommt ein neues Aus
 | Schlüssel | Schildwall | Gibt allen Helden einen Schild über 15 % ihres Lebens. Dazu +3 Beutelplätze. |
 | Entweder | Ausdauer | Wirkt 60 % länger. |
 | oder | Vergeltung | Trifft gleichzeitig alle Gegner für 100 % Angriff. |
-| Meister | Phönix | Steht einmal pro Stufe mit 50 % Leben wieder auf. Dazu +5 Beutelplätze. |
+| Meister | Phönix | Steht mit 30 % Leben wieder auf. Rettet pro Stufe nur einen Helden der Gruppe. Dazu +5 Beutelplätze. |
 | Schlüssel | Feldlager | Heilt dabei alle Helden um 10 % ihres Lebens. Dazu +3 Beutelplätze. |
 | Entweder | Marschbefehl | Alle anderen Helden warten 2 Sekunden weniger auf ihre Fähigkeiten. |
 | oder | Steh auf! | Holt einmal pro Stufe einen gefallenen Helden mit 40 % Leben zurück. |
@@ -251,7 +251,7 @@ Ab **Level 50** wählt jeder Held einen von zwei Wegen. Er bekommt ein neues Aus
 | Schlüssel | Schutzengel | Gibt allen Helden einen Schild über 15 % ihres Lebens. Dazu +3 Beutelplätze. |
 | Entweder | Auferstehung | Holt einmal pro Stufe einen gefallenen Helden mit 40 % Leben zurück. |
 | oder | Blendung | Trifft gleichzeitig alle Gegner für 100 % Angriff. |
-| Meister | Phönix | Steht einmal pro Stufe mit 50 % Leben wieder auf. Dazu +5 Beutelplätze. |
+| Meister | Phönix | Steht mit 30 % Leben wieder auf. Rettet pro Stufe nur einen Helden der Gruppe. Dazu +5 Beutelplätze. |
 | Schlüssel | Lichtflut | Heilt dabei alle Helden um 10 % ihres Lebens. Dazu +3 Beutelplätze. |
 | Entweder | Beseelt | Alle anderen Helden warten 2 Sekunden weniger auf ihre Fähigkeiten. |
 | oder | Erhabenheit | Danach machen alle Helden 5 Sekunden lang 15 % mehr Schaden. |
@@ -581,7 +581,7 @@ Ab **Level 50** wählt jeder Held einen von zwei Wegen. Er bekommt ein neues Aus
 | Schlüssel | Rindenkleid | Gibt allen Helden einen Schild über 15 % ihres Lebens. Dazu +3 Beutelplätze. |
 | Entweder | Neues Leben | Holt einmal pro Stufe einen gefallenen Helden mit 40 % Leben zurück. |
 | oder | Sporen | Trifft gleichzeitig alle Gegner für 100 % Angriff. |
-| Meister | Phönix | Steht einmal pro Stufe mit 50 % Leben wieder auf. Dazu +5 Beutelplätze. |
+| Meister | Phönix | Steht mit 30 % Leben wieder auf. Rettet pro Stufe nur einen Helden der Gruppe. Dazu +5 Beutelplätze. |
 | Schlüssel | Blütenmeer | Heilt dabei alle Helden um 10 % ihres Lebens. Dazu +3 Beutelplätze. |
 | Entweder | Frühling | Alle anderen Helden warten 2 Sekunden weniger auf ihre Fähigkeiten. |
 | oder | Kraft des Waldes | Danach machen alle Helden 5 Sekunden lang 15 % mehr Schaden. |

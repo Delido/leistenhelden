@@ -13,7 +13,7 @@ Jedes Sternbild hat acht Sterne mit je 3 Rängen. Sind alle voll, öffnet sich d
 | **Schwert** | Angriff, Krit-Schaden | **Erster Schlag:** Der erste Treffer gegen jeden Gegner macht doppelten Schaden. |
 | **Schild** | Rüstung, Leben | **Schildwache:** Zu Beginn jedes Kampfes bekommt jeder Held einen Schild über 12 % des Lebens. |
 | **Münze** | Goldfund, Beuteglück | **Goldader:** Jeder 30. Gegner platzt auf und bringt 15-mal so viel Gold. |
-| **Buch** | Erfahrung, Abklingzeit | **Fernstudium:** Helden außerhalb der Gruppe lernen genauso schnell mit. |
+| **Buch** | Erfahrung, Abklingzeit | **Fernstudium:** Helden auf der Ersatzbank lernen halb so schnell mit. Ohne dieses Bild lernt nur, wer kämpft. |
 
 ## Reihe 2
 

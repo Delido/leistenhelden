@@ -23,7 +23,7 @@ Zum Anlegen ziehst du ein Teil aus dem Beutel auf seinen Platz oder machst einen
 
 Teile ab der Seltenheit **Legendär** können eine besondere Kraft tragen.
 
-Je weiter du kommst, desto Selteneres fällt. Verschmelzen, Händler, Schatzkobold und Wanderschmied kommen höchstens eine Seltenheit darüber hinaus. Belohnungen und die Schmiede haben ihre eigenen Regeln.
+Je weiter du kommst, desto Selteneres fällt. Verschmelzen, Veredeln, Händler, Schatzkobold und Wanderschmied kommen höchstens eine Seltenheit darüber hinaus. Belohnungen und die Schmiede haben ihre eigenen Regeln.
 
 | Seltenheit | Fällt ab Stufe | Fassungen |
 |---|---|---|
@@ -52,7 +52,7 @@ Der Beutel hat zu Beginn 60 Plätze. In den Skillbäumen bringt jeder erste und 
 | **Goldrausch** | +60 % Gold für die ganze Gruppe. |
 | **Doppelschlag** | 25 % Chance, sofort erneut zuzuschlagen. |
 | **Dornenpanzer** | Wirft 60 % des erlittenen Schadens zurück. |
-| **Phönix** | Steht einmal pro Stufe mit 50 % Leben wieder auf. |
+| **Phönix** | Steht mit 30 % Leben wieder auf. Rettet pro Stufe nur einen Helden der Gruppe. |
 | **Titanentöter** | +60 % Schaden gegen Bosse. |
 | **Zeitriss** | Fähigkeiten laden 25 % schneller. |
 | **Übertakter** | +1 % Schaden je 1 % CPU-Auslastung deines PCs. |
@@ -78,7 +78,7 @@ Set-Teile gibt es vor allem im Verlies der Archive. Die Wirkungen addieren sich.
 
 - **Zerlegen** macht aus einem Teil Staub. Ab „Selten“ kommt Schmiedematerial dazu.
 - **Verschmelzen** macht aus drei Teilen gleicher Seltenheit ein neues der nächsten Seltenheit.
-- **Würfel** (ab Stufe 1-5): Zusatzwerte neu auswürfeln, einen Wert hinzufügen oder die Seltenheit erhöhen. Das kostet Staub.
+- **Würfel** (ab Stufe 1-5): Zusatzwerte neu auswürfeln, einen Wert hinzufügen oder die Seltenheit erhöhen. Das kostet Staub, und jeder neue Wurf am selben Teil kostet 25 % mehr als der vorige.
 - **Sperren** schützt ein Teil vor alldem. Gesperrte Teile überstehen auch einen Systemneustart.
 
 ## Training
