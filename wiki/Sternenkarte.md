@@ -11,7 +11,7 @@ Jedes Sternbild hat acht Sterne mit je 3 Rängen. Sind alle voll, öffnet sich d
 | Sternbild | Werte | Neunter Stern |
 |---|---|---|
 | **Schwert** | Angriff, Krit-Schaden | **Erster Schlag:** Der erste Treffer gegen jeden Gegner macht doppelten Schaden. |
-| **Schild** | Rüstung, Leben | **Schildwache:** Zu Beginn jedes Kampfes bekommt jeder Held einen Schild über 12 % des Lebens. |
+| **Schild** | Rüstung, Leben | **Schildwache:** Zu Beginn jedes Kampfes bekommt jeder Held einen Schild über 6 % des Lebens. |
 | **Münze** | Goldfund, Beuteglück | **Goldader:** Jeder 30. Gegner platzt auf und bringt 15-mal so viel Gold. |
 | **Buch** | Erfahrung, Fähigkeitstempo | **Fernstudium:** Helden auf der Ersatzbank lernen halb so schnell mit. Ohne dieses Bild lernt nur, wer kämpft. |
 
@@ -20,7 +20,7 @@ Jedes Sternbild hat acht Sterne mit je 3 Rängen. Sind alle voll, öffnet sich d
 | Sternbild | Werte | Neunter Stern |
 |---|---|---|
 | **Auge** | Krit-Chance, Krit-Schaden | **Wacher Blick:** Kritische Treffer markieren den Gegner: 3 Sekunden lang nimmt er 20 % mehr Schaden. |
-| **Kelch** | Leben, Lebensraub | **Siegestrunk:** Jeder besiegte Gegner heilt die Gruppe um 3 % Leben. |
+| **Kelch** | Leben, Lebensraub | **Siegestrunk:** Jeder besiegte Gegner heilt die Gruppe um 2 % Leben. |
 | **Wolf** | Angriffstempo, Ausweichen | **Leitwolf:** Dein Begleiter kämpft mit und beißt alle 2,5 Sekunden kräftig zu. |
 | **Sanduhr** | Fähigkeitstempo, Angriffstempo | **Vorbereitet:** Zu Beginn jedes Kampfes sind alle Fähigkeiten sofort bereit. |
 

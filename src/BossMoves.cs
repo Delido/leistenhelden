@@ -82,7 +82,7 @@ sealed partial class Game
         double pw = m.Atk * v.Power * Math.Min(1, .55 + Lvl / 50.0); var hit = m.Targets.Where(h => h.Alive).ToList(); if (hit.Count == 0 && v.Kind is not (Move.Shield or Move.Heal or Move.Summon)) return; float far = hit.Count > 0 ? hit.Min(h => h.X) : m.X; int dir = far < m.X ? -1 : 1;
         switch (v.Kind)
         {
-            case Move.Breath: Add(Vfx.Breath, m.X + dir * 14, m.Y + 18, v.Color, 1, 12, dir, far - 8, T.At(far) + 6); Shake = Math.Max(Shake, .2); foreach (var h in hit) { Hurt(h, m, pw); if (h.Alive) { h.Burn = pw * .3 / v.Time; h.BurnLeft = v.Time; h.BurnColor = v.Color; } } break;
+            case Move.Breath: Add(Vfx.Breath, m.X + dir * 14, m.Y + 18, v.Color, 1, 12, dir, far - 8, T.At(far) + 6); Shake = Math.Max(Shake, .2); foreach (var h in hit) { Hurt(h, m, pw); if (h.Alive) { h.Burn = Math.Min(pw * .3, h.MaxHp * .2) / v.Time; h.BurnLeft = v.Time; h.BurnColor = v.Color; } } break;
             case Move.Quake: Add(Vfx.Crack, m.X, m.Y, v.Color, 1.1, 70); Add(Vfx.Ring, m.X, m.Y + 1, v.Color, .7, 80); Shake = .45; foreach (var h in hit) { Hurt(h, m, pw); Seize(h, v.Time, v.Hold); h.Vy = 70; } break;
             case Move.Freeze: foreach (var h in hit) { Hurt(h, m, pw); Seize(h, v.Time, v.Hold); if (v.Hold is Hold.Ice) Add(Vfx.Ice, h.X, h.Y, v.Color, .8, 10); else Add(Vfx.Ring, h.X, h.Y + 1, v.Color, .5, 16); Burst(h.X, h.Y + 8, v.Color, 10); } break;
             case Move.Shield: m.Shield = m.ShieldMax = m.MaxHp * v.Power; m.ShieldLeft = v.Time; Add(Vfx.Ring, m.X, m.Y + 1, v.Color, .6, 40); break;

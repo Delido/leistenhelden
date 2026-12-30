@@ -19,6 +19,8 @@ sealed class Unit
     public bool Alive => Hp > 0 && Dying <= 0;
     /// <summary>Schlagbewegung, reine Anzeige: ein laufender Schlag wird erst zu Ende gezeigt, statt bei jeder Fähigkeit neu anzusetzen</summary>
     public void Lash(double time = .46) { if (Swing > SwingMax * .3) return; Swing = SwingMax = time; }
+    /// <summary>Wie viel Leben (Anteil) Lebensraub gerade noch zurückholen darf. Füllt sich je Sekunde um LeechRate wieder auf.</summary>
+    public double Thirst;
     public double SwingMax = .46; public double SwingAt => Swing > 0 ? 1 - Swing / SwingMax : 1; public double Lunge => Swing > 0 ? Math.Sin(Math.Pow(SwingAt, .6) * Math.PI) * 4 : 0;
     public Unit? PoisonBy;
     /// <summary>So lange macht der Gegner weniger Schaden, und wie weit ihn Treffer gerade weggestoßen haben. Er rutscht von selbst zurück.</summary>
@@ -318,7 +320,7 @@ sealed partial class Game
         double haste = (BuffSpeed > 0 ? 1 + BuffSpeedV : 1) * (Run?.Speed ?? 1) * (TeamSlow > 0 ? .6 : 1); TickHolds(team, dt); TickTree(team, foes, dt); TickStars(team, foes, dt); TickPaths(team, foes, dt); foreach (var h in team) h.Pact = Math.Max(0, h.Pact - dt);
         foreach (var h in team)
         {
-            if (h.Stun > 0) continue;
+            h.Thirst = Math.Min(LeechRate, h.Thirst + LeechRate * dt); if (h.Stun > 0) continue;
             for (int k = 0; k < 4; k++) h.SkillCd[k] = Math.Max(0, h.SkillCd[k] - dt * (1 + h.St.Cdr / 100) * (Law == Law.Magic ? 2 : 1));
             var t = Nearest(foes, h.X); if (t == null) continue;
             float d = Math.Abs(t.X - h.X), reach = (h.Range < 40 ? h.Range + 6 + 15 * team.TakeWhile(o => o != h).Count(o => o.Range < 40) : 74 + 16 * team.TakeWhile(o => o != h).Count(o => o.Range >= 40)) + (t.Giant ? 26 : t.Boss ? 10 : 0);
@@ -373,7 +375,7 @@ sealed partial class Game
             switch (s.Kind)
             {
                 case Kind.Single or Kind.Aoe or Kind.Chain or Kind.Poison: Attack(h, t, pw, s, k); break;
-                case Kind.Heal: foreach (var x in team) { double a = x.MaxHp * Math.Min(.45, pw) * BondCare(h); BondHeal(h, x, a, s.Color); x.Hp = Math.Min(x.MaxHp, x.Hp + a); Text(x, "+" + Fmt.N(a), 0xFF7ED957); Add(Vfx.Aura, x.X, x.Y, s.Color, .9, 10); if (Visual) for (int i = 0; i < 6; i++) Puff(x.X, x.Y + 4, s.Color, -30); } break;
+                case Kind.Heal: foreach (var x in team) { double a = x.MaxHp * Math.Min(Data.HealCap, pw) * BondCare(h); BondHeal(h, x, a, s.Color); Mend(x, a, "Heilzauber"); Text(x, "+" + Fmt.N(a), 0xFF7ED957); Add(Vfx.Aura, x.X, x.Y, s.Color, .9, 10); if (Visual) for (int i = 0; i < 6; i++) Puff(x.X, x.Y + 4, s.Color, -30); } break;
                 case Kind.BuffAtk: BuffAtk = span; BuffAtkV = pw; Aura(team, s.Color); break;
                 case Kind.BuffDef: BuffDef = span; BuffDefV = Math.Min(.6, pw); Aura(team, s.Color); break;
                 case Kind.BuffSpeed: BuffSpeed = span; BuffSpeedV = pw; Aura(team, s.Color); break;
@@ -385,7 +387,7 @@ sealed partial class Game
     void Hit(Unit h, Unit t, double d, bool crit, uint col, int size = 1, bool proc = true)
     {
         if (!t.Alive) return; if (!t.Struck) { t.Struck = true; if (Star(0)) { d *= 2; StarsUsed.Add(0); } } if (t.Mark > 0) d *= 1.2; if (crit && Star(4)) { t.Mark = Math.Max(t.Mark, 3); StarsUsed.Add(4); } if (t.Affix == 4 && proc) h.Hp = Math.Max(1, h.Hp - h.MaxHp * .012); if (t.Goblin) GoblinHit(t); t.Hp -= Absorb(t, d); t.Flash = 1; Number(t, d, crit ? 0xFFFFD75E : col == 0xFFFFFFFF ? 0xFFF8F5EE : col, crit);
-        if (h.St.Leech > 0) h.Hp = Math.Min(h.MaxHp, h.Hp + Math.Min(d * h.St.Leech / 100, h.MaxHp * .06));
+        if (h.St.Leech > 0) { double suck = Math.Min(d * h.St.Leech / 100, h.MaxHp * h.Thirst); h.Thirst -= suck / h.MaxHp; Mend(h, suck, "Lebensraub"); }
         if (!t.Boss) t.Push(Math.Sign(t.X - h.X) * (crit ? 2.2f : .7f)); t.X = Math.Clamp(t.X, 4, T.W - 6);
         if (Visual)
         {
@@ -395,14 +397,17 @@ sealed partial class Game
         if (t.Hp <= 0) Kill(t, h, proc);
     }
     /// <summary>So viel vom Leben nimmt ein einzelner Treffer höchstens. Ein gesunder Held fällt also nie auf einen Schlag.</summary>
-    public const double HitCap = .45, BossCap = .7;
+    public static readonly double LeechRate = Tune.Leech, HitCap = Tune.Cap, BossCap = Tune.BossCap;
     bool _phoenix;   // ein Phönix je Stufe für die ganze Gruppe
+    /// <summary>Jede Heilung im Kampf läuft hier durch. Gemessen wird nur, was wirklich ankommt.</summary>
+    void Mend(Unit h, double hp, string by) { double was = h.Hp; h.Hp = Math.Min(h.MaxHp, h.Hp + hp); Meter?.Invoke(h, by, (h.Hp - was) / h.MaxHp); }
+    public Action<Unit, string, double>? Meter;   // nur für Messungen: Held, Quelle, Anteil am Leben
     public void Hurt(Unit h, Unit from, double d)
     {
         if (!h.Alive) return; if (h.Big > 0) d *= .5; if (h.Veil > 0 || R.NextDouble() * 100 < h.St.Dodge) { Text(h, "AUSWEICHEN", 0xFF9AA3B5); return; }
-        double k = Tune.Armor * from.Atk, guard = Data.Guard(h.Cls); d *= Math.Max(.35, k / (k + h.Def)) * guard; if (BuffDef > 0) d *= 1 - BuffDefV; if (from.Weak > 0) d *= 1 - Data.Weaken; if (Run != null) d *= LawHurt / Run.Def; if (h.Ward > 0) { double w = Math.Min(h.Ward, d); h.Ward -= w; d -= w; if (d <= 0) { h.Flash = .4; return; } }
-        d = Math.Min(d, h.MaxHp * (from.Boss ? BossCap : HitCap) * guard);
-        h.Hp -= d; h.Flash = 1; if (S.Set.DamageNumbers) Number(h, d, 0xFFE04A55, false);
+        double k = Tune.Armor * from.Atk, guard = Data.Guard(h.Cls); d *= Math.Max(.35, k / (k + h.Def)) * guard; if (BuffDef > 0) d *= 1 - BuffDefV; if (from.Weak > 0) d *= 1 - Data.Weaken; if (Run != null) d *= LawHurt / Run.Def; if (h.Ward > 0) { double w = Math.Min(h.Ward, d); h.Ward -= w; Meter?.Invoke(h, "-Schild", w / h.MaxHp); d -= w; if (d <= 0) { h.Flash = .4; return; } }
+        double top = h.MaxHp * (from.Boss ? BossCap : HitCap) * guard; d = top * (1 - Math.Exp(-d / top));   // weiche Obergrenze: Rüstung lohnt sich auch noch, wenn Gegner hart zuschlagen
+        Meter?.Invoke(h, from.Boss ? "-Boss" : "-Treffer", d / h.MaxHp); h.Hp -= d; h.Flash = 1; if (S.Set.DamageNumbers) Number(h, d, 0xFFE04A55, false);
         if (h.St.Powers.Contains(5) && from.Alive) Hit(h, from, d * .6, false, 0xFFF58AC4, 1, false);
         if (h.Hp <= 0)
         {
@@ -419,7 +424,7 @@ sealed partial class Game
         foreach (var h in Heroes) { goldB = Math.Max(goldB, h.St.Gold); xpB = Math.Max(xpB, h.St.Xp); mf = Math.Max(mf, h.St.Magic + S.Upgrades[4] * 3); }
         double gold = 5 * val * sc * (1 + goldB / 100) * (1 + S.Upgrades[3] * .03) * (1 + S.Kernels * .03) * (Pulse.Hot ? 1.5 : 1) * (Cursed ? 2 : 1) * (.8 + R.NextDouble() * .4);
         if (Star(2) && S.Kills % 30 == 0) { gold *= 15; StarsUsed.Add(2); Text(m, "GOLDADER", 0xFFFFE27A, 2); Burst(m.X, m.Y + 7, 0xFFFFD75E, 30); }
-        if (Star(5)) { StarsUsed.Add(5); foreach (var h in Heroes) if (h.Alive) h.Hp = Math.Min(h.MaxHp, h.Hp + h.MaxHp * .03); }
+        if (Star(5)) { StarsUsed.Add(5); foreach (var h in Heroes) if (h.Alive) Mend(h, h.MaxHp * .02, "Sternbild"); }
         AddGold(gold); GainXp(6 * val * Math.Pow(1.10, Lvl) * (1 + xpB / 100) * (1 + S.Upgrades[5] * .03) * (Pulse.Away ? 1.25 : 1) * (Rested > 0 ? RestXp : 1)); if (m.Boss && Encounter == Encounters - 1 && Run?.World == null) _cheer = true;
         if (Pulse.Night) mf += 20;
         if (Visual)

@@ -59,6 +59,8 @@ Der Beutel hat zu Beginn 60 Plätze. In den Skillbäumen bringt jeder erste und 
 | **Nachteule** | +40 % Schaden zwischen 20 und 6 Uhr. |
 | **Bildschirmschoner** | +50 % Schaden, sobald du 1 Minute nicht am PC bist. |
 
+**Lebensraub** gibt einen Teil des Schadens als Leben zurück, höchstens 3 % des Lebens je Sekunde.
+
 ## Sets
 
 Set-Teile gibt es vor allem im Verlies der Archive. Die Wirkungen addieren sich.

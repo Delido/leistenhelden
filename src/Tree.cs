@@ -58,9 +58,9 @@ static class Tree
             Mod.Burn => "Getroffene erleiden in den nächsten 4 Sekunden noch einmal 40 % des Schadens.", Mod.Echo => "Schlägt kurz darauf ein zweites Mal zu, mit halber Stärke.",
             Mod.Wide => s.Kind switch { Kind.Chain => "Springt drei weitere Male und darf Gegner dabei doppelt treffen.", Kind.Aoe => "Erreicht jeden Gegner im Kampf und macht 25 % mehr Schaden.", _ => "Trifft auch die zwei nächsten Gegner, mit 60 % Stärke." },
             Mod.Slay => "Doppelter Schaden gegen Gegner unter 35 % Leben.", Mod.Refund => "Besiegt sie einen Gegner, ist sie in der halben Zeit wieder bereit.", Mod.Stun => "Betäubt Getroffene 1 Sekunde länger, Bosse nur kurz.",
-            Mod.Mark => "Getroffene nehmen 6 Sekunden lang 20 % mehr Schaden, von allen Helden.", Mod.Drain => "Jeder Treffer heilt den Helden um 4 % seines Lebens.", Mod.Crit => "Trifft immer kritisch.",
-            Mod.Zone => "Der Boden bleibt 4 Sekunden lang gefährlich für alle Gegner, die darauf stehen.", Mod.Strike => "Danach kracht es von oben: 90 % zusätzlich auf das Ziel, die Hälfte auf Gegner daneben.", Mod.Ward => "Gibt dem Helden einen Schild über 20 % seines Lebens.",
-            Mod.TeamWard => "Gibt allen Helden einen Schild über 15 % ihres Lebens.", Mod.TeamHeal => "Heilt dabei alle Helden um 10 % ihres Lebens.", Mod.Long => "Wirkt 60 % länger.", Mod.Might => "Danach machen alle Helden 5 Sekunden lang 15 % mehr Schaden.", Mod.Rush => "Alle anderen Helden warten 2 Sekunden weniger auf ihre Fähigkeiten.",
+            Mod.Mark => "Getroffene nehmen 6 Sekunden lang 20 % mehr Schaden, von allen Helden.", Mod.Drain => "Jeder Treffer heilt den Helden um 2 % seines Lebens.", Mod.Crit => "Trifft immer kritisch.",
+            Mod.Zone => "Der Boden bleibt 4 Sekunden lang gefährlich für alle Gegner, die darauf stehen.", Mod.Strike => "Danach kracht es von oben: 90 % zusätzlich auf das Ziel, die Hälfte auf Gegner daneben.", Mod.Ward => "Gibt dem Helden einen Schild über 10 % seines Lebens.",
+            Mod.TeamWard => "Gibt allen Helden einen Schild über 8 % ihres Lebens.", Mod.TeamHeal => "Heilt dabei alle Helden um 5 % ihres Lebens.", Mod.Long => "Wirkt 60 % länger.", Mod.Might => "Danach machen alle Helden 5 Sekunden lang 15 % mehr Schaden.", Mod.Rush => "Alle anderen Helden warten 2 Sekunden weniger auf ihre Fähigkeiten.",
             Mod.Nova => "Trifft gleichzeitig alle Gegner für 100 % Angriff.", _ => "Holt einmal pro Stufe einen gefallenen Helden mit 40 % Leben zurück.",
         };
     }
@@ -133,9 +133,9 @@ sealed partial class Game
     void SkillHit(Unit h, Unit m, double pw, SkillDef s, int k, double stun = 0)
     {
         if (!m.Alive) return; double d = Roll(h, m, pw, out bool c); if (m.Hp < m.MaxHp * .35 && Use(h, k, Mod.Slay)) d *= 2; if (Use(h, k, Mod.Crit) && !c) { d *= 1 + h.St.CritDmg / 100; c = true; }
-        if (Use(h, k, Mod.Burn)) m.Sear(h, d * .4 / 4, 4, s.Color); if (Use(h, k, Mod.Drain)) h.Hp = Math.Min(h.MaxHp, h.Hp + h.MaxHp * .04);
+        if (Use(h, k, Mod.Burn)) m.Sear(h, d * .4 / 4, 4, s.Color); if (Use(h, k, Mod.Drain)) Mend(h, h.MaxHp * .02, "Baum");
         if (Use(h, k, Mod.Stun)) stun += 1; if (stun > 0) { m.Stun = Math.Max(m.Stun, m.Boss ? s.Kind == Kind.Single ? 0 : stun * .3 : stun); Interrupt(m); }
-        if (h.Cls == 1 && k < 2) m.Weak = Data.WeakenFor; if (h.Cls == 2 && k == 2) m.Chill = 6; if (k == 0 && h.Cls is 2 or 7 && Use(Bonds.Fire)) m.Sear(h, d * .8 / 3, 3, s.Color); if (h.Cls == 6 && k == 0) foreach (var x in Heroes) if (x.Alive) x.Hp = Math.Min(x.MaxHp, x.Hp + x.MaxHp * Data.SoulHeal);
+        if (h.Cls == 1 && k < 2) m.Weak = Data.WeakenFor; if (h.Cls == 2 && k == 2) m.Chill = 6; if (k == 0 && h.Cls is 2 or 7 && Use(Bonds.Fire)) m.Sear(h, d * .8 / 3, 3, s.Color); if (h.Cls == 6 && k == 0) foreach (var x in Heroes) if (x.Alive) Mend(x, x.MaxHp * Data.SoulHeal, "Seelen");
         Hit(h, m, d, c, s.Color, 2); if (Use(h, k, Mod.Mark)) m.Mark = 6; if (!m.Alive && Use(h, k, Mod.Refund)) h.SkillCd[k] = Math.Min(h.SkillCd[k], s.Cd * .5);
     }
     /// <summary>Angriffsfähigkeit ausführen, samt allem, was der Skillbaum daran verändert</summary>
@@ -153,7 +153,7 @@ sealed partial class Game
         if (Use(h, k, Mod.Echo)) _later.Add((Time + .45, () => { if (!h.Alive || Nearest(Mobs, h.X) is not { } q) return; h.Lash(); SkillFx(h, q, k, s); Attack(h, q, pw * .5, s, k, true); }));
         if (Use(h, k, Mod.Zone)) Zones.Add(new Zone { X = tx, Power = pw * (s.Kind == Kind.Poison ? .04 : .07), By = h, Color = s.Color, Seed = R.Next(9999) });
         if (Use(h, k, Mod.Strike)) { Add(Vfx.Meteor, tx, T.At(tx) + 4, s.Color, .5, 6); _later.Add((Time + .45, () => { bool ice = h.Cls == 2 && k == 2; Add(ice ? Vfx.Ice : Vfx.Explosion, tx, T.At(tx) + (ice ? 0 : 6), s.Color, ice ? 1 : .6, 30); Add(Vfx.Ring, tx, T.At(tx) + 1, 0xFFFFFFFF, .5, 46); Shake = Math.Max(Shake, .2); foreach (var m in Mobs.ToList()) if (m.Alive && Math.Abs(m.X - tx) < 44) Hit(h, m, Roll(h, m, pw * (Math.Abs(m.X - tx) < 9 ? .9 : .45), out bool c), c, s.Color, 2); })); }
-        if (Use(h, k, Mod.Ward)) Protect(h, .2, s.Color);
+        if (Use(h, k, Mod.Ward)) Protect(h, .1, s.Color);
     }
     /// <summary>Gift tötet erst später, die Wartezeit soll trotzdem sinken</summary>
     void PoisonKill(Unit m) { if (m.PoisonLeft <= 0 || m.PoisonBy is not { } h) return; for (int k = 0; k < 3; k++) { var s = Data.Classes[h.Cls].Skills[k]; if (s.Kind == Kind.Poison && Use(h, k, Mod.Refund)) h.SkillCd[k] = Math.Min(h.SkillCd[k], s.Cd * .5); } }
@@ -161,8 +161,8 @@ sealed partial class Game
     /// <summary>Was der Skillbaum an Heilungen und Verstärkungen verändert</summary>
     void Support(Unit h, SkillDef s, int k, List<Unit> team)
     {
-        if (Use(h, k, Mod.TeamWard)) foreach (var x in team) Protect(x, .15, s.Color);
-        if (Use(h, k, Mod.TeamHeal)) foreach (var x in team) { x.Hp = Math.Min(x.MaxHp, x.Hp + x.MaxHp * .1); Text(x, "+" + Fmt.N(x.MaxHp * .1), 0xFF7ED957); }
+        if (Use(h, k, Mod.TeamWard)) foreach (var x in team) Protect(x, .08, s.Color);
+        if (Use(h, k, Mod.TeamHeal)) foreach (var x in team) { Mend(x, x.MaxHp * .05, "Baum"); Text(x, "+" + Fmt.N(x.MaxHp * .05), 0xFF7ED957); }
         if (Use(h, k, Mod.Rush)) foreach (var x in team) if (x != h) for (int i = 0; i < 4; i++) x.SkillCd[i] = Math.Max(0, x.SkillCd[i] - 2);
         if (Use(h, k, Mod.Might)) { Might = 5; Aura(team, s.Color); }
         if (Use(h, k, Mod.Nova)) { foreach (var m in Mobs.ToList()) if (m.Alive) { Hit(h, m, Roll(h, m, 1 * (1 + h.St.Boost[k]), out bool c), c, s.Color, 2); Add(Vfx.Pillar, m.X, m.Y, s.Color, .5, 6); } Add(Vfx.Ring, h.X, h.Y + 2, s.Color, .7, 90); }

@@ -18,6 +18,7 @@ static class Program
     static int Main(string[] a)
     {
         if (a.Length > 0 && a[0] == "--sim") return Dev.Sim(a);
+        if (a.Length > 1 && a[0] == "--kampf") return Measure.Run(a);
         if (a.Length > 0 && a[0] == "--shot") return Dev.Shot(a[1]);
         if (a.Length > 1 && a[0] == "--sprites") return Dev.Export(a[1]);
         if (a.Length > 1 && a[0] == "--wiki") return Wiki.Write(a[1]); if (a.Length > 1 && a[0] == "--film") return Wiki.Film(a[1]);

@@ -13,7 +13,7 @@ static class Bonds
     public const int Shield = 0, Spring = 1, Hunt = 2, Venom = 3, Ice = 4, Fire = 5, Pump = 6, Blood = 7, Watch = 8;
     public static readonly Bond[] All =
     [
-        new(0, 3, "Heiliger Schild", 0xFFFFE27A, "Heilung gibt dem Ritter einen Schild über 30 % seines Lebens."),
+        new(0, 3, "Heiliger Schild", 0xFFFFE27A, "Heilung gibt dem Ritter einen Schild über 15 % seines Lebens."),
         new(3, 8, "Lebensquell", 0xFF7ED957, "Beide heilen 30 % mehr. Was zu viel ist, wird zum Schild."),
         new(8, 1, "Jagdgründe", 0xFFB8C860, "Beide machen 25 % mehr Schaden an geschwächten Gegnern."),
         new(1, 4, "Giftmischer", 0xFF9CF050, "Vergiftete Gegner trifft der Schurke 35 % öfter kritisch."),
@@ -45,8 +45,8 @@ sealed partial class Game
     double BondCare(Unit by) => by.Cls is 3 or 8 && Use(Bonds.Spring) ? 1.3 : 1;
     void BondHeal(Unit by, Unit x, double heal, uint col)
     {
-        double over = x.Hp + heal - x.MaxHp; if (over > 0 && by.Cls is (3 or 8) && Use(Bonds.Spring)) Protect(x, Math.Min(.2, over / x.MaxHp), col);
-        if (by.Cls == 3 && x.Cls == 0 && Use(Bonds.Shield)) Protect(x, .3, Bonds.All[Bonds.Shield].Color);
+        double over = x.Hp + heal - x.MaxHp; if (over > 0 && by.Cls is (3 or 8) && Use(Bonds.Spring)) Protect(x, Math.Min(.1, over / x.MaxHp), col);
+        if (by.Cls == 3 && x.Cls == 0 && Use(Bonds.Shield)) Protect(x, .15, Bonds.All[Bonds.Shield].Color);
     }
     /// <summary>Zuschlag auf den Schaden durch Verbindungen</summary>
     double BondHit(Unit h, Unit t, bool crit)

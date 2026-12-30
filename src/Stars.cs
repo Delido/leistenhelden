@@ -17,11 +17,11 @@ static class Stars
     public static readonly Sign[] Signs =
     [
         new("Schwert", 0xFFFF8A70, "AKAKAAKA", "8,96 23,80 20,48 54,82 37,65 53,48 67,33 80,19 96,3", "00111456", "Erster Schlag", "Der erste Treffer gegen jeden Gegner macht doppelten Schaden."),
-        new("Schild", 0xFF7DB4FF, "DHDHDHDH", "50,97 28,80 72,80 16,56 84,56 16,26 84,26 50,14 50,52", "00012345", "Schildwache", "Zu Beginn jedes Kampfes bekommt jeder Held einen Schild über 12 % des Lebens."),
+        new("Schild", 0xFF7DB4FF, "DHDHDHDH", "50,97 28,80 72,80 16,56 84,56 16,26 84,26 50,14 50,52", "00012345", "Schildwache", "Zu Beginn jedes Kampfes bekommt jeder Held einen Schild über 6 % des Lebens."),
         new("Münze", 0xFFFFD75E, "GMGMGMGM", "50,95 22,82 78,82 8,52 92,52 22,20 78,20 50,7 50,50", "00012345", "Goldader", "Jeder 30. Gegner platzt auf und bringt 15-mal so viel Gold."),
         new("Buch", 0xFFB8E07A, "XRXRXRXR", "50,88 24,94 76,94 6,82 94,82 6,30 94,30 28,20 50,34", "00012345", "Fernstudium", "Helden auf der Ersatzbank lernen halb so schnell mit. Ohne dieses Bild lernt nur, wer kämpft."),
         new("Auge", 0xFF7DE8F2, "CKCKCKCK", "4,52 24,28 24,76 50,16 50,88 76,28 76,76 96,52 50,52", "00012345", "Wacher Blick", "Kritische Treffer markieren den Gegner: 3 Sekunden lang nimmt er 20 % mehr Schaden."),
-        new("Kelch", 0xFFFF9AC0, "HLHLHLHH", "50,95 28,95 72,95 50,68 26,48 74,48 14,16 86,16 50,22", "00003345", "Siegestrunk", "Jeder besiegte Gegner heilt die Gruppe um 3 % Leben."),
+        new("Kelch", 0xFFFF9AC0, "HLHLHLHH", "50,95 28,95 72,95 50,68 26,48 74,48 14,16 86,16 50,22", "00003345", "Siegestrunk", "Jeder besiegte Gegner heilt die Gruppe um 2 % Leben."),
         new("Wolf", 0xFFC8D4E4, "SOSOSOSO", "50,95 34,74 66,74 14,54 86,54 22,30 78,30 14,6 86,6", "00012345", "Leitwolf", "Dein Begleiter kämpft mit und beißt alle 2,5 Sekunden kräftig zu."),
         new("Sanduhr", 0xFFE8C070, "RSRSRSRS", "50,50 24,72 76,72 16,96 84,96 24,26 76,26 16,4 84,4", "00012005", "Vorbereitet", "Zu Beginn jedes Kampfes sind alle Fähigkeiten sofort bereit."),
         new("Krone", 0xFFFFC050, "BABABABA", "10,92 36,92 64,92 90,92 6,34 28,60 50,18 72,60 94,34", "00120456", "Königsmörder", "Bosse beginnen den Kampf mit 12 % weniger Leben."),
@@ -59,7 +59,7 @@ sealed partial class Game
     /// <summary>Beginn eines Kampfes</summary>
     void StarStart()
     {
-        if (Star(1)) { StarsUsed.Add(1); foreach (var h in Heroes) if (h.Alive) Protect(h, .12, Stars.Signs[1].Color); }
+        if (Star(1)) { StarsUsed.Add(1); foreach (var h in Heroes) if (h.Alive) Protect(h, .06, Stars.Signs[1].Color); }
         if (Star(7)) { StarsUsed.Add(7); foreach (var h in Heroes) Array.Clear(h.SkillCd); }
     }
     void TickStars(List<Unit> team, List<Unit> foes, double dt)

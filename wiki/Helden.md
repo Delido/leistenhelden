@@ -30,7 +30,7 @@ Jeder Held hat zwei Partner. Stehen beide auf dem Feld, haben sie zusammen einen
 
 | | Verbindung | Wer | Wirkung |
 |---|---|---|---|
-| <img src="../bilder/wiki/bund-0.png" width="100" alt="Heiliger Schild"> | **Heiliger Schild** | Ritter und Priester | Heilung gibt dem Ritter einen Schild über 30 % seines Lebens. |
+| <img src="../bilder/wiki/bund-0.png" width="100" alt="Heiliger Schild"> | **Heiliger Schild** | Ritter und Priester | Heilung gibt dem Ritter einen Schild über 15 % seines Lebens. |
 | <img src="../bilder/wiki/bund-1.png" width="100" alt="Lebensquell"> | **Lebensquell** | Priester und Druide | Beide heilen 30 % mehr. Was zu viel ist, wird zum Schild. |
 | <img src="../bilder/wiki/bund-2.png" width="100" alt="Jagdgründe"> | **Jagdgründe** | Druide und Waldläufer | Beide machen 25 % mehr Schaden an geschwächten Gegnern. |
 | <img src="../bilder/wiki/bund-3.png" width="100" alt="Giftmischer"> | **Giftmischer** | Waldläufer und Schurke | Vergiftete Gegner trifft der Schurke 35 % öfter kritisch. |
@@ -68,11 +68,11 @@ Jeder Held hat zwei Partner. Stehen beide auf dem Feld, haben sie zusammen einen
 |---|---|---|
 | Schlüssel | Breiter Stoß | Trifft auch die zwei nächsten Gegner, mit 60 % Stärke. Dazu +3 Beutelplätze. |
 | Entweder | Erschütterung | Betäubt Getroffene 1 Sekunde länger, Bosse nur kurz. |
-| oder | Deckung | Gibt dem Helden einen Schild über 20 % seines Lebens. |
+| oder | Deckung | Gibt dem Helden einen Schild über 10 % seines Lebens. |
 | Meister | Dornenpanzer | Wirft 60 % des erlittenen Schadens zurück. Dazu +5 Beutelplätze. |
 | Schlüssel | Nachhall | Schlägt kurz darauf ein zweites Mal zu, mit halber Stärke. Dazu +3 Beutelplätze. |
 | Entweder | Schwachpunkt | Getroffene nehmen 6 Sekunden lang 20 % mehr Schaden, von allen Helden. |
-| oder | Schildheilung | Jeder Treffer heilt den Helden um 4 % seines Lebens. |
+| oder | Schildheilung | Jeder Treffer heilt den Helden um 2 % seines Lebens. |
 | Großmeister | Großmeister | Schildstoß ist ein Viertel schneller wieder bereit. Dazu +5 Beutelplätze. |
 | Ohne Ende | Ohne Grenzen | Schildstoß wirkt 2 % stärker, dazu 1 % mehr Angriff und Leben. Dieser Knoten hat kein Ende. |
 
@@ -82,7 +82,7 @@ Jeder Held hat zwei Partner. Stehen beide auf dem Feld, haben sie zusammen einen
 |---|---|---|
 | Schlüssel | Zweiter Schwung | Schlägt kurz darauf ein zweites Mal zu, mit halber Stärke. Dazu +3 Beutelplätze. |
 | Entweder | Gnadenstoß | Doppelter Schaden gegen Gegner unter 35 % Leben. |
-| oder | Siegesdurst | Jeder Treffer heilt den Helden um 4 % seines Lebens. |
+| oder | Siegesdurst | Jeder Treffer heilt den Helden um 2 % seines Lebens. |
 | Meister | Doppelschlag | 25 % Chance, sofort erneut zuzuschlagen. Dazu +5 Beutelplätze. |
 | Schlüssel | Blutende Wunden | Getroffene erleiden in den nächsten 4 Sekunden noch einmal 40 % des Schadens. Dazu +3 Beutelplätze. |
 | Entweder | Meisterhieb | Trifft immer kritisch. |
@@ -94,11 +94,11 @@ Jeder Held hat zwei Partner. Stehen beide auf dem Feld, haben sie zusammen einen
 
 | Knoten | Name | Wirkung |
 |---|---|---|
-| Schlüssel | Schildwall | Gibt allen Helden einen Schild über 15 % ihres Lebens. Dazu +3 Beutelplätze. |
+| Schlüssel | Schildwall | Gibt allen Helden einen Schild über 8 % ihres Lebens. Dazu +3 Beutelplätze. |
 | Entweder | Ausdauer | Wirkt 60 % länger. |
 | oder | Vergeltung | Trifft gleichzeitig alle Gegner für 100 % Angriff. |
 | Meister | Phönix | Steht mit 30 % Leben wieder auf. Rettet pro Stufe nur einen Helden der Gruppe. Dazu +5 Beutelplätze. |
-| Schlüssel | Feldlager | Heilt dabei alle Helden um 10 % ihres Lebens. Dazu +3 Beutelplätze. |
+| Schlüssel | Feldlager | Heilt dabei alle Helden um 5 % ihres Lebens. Dazu +3 Beutelplätze. |
 | Entweder | Marschbefehl | Alle anderen Helden warten 2 Sekunden weniger auf ihre Fähigkeiten. |
 | oder | Steh auf! | Holt einmal pro Stufe einen gefallenen Helden mit 40 % Leben zurück. |
 | Großmeister | Großmeister | Bollwerk ist ein Viertel schneller wieder bereit. Dazu +5 Beutelplätze. |
@@ -164,8 +164,8 @@ Jeder Held hat zwei Partner. Stehen beide auf dem Feld, haben sie zusammen einen
 | Entweder | Rudel | Alle anderen Helden warten 2 Sekunden weniger auf ihre Fähigkeiten. |
 | oder | Pfeilsturm | Trifft gleichzeitig alle Gegner für 100 % Angriff. |
 | Meister | Zeitriss | Fähigkeiten laden 25 % schneller. Dazu +5 Beutelplätze. |
-| Schlüssel | Tarnung | Gibt allen Helden einen Schild über 15 % ihres Lebens. Dazu +3 Beutelplätze. |
-| Entweder | Feldküche | Heilt dabei alle Helden um 10 % ihres Lebens. |
+| Schlüssel | Tarnung | Gibt allen Helden einen Schild über 8 % ihres Lebens. Dazu +3 Beutelplätze. |
+| Entweder | Feldküche | Heilt dabei alle Helden um 5 % ihres Lebens. |
 | oder | Rettungstrupp | Holt einmal pro Stufe einen gefallenen Helden mit 40 % Leben zurück. |
 | Großmeister | Großmeister | Jagdfieber ist ein Viertel schneller wieder bereit. Dazu +5 Beutelplätze. |
 | Ohne Ende | Ohne Grenzen | Jagdfieber wirkt 2 % stärker, dazu 1 % mehr Angriff und Leben. Dieser Knoten hat kein Ende. |
@@ -231,7 +231,7 @@ Jeder Held hat zwei Partner. Stehen beide auf dem Feld, haben sie zusammen einen
 | oder | Eiskomet | Danach kracht es von oben: 90 % zusätzlich auf das Ziel, die Hälfte auf Gegner daneben. |
 | Meister | Zeitriss | Fähigkeiten laden 25 % schneller. Dazu +5 Beutelplätze. |
 | Schlüssel | Kältebrand | Getroffene nehmen 6 Sekunden lang 20 % mehr Schaden, von allen Helden. Dazu +3 Beutelplätze. |
-| Entweder | Eispanzer | Gibt allen Helden einen Schild über 15 % ihres Lebens. |
+| Entweder | Eispanzer | Gibt allen Helden einen Schild über 8 % ihres Lebens. |
 | oder | Eiszeit | Erreicht jeden Gegner im Kampf und macht 25 % mehr Schaden. |
 | Großmeister | Großmeister | Frostnova ist ein Viertel schneller wieder bereit. Dazu +5 Beutelplätze. |
 | Ohne Ende | Ohne Grenzen | Frostnova wirkt 2 % stärker, dazu 1 % mehr Angriff und Leben. Dieser Knoten hat kein Ende. |
@@ -248,7 +248,7 @@ Jeder Held hat zwei Partner. Stehen beide auf dem Feld, haben sie zusammen einen
 
 | Fähigkeit | Was sie tut | Wert zu Beginn | Wartezeit |
 |---|---|---|---|
-| **Heilendes Licht** | Heilt alle Helden. | 16 % Leben | 7 s |
+| **Heilendes Licht** | Heilt alle Helden. | 8 % Leben | 7 s |
 | **Heiliger Zorn** | Lichtstrahl auf ein Ziel. | 300 % Angriff | 8 s |
 | **Segen** | Erhöht den Angriff der Gruppe. | +25 %, 7 s | 18 s |
 | **Andacht** | Fähigkeiten laden dauerhaft schneller. | +2 % Fähigkeitstempo je Punkt | immer aktiv |
@@ -264,11 +264,11 @@ Jeder Held hat zwei Partner. Stehen beide auf dem Feld, haben sie zusammen einen
 
 | Knoten | Name | Wirkung |
 |---|---|---|
-| Schlüssel | Schutzengel | Gibt allen Helden einen Schild über 15 % ihres Lebens. Dazu +3 Beutelplätze. |
+| Schlüssel | Schutzengel | Gibt allen Helden einen Schild über 8 % ihres Lebens. Dazu +3 Beutelplätze. |
 | Entweder | Auferstehung | Holt einmal pro Stufe einen gefallenen Helden mit 40 % Leben zurück. |
 | oder | Blendung | Trifft gleichzeitig alle Gegner für 100 % Angriff. |
 | Meister | Phönix | Steht mit 30 % Leben wieder auf. Rettet pro Stufe nur einen Helden der Gruppe. Dazu +5 Beutelplätze. |
-| Schlüssel | Lichtflut | Heilt dabei alle Helden um 10 % ihres Lebens. Dazu +3 Beutelplätze. |
+| Schlüssel | Lichtflut | Heilt dabei alle Helden um 5 % ihres Lebens. Dazu +3 Beutelplätze. |
 | Entweder | Beseelt | Alle anderen Helden warten 2 Sekunden weniger auf ihre Fähigkeiten. |
 | oder | Erhabenheit | Danach machen alle Helden 5 Sekunden lang 15 % mehr Schaden. |
 | Großmeister | Großmeister | Heilendes Licht ist ein Viertel schneller wieder bereit. Dazu +5 Beutelplätze. |
@@ -280,11 +280,11 @@ Jeder Held hat zwei Partner. Stehen beide auf dem Feld, haben sie zusammen einen
 |---|---|---|
 | Schlüssel | Gleißen | Trifft auch die zwei nächsten Gegner, mit 60 % Stärke. Dazu +3 Beutelplätze. |
 | Entweder | Himmelssäule | Danach kracht es von oben: 90 % zusätzlich auf das Ziel, die Hälfte auf Gegner daneben. |
-| oder | Gnade | Jeder Treffer heilt den Helden um 4 % seines Lebens. |
+| oder | Gnade | Jeder Treffer heilt den Helden um 2 % seines Lebens. |
 | Meister | Titanentöter | +60 % Schaden gegen Bosse. Dazu +5 Beutelplätze. |
 | Schlüssel | Heiliges Feuer | Getroffene erleiden in den nächsten 4 Sekunden noch einmal 40 % des Schadens. Dazu +3 Beutelplätze. |
 | Entweder | Urteil | Doppelter Schaden gegen Gegner unter 35 % Leben. |
-| oder | Göttliche Gunst | Heilt dabei alle Helden um 10 % ihres Lebens. |
+| oder | Göttliche Gunst | Heilt dabei alle Helden um 5 % ihres Lebens. |
 | Großmeister | Großmeister | Heiliger Zorn ist ein Viertel schneller wieder bereit. Dazu +5 Beutelplätze. |
 | Ohne Ende | Ohne Grenzen | Heiliger Zorn wirkt 2 % stärker, dazu 1 % mehr Angriff und Leben. Dieser Knoten hat kein Ende. |
 
@@ -293,10 +293,10 @@ Jeder Held hat zwei Partner. Stehen beide auf dem Feld, haben sie zusammen einen
 | Knoten | Name | Wirkung |
 |---|---|---|
 | Schlüssel | Langer Segen | Wirkt 60 % länger. Dazu +3 Beutelplätze. |
-| Entweder | Gebet | Heilt dabei alle Helden um 10 % ihres Lebens. |
+| Entweder | Gebet | Heilt dabei alle Helden um 5 % ihres Lebens. |
 | oder | Erleuchtung | Alle anderen Helden warten 2 Sekunden weniger auf ihre Fähigkeiten. |
 | Meister | Zeitriss | Fähigkeiten laden 25 % schneller. Dazu +5 Beutelplätze. |
-| Schlüssel | Geweihter Schild | Gibt allen Helden einen Schild über 15 % ihres Lebens. Dazu +3 Beutelplätze. |
+| Schlüssel | Geweihter Schild | Gibt allen Helden einen Schild über 8 % ihres Lebens. Dazu +3 Beutelplätze. |
 | Entweder | Strafgericht | Trifft gleichzeitig alle Gegner für 100 % Angriff. |
 | oder | Wunder | Holt einmal pro Stufe einen gefallenen Helden mit 40 % Leben zurück. |
 | Großmeister | Großmeister | Segen ist ein Viertel schneller wieder bereit. Dazu +5 Beutelplätze. |
@@ -336,7 +336,7 @@ Jeder Held hat zwei Partner. Stehen beide auf dem Feld, haben sie zusammen einen
 | Meister | Titanentöter | +60 % Schaden gegen Bosse. Dazu +5 Beutelplätze. |
 | Schlüssel | Schattenklon | Schlägt kurz darauf ein zweites Mal zu, mit halber Stärke. Dazu +3 Beutelplätze. |
 | Entweder | Vergiftete Klinge | Getroffene erleiden in den nächsten 4 Sekunden noch einmal 40 % des Schadens. |
-| oder | Rauchschleier | Gibt dem Helden einen Schild über 20 % seines Lebens. |
+| oder | Rauchschleier | Gibt dem Helden einen Schild über 10 % seines Lebens. |
 | Großmeister | Großmeister | Meucheln ist ein Viertel schneller wieder bereit. Dazu +5 Beutelplätze. |
 | Ohne Ende | Ohne Grenzen | Meucheln wirkt 2 % stärker, dazu 1 % mehr Angriff und Leben. Dieser Knoten hat kein Ende. |
 
@@ -348,7 +348,7 @@ Jeder Held hat zwei Partner. Stehen beide auf dem Feld, haben sie zusammen einen
 | Entweder | Aufschlitzen | Getroffene erleiden in den nächsten 4 Sekunden noch einmal 40 % des Schadens. |
 | oder | Klingensturm | Erreicht jeden Gegner im Kampf und macht 25 % mehr Schaden. |
 | Meister | Doppelschlag | 25 % Chance, sofort erneut zuzuschlagen. Dazu +5 Beutelplätze. |
-| Schlüssel | Adernschnitt | Jeder Treffer heilt den Helden um 4 % seines Lebens. Dazu +3 Beutelplätze. |
+| Schlüssel | Adernschnitt | Jeder Treffer heilt den Helden um 2 % seines Lebens. Dazu +3 Beutelplätze. |
 | Entweder | Tödlicher Fächer | Doppelter Schaden gegen Gegner unter 35 % Leben. |
 | oder | Fußfallen | Der Boden bleibt 4 Sekunden lang gefährlich für alle Gegner, die darauf stehen. |
 | Großmeister | Großmeister | Klingenfächer ist ein Viertel schneller wieder bereit. Dazu +5 Beutelplätze. |
@@ -397,7 +397,7 @@ Jeder Held hat zwei Partner. Stehen beide auf dem Feld, haben sie zusammen einen
 | Knoten | Name | Wirkung |
 |---|---|---|
 | Schlüssel | Endlosdrehung | Schlägt kurz darauf ein zweites Mal zu, mit halber Stärke. Dazu +3 Beutelplätze. |
-| Entweder | Blutspur | Jeder Treffer heilt den Helden um 4 % seines Lebens. |
+| Entweder | Blutspur | Jeder Treffer heilt den Helden um 2 % seines Lebens. |
 | oder | Orkan | Erreicht jeden Gegner im Kampf und macht 25 % mehr Schaden. |
 | Meister | Doppelschlag | 25 % Chance, sofort erneut zuzuschlagen. Dazu +5 Beutelplätze. |
 | Schlüssel | Glühender Stahl | Getroffene erleiden in den nächsten 4 Sekunden noch einmal 40 % des Schadens. Dazu +3 Beutelplätze. |
@@ -415,7 +415,7 @@ Jeder Held hat zwei Partner. Stehen beide auf dem Feld, haben sie zusammen einen
 | oder | Lavaspalte | Der Boden bleibt 4 Sekunden lang gefährlich für alle Gegner, die darauf stehen. |
 | Meister | Kettenreaktion | Besiegte Gegner explodieren für 80 % Angriff. Dazu +5 Beutelplätze. |
 | Schlüssel | Erdbeben | Erreicht jeden Gegner im Kampf und macht 25 % mehr Schaden. Dazu +3 Beutelplätze. |
-| Entweder | Steinhaut | Gibt dem Helden einen Schild über 20 % seines Lebens. |
+| Entweder | Steinhaut | Gibt dem Helden einen Schild über 10 % seines Lebens. |
 | oder | Rissige Rüstung | Getroffene nehmen 6 Sekunden lang 20 % mehr Schaden, von allen Helden. |
 | Großmeister | Großmeister | Erdspalter ist ein Viertel schneller wieder bereit. Dazu +5 Beutelplätze. |
 | Ohne Ende | Ohne Grenzen | Erdspalter wirkt 2 % stärker, dazu 1 % mehr Angriff und Leben. Dieser Knoten hat kein Ende. |
@@ -424,11 +424,11 @@ Jeder Held hat zwei Partner. Stehen beide auf dem Feld, haben sie zusammen einen
 
 | Knoten | Name | Wirkung |
 |---|---|---|
-| Schlüssel | Zweite Luft | Heilt dabei alle Helden um 10 % ihres Lebens. Dazu +3 Beutelplätze. |
+| Schlüssel | Zweite Luft | Heilt dabei alle Helden um 5 % ihres Lebens. Dazu +3 Beutelplätze. |
 | Entweder | Dauerrausch | Wirkt 60 % länger. |
 | oder | Kampfschrei | Trifft gleichzeitig alle Gegner für 100 % Angriff. |
 | Meister | Vampirfürst | +8 % Lebensraub. Dazu +5 Beutelplätze. |
-| Schlüssel | Dickes Fell | Gibt allen Helden einen Schild über 15 % ihres Lebens. Dazu +3 Beutelplätze. |
+| Schlüssel | Dickes Fell | Gibt allen Helden einen Schild über 8 % ihres Lebens. Dazu +3 Beutelplätze. |
 | Entweder | Raserei | Alle anderen Helden warten 2 Sekunden weniger auf ihre Fähigkeiten. |
 | oder | Nicht tot genug | Holt einmal pro Stufe einen gefallenen Helden mit 40 % Leben zurück. |
 | Großmeister | Großmeister | Blutrausch ist ein Viertel schneller wieder bereit. Dazu +5 Beutelplätze. |
@@ -446,7 +446,7 @@ Jeder Held hat zwei Partner. Stehen beide auf dem Feld, haben sie zusammen einen
 
 | Fähigkeit | Was sie tut | Wert zu Beginn | Wartezeit |
 |---|---|---|---|
-| **Seelensturm** | Trifft alle in der Nähe. Jede Seele heilt die Gruppe um 4 %. | 250 % Angriff | 7 s |
+| **Seelensturm** | Trifft alle in der Nähe. Jede Seele heilt die Gruppe um 2 %. | 250 % Angriff | 7 s |
 | **Verfall** | Lässt das Ziel 5 Sekunden lang verrotten. | 500 % Angriff | 6 s |
 | **Knochenspeer** | Durchbohrt bis zu 3 Gegner. | 240 % Angriff | 9 s |
 | **Seelenernte** | Dauerhaft Lebensraub. | +0,5 % Lebensraub je Punkt | immer aktiv |
@@ -462,7 +462,7 @@ Jeder Held hat zwei Partner. Stehen beide auf dem Feld, haben sie zusammen einen
 
 | Knoten | Name | Wirkung |
 |---|---|---|
-| Schlüssel | Seelenraub | Jeder Treffer heilt den Helden um 4 % seines Lebens. Dazu +3 Beutelplätze. |
+| Schlüssel | Seelenraub | Jeder Treffer heilt den Helden um 2 % seines Lebens. Dazu +3 Beutelplätze. |
 | Entweder | Echo der Toten | Schlägt kurz darauf ein zweites Mal zu, mit halber Stärke. |
 | oder | Letzter Atemzug | Doppelter Schaden gegen Gegner unter 35 % Leben. |
 | Meister | Vampirfürst | +8 % Lebensraub. Dazu +5 Beutelplätze. |
@@ -482,7 +482,7 @@ Jeder Held hat zwei Partner. Stehen beide auf dem Feld, haben sie zusammen einen
 | Meister | Kettenreaktion | Besiegte Gegner explodieren für 80 % Angriff. Dazu +5 Beutelplätze. |
 | Schlüssel | Zweite Welle | Schlägt kurz darauf ein zweites Mal zu, mit halber Stärke. Dazu +3 Beutelplätze. |
 | Entweder | Siechtum | Betäubt Getroffene 1 Sekunde länger, Bosse nur kurz. |
-| oder | Pestmahl | Jeder Treffer heilt den Helden um 4 % seines Lebens. |
+| oder | Pestmahl | Jeder Treffer heilt den Helden um 2 % seines Lebens. |
 | Großmeister | Großmeister | Verfall ist ein Viertel schneller wieder bereit. Dazu +5 Beutelplätze. |
 | Ohne Ende | Ohne Grenzen | Verfall wirkt 2 % stärker, dazu 1 % mehr Angriff und Leben. Dieser Knoten hat kein Ende. |
 
@@ -496,7 +496,7 @@ Jeder Held hat zwei Partner. Stehen beide auf dem Feld, haben sie zusammen einen
 | Meister | Kettenblitz | 20 % der Treffer springen auf 3 weitere Gegner über (60 % Schaden). Dazu +5 Beutelplätze. |
 | Schlüssel | Knochenkäfig | Betäubt Getroffene 1 Sekunde länger, Bosse nur kurz. Dazu +3 Beutelplätze. |
 | Entweder | Zweiter Speer | Schlägt kurz darauf ein zweites Mal zu, mit halber Stärke. |
-| oder | Knochenpanzer | Gibt dem Helden einen Schild über 20 % seines Lebens. |
+| oder | Knochenpanzer | Gibt dem Helden einen Schild über 10 % seines Lebens. |
 | Großmeister | Großmeister | Knochenspeer ist ein Viertel schneller wieder bereit. Dazu +5 Beutelplätze. |
 | Ohne Ende | Ohne Grenzen | Knochenspeer wirkt 2 % stärker, dazu 1 % mehr Angriff und Leben. Dieser Knoten hat kein Ende. |
 
@@ -558,9 +558,9 @@ Jeder Held hat zwei Partner. Stehen beide auf dem Feld, haben sie zusammen einen
 |---|---|---|
 | Schlüssel | Turbo | Alle anderen Helden warten 2 Sekunden weniger auf ihre Fähigkeiten. Dazu +3 Beutelplätze. |
 | Entweder | Dauerlauf | Wirkt 60 % länger. |
-| oder | Energieschild | Gibt allen Helden einen Schild über 15 % ihres Lebens. |
+| oder | Energieschild | Gibt allen Helden einen Schild über 8 % ihres Lebens. |
 | Meister | Zeitriss | Fähigkeiten laden 25 % schneller. Dazu +5 Beutelplätze. |
-| Schlüssel | Wartung | Heilt dabei alle Helden um 10 % ihres Lebens. Dazu +3 Beutelplätze. |
+| Schlüssel | Wartung | Heilt dabei alle Helden um 5 % ihres Lebens. Dazu +3 Beutelplätze. |
 | Entweder | Überdruck | Trifft gleichzeitig alle Gegner für 100 % Angriff. |
 | oder | Notstart | Holt einmal pro Stufe einen gefallenen Helden mit 40 % Leben zurück. |
 | Großmeister | Großmeister | Übertaktung ist ein Viertel schneller wieder bereit. Dazu +5 Beutelplätze. |
@@ -578,7 +578,7 @@ Jeder Held hat zwei Partner. Stehen beide auf dem Feld, haben sie zusammen einen
 
 | Fähigkeit | Was sie tut | Wert zu Beginn | Wartezeit |
 |---|---|---|---|
-| **Wildwuchs** | Heilt alle Helden. | 11 % Leben | 9 s |
+| **Wildwuchs** | Heilt alle Helden. | 6 % Leben | 9 s |
 | **Dornenranken** | Hält alle Gegner in der Nähe fest. | 180 % Angriff | 11 s |
 | **Rindenhaut** | Senkt den Schaden der Gruppe. | −17 % Schaden, 6 s | 20 s |
 | **Urkraft** | Dauerhaft mehr Leben. | +5 % Leben je Punkt | immer aktiv |
@@ -594,11 +594,11 @@ Jeder Held hat zwei Partner. Stehen beide auf dem Feld, haben sie zusammen einen
 
 | Knoten | Name | Wirkung |
 |---|---|---|
-| Schlüssel | Rindenkleid | Gibt allen Helden einen Schild über 15 % ihres Lebens. Dazu +3 Beutelplätze. |
+| Schlüssel | Rindenkleid | Gibt allen Helden einen Schild über 8 % ihres Lebens. Dazu +3 Beutelplätze. |
 | Entweder | Neues Leben | Holt einmal pro Stufe einen gefallenen Helden mit 40 % Leben zurück. |
 | oder | Sporen | Trifft gleichzeitig alle Gegner für 100 % Angriff. |
 | Meister | Phönix | Steht mit 30 % Leben wieder auf. Rettet pro Stufe nur einen Helden der Gruppe. Dazu +5 Beutelplätze. |
-| Schlüssel | Blütenmeer | Heilt dabei alle Helden um 10 % ihres Lebens. Dazu +3 Beutelplätze. |
+| Schlüssel | Blütenmeer | Heilt dabei alle Helden um 5 % ihres Lebens. Dazu +3 Beutelplätze. |
 | Entweder | Frühling | Alle anderen Helden warten 2 Sekunden weniger auf ihre Fähigkeiten. |
 | oder | Kraft des Waldes | Danach machen alle Helden 5 Sekunden lang 15 % mehr Schaden. |
 | Großmeister | Großmeister | Wildwuchs ist ein Viertel schneller wieder bereit. Dazu +5 Beutelplätze. |
@@ -609,7 +609,7 @@ Jeder Held hat zwei Partner. Stehen beide auf dem Feld, haben sie zusammen einen
 | Knoten | Name | Wirkung |
 |---|---|---|
 | Schlüssel | Dickicht | Der Boden bleibt 4 Sekunden lang gefährlich für alle Gegner, die darauf stehen. Dazu +3 Beutelplätze. |
-| Entweder | Lebenssaft | Jeder Treffer heilt den Helden um 4 % seines Lebens. |
+| Entweder | Lebenssaft | Jeder Treffer heilt den Helden um 2 % seines Lebens. |
 | oder | Brennnesseln | Getroffene erleiden in den nächsten 4 Sekunden noch einmal 40 % des Schadens. |
 | Meister | Dornenpanzer | Wirft 60 % des erlittenen Schadens zurück. Dazu +5 Beutelplätze. |
 | Schlüssel | Wucherung | Erreicht jeden Gegner im Kampf und macht 25 % mehr Schaden. Dazu +3 Beutelplätze. |
@@ -622,11 +622,11 @@ Jeder Held hat zwei Partner. Stehen beide auf dem Feld, haben sie zusammen einen
 
 | Knoten | Name | Wirkung |
 |---|---|---|
-| Schlüssel | Regeneration | Heilt dabei alle Helden um 10 % ihres Lebens. Dazu +3 Beutelplätze. |
+| Schlüssel | Regeneration | Heilt dabei alle Helden um 5 % ihres Lebens. Dazu +3 Beutelplätze. |
 | Entweder | Uralte Rinde | Wirkt 60 % länger. |
 | oder | Dornenausbruch | Trifft gleichzeitig alle Gegner für 100 % Angriff. |
 | Meister | Zeitriss | Fähigkeiten laden 25 % schneller. Dazu +5 Beutelplätze. |
-| Schlüssel | Eichenhaut | Gibt allen Helden einen Schild über 15 % ihres Lebens. Dazu +3 Beutelplätze. |
+| Schlüssel | Eichenhaut | Gibt allen Helden einen Schild über 8 % ihres Lebens. Dazu +3 Beutelplätze. |
 | Entweder | Wachstumsschub | Alle anderen Helden warten 2 Sekunden weniger auf ihre Fähigkeiten. |
 | oder | Aus der Erde | Holt einmal pro Stufe einen gefallenen Helden mit 40 % Leben zurück. |
 | Großmeister | Großmeister | Rindenhaut ist ein Viertel schneller wieder bereit. Dazu +5 Beutelplätze. |

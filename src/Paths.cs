@@ -63,7 +63,7 @@ sealed partial class Game
         h.Lash(.6); Text(h, w.Ult.ToUpperInvariant(), col, 2); Add(Vfx.Ring, h.X, h.Y + 1, col, .8, 60); Add(Vfx.Aura, h.X, h.Y, col, 1, 12); Shake = Math.Max(Shake, .35);
         void Strike(Unit m, double mult, uint c, bool crit = false) { if (!m.Alive) return; double d = Roll(h, m, mult * p, out bool k); if (crit && !k) { d *= 1 + h.St.CritDmg / 100; k = true; } Hit(h, m, d, k, c, 2, false); }
         void All(double mult) { foreach (var m in foes) Strike(m, mult, col); }
-        void Heal(double part) { foreach (var x in team) if (x.Alive) { x.Hp = Math.Min(x.MaxHp, x.Hp + x.MaxHp * part); Text(x, "+" + Fmt.N(x.MaxHp * part), 0xFF7ED957); Add(Vfx.Aura, x.X, x.Y, col, 1, 11); } }
+        void Heal(double part) { foreach (var x in team) if (x.Alive) { Mend(x, x.MaxHp * part, "Super"); Text(x, "+" + Fmt.N(x.MaxHp * part), 0xFF7ED957); Add(Vfx.Aura, x.X, x.Y, col, 1, 11); } }
         void Freeze(double sec) { foreach (var m in foes) if (m.Alive) { m.Stun = Math.Max(m.Stun, m.Boss ? sec * .4 : sec); Interrupt(m); } }
         void Later(double t, Action a) => _later.Add((Time + t, () => { if (Mobs.Any(m => m.Alive)) a(); }));
         Unit? Any() { var l = Mobs.Where(m => m.Alive && m.Spawn <= 0).ToList(); return l.Count == 0 ? null : l[R.Next(l.Count)]; }
@@ -71,7 +71,7 @@ sealed partial class Game
         switch (id)
         {
             case 0: foreach (var m in foes) Add(Vfx.Pillar, m.X, m.Y, 0xFFFFF0A0, 1.1, 13); All(4.5); Heal(.25); foreach (var x in team) Protect(x, .2, col); break;
-            case 1: foreach (var m in foes) { Add(Vfx.Slash, m.X, m.Y + 9, col, .5, 22, 1); Add(Vfx.Bolt, m.X, m.Y + 8, col, .6, 6, 1, h.X, h.Y + 9); } int n = foes.Count; All(5.5); h.Hp = Math.Min(h.MaxHp, h.Hp + h.MaxHp * .08 * n); break;
+            case 1: foreach (var m in foes) { Add(Vfx.Slash, m.X, m.Y + 9, col, .5, 22, 1); Add(Vfx.Bolt, m.X, m.Y + 8, col, .6, 6, 1, h.X, h.Y + 9); } int n = foes.Count; All(5.5); Mend(h, h.MaxHp * .08 * n, "Super"); break;
             case 2: Add(Vfx.Whirl, h.X, h.Y + 6, col, 1, 20); for (int i = 0; i < 18; i++) Later(.15 + i * .16, () => { if (!h.Alive || Any() is not { } m) return; h.Lash(.3); Shots.Add(new Shot { From = h, Target = m, X = h.X + 5, Y = h.Y + 7 + R.Next(8), Dmg = Roll(h, m, 1.1 * p, out bool k), Crit = k, Color = col, Arrow = true }); }); break;
             case 3: for (int i = 0; i < 3; i++) { Add(Vfx.Wolf, h.X - 10 - i * 34, h.Y, col, 1.5 + i * .2, 12, 1, Math.Min(T.W, h.X + 190), 0); Later(.55 + i * .35, () => { foreach (var m in Mobs.ToList()) if (m.Alive) { Add(Vfx.Claw, m.X, m.Y + 8, col, .35, 12, 1); m.Sear(h, h.Atk * .2 * p, 4, 0xFFE04060); Strike(m, 1.7, col); } }); } break;
             case 4: for (int i = 0; i < 8; i++) Later(i * .3, () => { if (Any() is not { } m) return; float x = m.X; uint c = R.Next(2) == 0 ? col : 0xFFFFE27A; Add(Vfx.Meteor, x, T.At(x) + 4, c, .5, 6); _later.Add((Time + .45, () => { Add(Vfx.Explosion, x, T.At(x) + 6, c, .6, 26); Shake = Math.Max(Shake, .15); Splash(x, 2.4, 36, c); })); }); break;
@@ -80,7 +80,7 @@ sealed partial class Game
             case 7: foreach (var m in foes) { Add(Vfx.Pillar, m.X, m.Y, 0xFFFF7A30, 1.2, 12); Add(Vfx.Explosion, m.X, m.Y + 6, col, .8, 22); m.Sear(h, h.Atk * p, 4, col); } All(3); break;
             case 8: h.Veil = 2.6; for (int i = 0; i < 10; i++) Later(.1 + i * .22, () => { if (!h.Alive || Mobs.Where(m => m.Alive && m.Spawn <= 0).MinBy(m => m.Hp) is not { } m) return; Add(Vfx.Slash, m.X, m.Y + 8, R.Next(2) == 0 ? col : 0xFFFFFFFF, .25, 15, R.Next(2) * 2 - 1); Strike(m, 1.5, col); }); break;
             case 9: var t = foes.MaxBy(m => m.Hp)!; Add(Vfx.Beam, h.X, h.Y + 8, col, .5, 3, 1, t.X, t.Y + 8); Add(Vfx.Slash, t.X, t.Y + 9, 0xFFFFFFFF, .5, 26); Add(Vfx.Explosion, t.X, t.Y + 8, col, .6, 24); Strike(t, 16, col, true); break;
-            case 10: h.Big = 9; Add(Vfx.Explosion, h.X, h.Y + 8, col, .7, 26); h.Hp = Math.Min(h.MaxHp, h.Hp + h.MaxHp * .3); foreach (var m in foes) if (!m.Boss) { m.Stun = Math.Max(m.Stun, .8); Interrupt(m); } All(1); break;
+            case 10: h.Big = 9; Add(Vfx.Explosion, h.X, h.Y + 8, col, .7, 26); Mend(h, h.MaxHp * .3, "Super"); foreach (var m in foes) if (!m.Boss) { m.Stun = Math.Max(m.Stun, .8); Interrupt(m); } All(1); break;
             case 11: foreach (var m in foes) { Add(Vfx.Crack, m.X, T.At(m.X), col, 1.6, 26); Add(Vfx.Explosion, m.X, m.Y + 6, col, .7, 24); if (Zones.Count < 5) Zones.Add(new Zone { X = m.X, Power = .3 * p, By = h, Color = col, Seed = R.Next(9999) }); } All(3.5); break;
             case 12: foreach (var m in foes) { Add(Vfx.Ice, m.X, T.At(m.X), col, 2.2, 28); m.Mark = 6; } Freeze(2.5); All(4); break;
             case 13: foreach (var m in foes) { Add(Vfx.Breath, h.X, h.Y + 9, col, .9, 12, 1, m.X, m.Y + 7); m.Venom(h, h.Atk * 8 * p / 5, 5); } All(.6); break;

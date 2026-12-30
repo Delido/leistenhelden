@@ -57,17 +57,17 @@ static class Data
     static SkillDef S(string n, string d, Kind k, double cd, double p, double e, uint c, Stat s = Stat.Atk) => new(n, d, k, cd, p, e, c, s);
     public static readonly ClassDef[] Classes =
     [
-        new("Ritter", "Schild der Gruppe", 1.7, .8, 1.8, .9, 15, 0, 0xFFCDD5E2,
+        new("Ritter", "Schild der Gruppe", 1.7, .9, 1.8, .9, 15, 0, 0xFFCDD5E2,
         [ S("Schildstoß", "Trifft ein Ziel und betäubt es.", Kind.Single, 7, 1.8, 1.5, 0xFF6FA8F0), S("Rundumhieb", "Trifft alle Gegner in der Nähe.", Kind.Aoe, 9, 1.4, 0, 0xFFCDD5E2),
           S("Bollwerk", "Senkt den Schaden der Gruppe.", Kind.BuffDef, 18, .25, 5, 0xFF6FA8F0), S("Eisenhaut", "Dauerhaft mehr Leben.", Kind.Passive, 0, 5, 0, 0xFF6FA8F0, Stat.Hp) ]),
-        new("Waldläufer", "Schwächt die Gegner", .9, 1.25, .8, 1.25, 120, 0, 0xFFFFD75E,
+        new("Waldläufer", "Schwächt die Gegner", .9, 1.33, .8, 1.25, 120, 0, 0xFFFFD75E,
         [ S("Pfeilhagel", "Trifft alle in der Nähe. Sie machen 5 s lang 40 % weniger Schaden.", Kind.Aoe, 8, 1.5, 0, 0xFF7ED957), S("Giftpfeil", "Vergiftet das Ziel. Es macht 5 s lang 40 % weniger Schaden.", Kind.Poison, 6, 4.8, 5, 0xFF7ED957),
           S("Jagdfieber", "Erhöht das Tempo der Gruppe.", Kind.BuffSpeed, 20, .25, 6, 0xFFFFD75E), S("Adlerauge", "Dauerhaft mehr Krit-Chance.", Kind.Passive, 0, 1.5, 0, 0xFF7ED957, Stat.Crit) ]),
         new("Magier", "Flächenschaden", .75, 1.35, .6, .75, 110, 3, 0xFFB57BF5,
         [ S("Feuerball", "Explodiert in einer großen Fläche.", Kind.Aoe, 6, 1.75, 0, 0xFFF08A3C), S("Blitzkette", "Springt über bis zu 4 Gegner.", Kind.Chain, 8, 1.8, 4, 0xFF7DE8F2),
           S("Frostnova", "Friert alle Gegner kurz ein.", Kind.Aoe, 14, .9, 1.8, 0xFF4FA4F7), S("Arkane Macht", "Dauerhaft mehr Angriff.", Kind.Passive, 0, 4, 0, 0xFFB57BF5, Stat.Atk) ]),
         new("Priester", "Heilt die Gruppe", 1.0, .65, 1.0, .9, 95, 8, 0xFFFFE27A,
-        [ S("Heilendes Licht", "Heilt alle Helden.", Kind.Heal, 7, .16, 0, 0xFF7ED957), S("Heiliger Zorn", "Lichtstrahl auf ein Ziel.", Kind.Single, 8, 3.0, 0, 0xFFFFE27A),
+        [ S("Heilendes Licht", "Heilt alle Helden.", Kind.Heal, 7, .08, 0, 0xFF7ED957), S("Heiliger Zorn", "Lichtstrahl auf ein Ziel.", Kind.Single, 8, 3.0, 0, 0xFFFFE27A),
           S("Segen", "Erhöht den Angriff der Gruppe.", Kind.BuffAtk, 18, .25, 7, 0xFFFFD75E), S("Andacht", "Fähigkeiten laden dauerhaft schneller.", Kind.Passive, 0, 2, 0, 0xFFFFE27A, Stat.Cdr) ]),
         new("Schurke", "Kritische Einzelziele", 1.4, 1.25, 1.0, 1.4, 15, 15, 0xFF9AA3B5,
         [ S("Meucheln", "Gewaltiger Schlag auf ein Ziel.", Kind.Single, 7, 3.2, 0, 0xFFE04A55), S("Klingenfächer", "Trifft alle Gegner in der Nähe.", Kind.Aoe, 8, 2.8, 0, 0xFFCDD5E2),
@@ -76,22 +76,22 @@ static class Data
         [ S("Wirbelwind", "Trifft alle Gegner in der Nähe.", Kind.Aoe, 7, 2.1, 0, 0xFFF08A3C), S("Erdspalter", "Betäubt alle Gegner in der Nähe.", Kind.Aoe, 13, 1.3, 1.3, 0xFFA0673C),
           S("Blutrausch", "Erhöht das Tempo der Gruppe.", Kind.BuffSpeed, 18, .3, 6, 0xFFE04A55), S("Blutdurst", "Dauerhaft Lebensraub.", Kind.Passive, 0, .6, 0, 0xFFE04A55, Stat.Leech) ]),
         new("Nekromant", "Flüche und Seelenraub", .9, 1.4, .7, .8, 105, 35, 0xFF7ED957,
-        [ S("Seelensturm", "Trifft alle in der Nähe. Jede Seele heilt die Gruppe um 4 %.", Kind.Aoe, 7, 2.5, 0, 0xFF5CE0A0), S("Verfall", "Lässt das Ziel 5 Sekunden lang verrotten.", Kind.Poison, 6, 5, 5, 0xFF7ED957),
+        [ S("Seelensturm", "Trifft alle in der Nähe. Jede Seele heilt die Gruppe um 2 %.", Kind.Aoe, 7, 2.5, 0, 0xFF5CE0A0), S("Verfall", "Lässt das Ziel 5 Sekunden lang verrotten.", Kind.Poison, 6, 5, 5, 0xFF7ED957),
           S("Knochenspeer", "Durchbohrt bis zu 3 Gegner.", Kind.Chain, 9, 2.4, 3, 0xFFE8DFC4), S("Seelenernte", "Dauerhaft Lebensraub.", Kind.Passive, 0, .5, 0, 0xFF5CE0A0, Stat.Leech) ]),
         new("Mechaniker", "Bomben und Verstärkung", 1.05, 1.2, 1.1, 1.05, 100, 48, 0xFFF0B060,
         [ S("Streubombe", "Explodiert in einer großen Fläche.", Kind.Aoe, 8, 2.4, 0, 0xFFF08A3C), S("Tesla-Spule", "Blitz springt über bis zu 5 Gegner.", Kind.Chain, 9, 2, 5, 0xFF7DE8F2),
           S("Übertaktung", "Erhöht den Angriff der Gruppe.", Kind.BuffAtk, 20, .3, 7, 0xFFF0B060), S("Feinmechanik", "Dauerhaft mehr Angriffstempo.", Kind.Passive, 0, 2, 0, 0xFFF0B060, Stat.Speed) ]),
         new("Druide", "Natur, Heilung und Schutz", 1.05, 1.0, 1.0, .95, 90, 65, 0xFFB8C860,
-        [ S("Wildwuchs", "Heilt alle Helden.", Kind.Heal, 9, .11, 0, 0xFF7ED957), S("Dornenranken", "Hält alle Gegner in der Nähe fest.", Kind.Aoe, 11, 1.8, 1.1, 0xFF7ED957),
+        [ S("Wildwuchs", "Heilt alle Helden.", Kind.Heal, 9, .06, 0, 0xFF7ED957), S("Dornenranken", "Hält alle Gegner in der Nähe fest.", Kind.Aoe, 11, 1.8, 1.1, 0xFF7ED957),
           S("Rindenhaut", "Senkt den Schaden der Gruppe.", Kind.BuffDef, 20, .17, 6, 0xFFA0673C), S("Urkraft", "Dauerhaft mehr Leben.", Kind.Passive, 0, 5, 0, 0xFFB8C860, Stat.Hp) ]),
     ];
     /// <summary>Angriffe und Verstärkungen wachsen bis Rang 100. Heilung, Schutz und Dauerwirkungen haben mit 25 ihr Höchstmaß.</summary>
     public static int SkillMax(Kind k) => k is Kind.Passive or Kind.Heal or Kind.BuffDef ? 25 : 100;
     public static double SkillPower(SkillDef s, int lv) => s.Kind == Kind.Passive ? s.Power * lv : s.Kind is Kind.BuffAtk or Kind.BuffSpeed ? s.Power * (1 + .12 * (Math.Clamp(lv, 1, 25) - 1) + .02 * Math.Max(0, lv - 25)) : s.Power * (1 + .12 * Math.Max(0, lv - 1)) * (1 + .25 * (lv / 25));
     /// <summary>Anteil des Schadens, der bei einem Helden ankommt. Wer vorne steht, steckt mehr weg.</summary>
-    public static double Guard(int cls) => cls switch { 0 => .65, 4 => .8, 5 => .7, _ => 1 };
+    public static double Guard(int cls) => cls switch { 0 => .55, 4 => .75, 5 => .63, _ => 1 };
     /// <summary>Waldläufer: Pfeilhagel und Giftpfeil schwächen Getroffene so stark und so lange. Nekromant: So viel Leben bringt jede vom Seelensturm getroffene Seele der Gruppe.</summary>
-    public const double Weaken = .4, WeakenFor = 5, SoulHeal = .04;
+    public const double Weaken = .4, WeakenFor = 5, SoulHeal = .02, HealCap = .22;
     public static int PartySlots(int maxStage) => maxStage >= 60 ? 5 : maxStage >= 20 ? 4 : maxStage >= 5 ? 3 : 2;
 
     static MonsterDef[] V(string spr, double hp, double atk, double spd, float rng, params (string n, double hue, double sat, double li)[] v) =>
