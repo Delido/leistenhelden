@@ -79,13 +79,15 @@ sealed class Host : IDisposable
         float f = t.W / G.T.W; G.T = t; if (Math.Abs(f - 1) < .001f) return;
         G.Lead *= f; foreach (var u in G.Heroes.Concat(G.Mobs)) u.X *= f; foreach (var d in G.Drops) d.X *= f;
     }
+    int _pace = 30;
     void Frame()
     {
         double now = _sw.Elapsed.TotalSeconds, dt = Math.Min(now - _last, 300); _last = now;   // nach Standby höchstens 5 Minuten nachholen
-        bool vis = G.S.Set.Visible && !_fullscreen; G.Visual = vis || dt < .5; _acc += dt; if (dt > 1) G.Visual = false; const double st = 1 / 30.0; while (_acc >= st) { G.Tick(st); _acc -= st; }
+        bool vis = G.S.Set.Visible && !_fullscreen; G.Visual = vis || dt < .5; _acc += dt; if (dt > 1) G.Visual = false; const double st = 1 / 30.0; while (_acc >= st) { if (_acc < 2 * st) G.Mark(); G.Tick(st); _acc -= st; }
         G.Visual = true; if ((_fs -= dt) <= 0) { _fs = .5; _fullscreen = G.S.Set.HideFullscreen && IsFullscreen(); _strip.R.Behind = WindowBehind(); }
         if ((_save += dt) > 30) { _save = 0; G.S.Write(); }
-        _strip.R.PanelOpen = _panel.IsVisible; _strip.Panel = _panel.IsVisible ? _panel.Hwnd : IntPtr.Zero; _strip.Frame(dt, vis); _panel.Live(dt);
+        _strip.R.PanelOpen = _panel.IsVisible; _strip.Panel = _panel.IsVisible ? _panel.Hwnd : IntPtr.Zero; if (vis) G.Between(_acc / st, () => _strip.Frame(dt, true)); else _strip.Frame(dt, false); _panel.Live(dt);
+        int pace = vis && G.Busy ? 15 : 30; if (_pace != pace) { _pace = pace; _timer.Interval = TimeSpan.FromMilliseconds(pace); }   // doppelt so viele Bilder, solange sich etwas bewegt
         if (Perf) { _pf += _sw.Elapsed.TotalSeconds - now; if (++_pn == 300) { Program.Log($"Leistung: {_pf / 300 * 1000:0.00} ms je Bild, {300 / (now - _p0):0} Bilder/s"); _pn = 0; _pf = 0; _p0 = now; } }
     }
     /// <summary>Ist auf dem Spielbildschirm gerade ein Vollbildfenster zu sehen? Der Fokus darf dabei auf einem anderen Bildschirm liegen.</summary>

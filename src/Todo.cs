@@ -10,7 +10,7 @@ using System.Windows.Media;
 namespace Leistenhelden;
 
 /// <summary>Etwas, das der Spieler gerade tun kann. Alle roten Zahlen im Menü kommen von hier. Cls = Held oder -1, Sub = Unterseite beim Helden</summary>
-sealed record Todo(int Area, int Cls, int Sub, int N, string Text, Action Go);
+sealed record Todo(int Area, int Cls, int Sub, int N, string Text, Action Go, int Page = -1);
 
 sealed partial class Panel
 {
@@ -30,7 +30,7 @@ sealed partial class Panel
             if (free.Length > 0) l.Add(new(1, k, -1, free.Length, free.Length == 1 ? $"{n}: {free[0]} fehlt noch" : $"{n}: {free.Length} leere Plätze", () => { Pick(h, free[0]); ShowTab(1); }));
         }
         int fresh = S.Bag.Count(x => x.New && !used.Contains(x)); if (fresh > 0) l.Add(new(1, -1, -1, fresh, Count(fresh, "neues Teil", "neue Teile") + " ansehen", () => { _filter = -1; ShowTab(1); }));
-        if (G.WorldReady && G.Run == null) l.Add(new(2, -1, -1, 1, $"Weltboss ({Count(S.WorldTries, "Anlauf", "Anläufe")})", () => ShowTab(13)));
+        if (G.WorldReady && G.Run == null) l.Add(new(2, -1, -1, S.WorldSeen == S.WorldDay ? 0 : 1, $"Weltboss ({Count(S.WorldTries, "Anlauf", "Anläufe")})", () => ShowTab(13), 13));   // rot nur, bis man ihn heute einmal angesehen hat
         int quests = S.Quests.Count(q => G.QuestProgress(q) >= q.Goal) + Guide.Now(S).Count(a => Guide.Done(S, a)); if (quests > 0) l.Add(new(3, -1, -1, quests, Count(quests, "Belohnung", "Belohnungen") + " abholen", () => ShowTab(4)));
         if (Data.Open(S, "Sterne") && S.StarPoints > 0) l.Add(new(6, -1, -1, S.StarPoints, Count(S.StarPoints, "Stern", "Sterne") + " verteilen", () => ShowTab(11)));
         if (Up?.State == UpState.Found) l.Add(new(5, -1, -1, 1, $"Version {Up.New!.Version} ist da", () => ShowTab(10)));

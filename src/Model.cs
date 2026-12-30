@@ -9,7 +9,7 @@ namespace Leistenhelden;
 sealed class Affix { public Stat Stat; public double Value; }
 sealed class Item
 {
-    public Slot Slot; public int Cls, Shape, Mat, Level, Rarity, Power = -1; public List<Affix> Affixes = new(); public bool Locked, New = true; public int Rerolls, Set = -1;
+    public Slot Slot; public int Cls, Shape, Mat, Level, Rarity, Power = -1; public List<Affix> Affixes = new(); public bool Locked, New = true; public int Rerolls, Set = -1; public List<int> Gems = new();   // eingesetzte Edelsteine, Art * 100 + Stufe
     // Grundwerte skalieren wie die Monster, Seltenheit legt obendrauf
     double Main => Data.Scale(Level) * Data.RarityMul[Rarity] * (1 + Shape * .03);
     public double Atk => Slot switch { Slot.Waffe => 5 * Main, Slot.Handschuhe => 1.2 * Main, Slot.Ring => 1.5 * Main, Slot.Amulett => 1 * Main, _ => 0 };
@@ -36,8 +36,10 @@ sealed class Save
     public long Kills, Bosses, ItemsFound, Rolls, Fusions, ChestsClicked, FocusDone; public double PlaySeconds;
     public List<HeroSave> Heroes = new(); public List<int> Party = [0, 1]; public List<Item> Bag = new(); public int[] Upgrades = new int[6]; public int[] Pets = new int[6]; public int Pet = -1;
     public int Keys = 3, KeyEscrow, Tower, AutoDungeon = -1, BestGem; public double KeyTime; public int[] Dungeon = new int[6]; public Dictionary<int, int> Gems = new(); public List<Quest> Quests = new();
-    public int[] Stars = new int[Leistenhelden.Stars.Count]; public int StarTotal => BestStage + BestStage / 5 + Achieved.Count + Tower / 2; public int StarPoints => Math.Max(0, StarTotal - Stars.Sum()); public double Fame; public int FameStage; public HashSet<string> Owned = new(); public bool Has(string u) => Owned.Contains(u); public int BagSize => 150 + (Has("bag1") ? 50 : 0) + (Has("bag2") ? 100 : 0); public int KeyMax => Has("keys") ? 20 : 10;
-    public int WorldDay, WorldKind, WorldTries, WorldPaid, WorldLvl; public double WorldHp; public long WorldKills; public int[] Relics = new int[7]; public int[] Mats = new int[9]; public int ForgeRank = 1; public double ForgeXp; public long Crafted; public long StagesCleared, DungeonsDone, Elites, QuestsDone;
+    public int[] Stars = new int[Leistenhelden.Stars.Count]; public int StarTotal => BestStage + BestStage / 5 + Achieved.Count + Tower / 2; public int StarPoints => Math.Max(0, StarTotal - Stars.Sum()); public double Fame; public int FameStage; public HashSet<string> Owned = new(); public bool Has(string u) => Owned.Contains(u); public int BagTree => Math.Min(140, Heroes.Sum(Leistenhelden.Tree.BagOf)); public int BagFame => (Has("bag1") ? 50 : 0) + (Has("bag2") ? 100 : 0); public int BagSize => 60 + BagTree + BagFame;
+    /// <summary>Wurde der Beutel kleiner als sein Inhalt, bleibt der Inhalt trotzdem liegen, bis er von selbst weniger wird</summary>
+    public int BagKeep; public void KeepBag() { if (Bag.Count > BagSize) BagKeep = Bag.Count; } public int KeyMax => Has("keys") ? 20 : 10;
+    public int WorldDay, WorldSeen, WorldKind, WorldTries, WorldPaid, WorldLvl; public double WorldHp; public long WorldKills; public int[] Relics = new int[7]; public int[] Mats = new int[9]; public int ForgeRank = 1; public double ForgeXp; public long Crafted; public long StagesCleared, DungeonsDone, Elites, QuestsDone;
     public double EventIn = 120, ShopLeft; public List<Offer> Shop = new(); public long Events, Goblins, CursesBeaten, Bought;
     public Dictionary<string, long> Bestiary = new(); public HashSet<string> Achieved = new(), Aims = new(); public DateTime LastSeen = DateTime.UtcNow; public Settings Set = new();
 
@@ -46,13 +48,14 @@ sealed class Save
     /// <summary>Läuft das Spiel mit eigenem Ordner für den Spielstand, also im Test?</summary>
     public static bool Test => Environment.GetEnvironmentVariable("TD_DATA") is { Length: > 0 };
     public static string FileName => Path.Combine(Dir, "save.json");
-    public static Save New() { var s = new Save { Version = 4 }; for (int i = 0; i < Data.Classes.Length; i++) s.Heroes.Add(new HeroSave { Cls = i }); return s; }
+    public static Save New() { var s = new Save { Version = 5 }; for (int i = 0; i < Data.Classes.Length; i++) s.Heroes.Add(new HeroSave { Cls = i }); return s; }
     public string ToJson() => JsonSerializer.Serialize(this, Opt);
     public static Save? FromJson(string j) { var s = JsonSerializer.Deserialize<Save>(j, Opt); if (s == null || s.Heroes.Count is < 6) return null; while (s.Heroes.Count < Data.Classes.Length) s.Heroes.Add(new HeroSave { Cls = s.Heroes.Count });
         if (s.Version < 2) { s.Version = 2; for (int g = 4; g < s.BestStage; g += 5) { s.Fame += g % 10 == 9 ? 3 : 1; s.FameStage = g + 1; } s.Fame += s.Achieved.Count * .5; int lv = s.Heroes.Take(6).Min(h => h.Level); foreach (var h in s.Heroes.Skip(6)) h.Level = Math.Max(h.Level, lv); }   // Ruhm und Level nachtragen
         if (s.Version < 3) { s.Version = 3; s.Set.AutoEquip = false; }   // Ausrüstung sucht man jetzt selbst aus
-        s.Version = 4; foreach (var h in s.Heroes) if (h.Tree.Length != Tree.Count) { var old = h.Tree; h.Tree = new int[Tree.Count]; if (old.Length != 27) continue; for (int n = 0; n < 27; n++) { int k = n / 9 * Tree.PerPath + n % 9; h.Tree[k] = Tree.Big(k) ? old[n] : old[n] >= 2 ? Tree.Ranks : old[n] * 3; } if (h.Tree.Sum() > h.Level) h.Tree = new int[Tree.Count]; }   // Skillbaum: neun Knoten je Pfad wurden achtzehn
+        bool small = s.Version < 5; s.Version = 5; foreach (var h in s.Heroes) if (h.Tree.Length != Tree.Count) { var old = h.Tree; h.Tree = new int[Tree.Count]; if (old.Length != 27) continue; for (int n = 0; n < 27; n++) { int k = n / 9 * Tree.PerPath + n % 9; h.Tree[k] = Tree.Big(k) ? old[n] : old[n] >= 2 ? Tree.Ranks : old[n] * 3; } if (h.Tree.Sum() > h.Level) h.Tree = new int[Tree.Count]; }   // Skillbaum: neun Knoten je Pfad wurden achtzehn
         if (s.Stars.Length != Leistenhelden.Stars.Count) s.Stars = new int[Leistenhelden.Stars.Count];
+        if (small) s.KeepBag();   // der Beutel fängt jetzt kleiner an, dabei geht nichts verloren
         return s; }
     public static Save Load()
     {
@@ -92,7 +95,7 @@ sealed class HeroStats
         for (int i = 0; i < 7; i++)
         {
             var it = swap != null && (int)swap.Slot == i ? swap : h.Gear[i]; if (it == null) continue;
-            atk += it.Atk; hp += it.Hp; def += it.Def; foreach (var a in it.Affixes) add[(int)a.Stat] += a.Value; if (it.Power >= 0) r.Powers.Add(it.Power); if (it.Set >= 0) sets[it.Set]++;
+            atk += it.Atk; hp += it.Hp; def += it.Def; foreach (var a in it.Affixes) add[(int)a.Stat] += a.Value; foreach (int g in it.Gems) add[(int)Data.Gems[g / 100].Stat] += Data.InlayBonus(g); if (it.Power >= 0) r.Powers.Add(it.Power); if (it.Set >= 0) sets[it.Set]++;
         }
         for (int i = 0; i < 4; i++) if (c.Skills[i].Kind == Kind.Passive) add[(int)c.Skills[i].Stat] += c.Skills[i].Power * h.Skills[i];
         if (s.Pet >= 0 && s.Pets[s.Pet] > 0) add[(int)Data.Pets[s.Pet].Stat] += Data.PetBonus(s.Pet, s.Pets[s.Pet]);

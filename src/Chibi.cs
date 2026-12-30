@@ -36,8 +36,9 @@ static class Chibi
     const string Bark = "....kkkkkkkkkkk.....|...kLlLlLLlLlLLk....|..k11kLl2LL2k33k....|..k122k2e2e23k33k...|..ksskk222223kkssk..|...kkNNNnnNNNNkkk...|....k1122222333k....|...k112222223334k...|...k1122l22L3344k...|...klLlLLlLLlLLLk...|....kkkkkkkkkkkk....";
     const string Fur = "...kkkkkkkkkkkk.....|..kENEkssSkNENEk....|.kssNkkssnkkENssk...|.ksskNnssnSNksSsk...|.kSskssNyNSSkkSSk...|..kkkNNyyyNNNkkk....|....kEENENEENEk.....|....kkNEkkENkk......|.....knnNkknnNk.....|.....kkkkkkkkkk.....";
     static readonly string[] Bodies = [Armor, Tunic, Robe, Robe, Rogue, Fur, Robe, Apron, Bark];
-    const string PlateStep = "...kgggGk..kggGGk...|..khggGk...khggGk...|..kkkkkk...kkkkkk...", PlatePass = "......kggGGk........|......khggGGk.......|......kkkkkkk.......";
-    const string BootStep = "....kkNNkkkNNkk.....|...knnNk...knnNk....|...kkkkk...kkkkk....", BootPass = "....kkkkNNNkkkk.....|......knnnNk........|......kkkkkk........";
+    // Ein einzelnes Bein. Beim Laufen steht ein Fuß und wandert nach hinten, der andere schwingt gehoben nach vorn.
+    const string PlateLeg = "kgggGk|khggGk|kkkkkk", BootLeg = ".kNNk.|knnNk.|kkkkk.";
+    static readonly int[] Stride = [4, 2, 0, -2, -4, -2, 1, 3], Lift = [0, 0, 0, 0, 0, 1, 1, 1];
 
     static readonly string[] Heads =
     [
@@ -98,8 +99,8 @@ static class Chibi
     /// <param name="aura">Leuchtfarbe seltener Waffen oder 0</param>
     public static uint[] Draw(int cls, int frame, int skin, int mat, uint aura)
     {
-        var o = new uint[W * H]; var look = skin >= 10 ? Looks[cls * 2 + skin / 10 - 1] : null; skin %= 10; bool plate = look != null ? look.Body == Armor : cls == 0; string[] head = (look?.Head ?? Heads[cls]).Split('|'), body = (look?.Body ?? Bodies[cls]).Split('|'); bool walk = frame is >= 8 and < 16, hit = frame >= 16, robe = body.Length == 11, caster = cls is 2 or 3 or 6 or 8; int q = hit ? frame - 16 : 0, phase = walk ? (frame - 8) / 2 : 0;   // 0/2 Schritt, 1/3 Durchgang
-        int up = walk && phase % 2 == 1 ? 1 : 0, sink = !walk && !hit && frame >= 4 ? 1 : 0, dx = hit ? Lean[q] : 0; var d = Dress[skin]; bool blink = frame == 7;
+        var o = new uint[W * H]; var look = skin >= 10 ? Looks[cls * 2 + skin / 10 - 1] : null; skin %= 10; bool plate = look != null ? look.Body == Armor : cls == 0; string[] head = (look?.Head ?? Heads[cls]).Split('|'), body = (look?.Body ?? Bodies[cls]).Split('|'); bool walk = frame is >= 8 and < 16, hit = frame >= 16, robe = body.Length == 11, caster = cls is 2 or 3 or 6 or 8; int q = hit ? frame - 16 : 0, step = walk ? frame - 8 : 0;
+        int up = walk && step % 4 is 1 or 2 ? 1 : 0, sink = !walk && !hit && frame >= 4 ? 1 : 0, dx = hit ? Lean[q] : 0; var d = Dress[skin]; bool blink = frame == 7;
         uint Col(char c)
         {
             if (look != null) { if (c == 'a') return look.Accent[0]; if (c == 'A') return look.Accent[1]; if (c == 'b') return look.Eye; if (look.Skin.Length > 0) { if (c is 's' or 'n' || c == 'x' && blink) return look.Skin[0]; if (c is 'S' or 'N') return look.Skin[1]; } if (d.Length == 0) { if (c is >= '1' and <= '4') return look.Cloth[c - '1']; if (c == 'h') return look.Metal[0]; if (c == 'g') return look.Metal[1]; if (c == 'G') return look.Metal[2]; if (c == 'y') return look.Trim[0]; if (c == 'Y') return look.Trim[1]; } }
@@ -108,8 +109,14 @@ static class Chibi
         }
         void Rows(IReadOnlyList<string> r, int x0, int y0, int from, int to) { for (int y = from; y < to; y++) for (int x = 0; x < r[y].Length; x++) { char c = r[y][x]; int yy = y0 + y, xx = x0 + x; if (c != '.' && yy >= 0 && yy < H && xx >= 0 && xx < W) o[yy * W + xx] = Col(c); } }
         int split = body.Length - 3, top = H - body.Length; if (look != null) Behind(look, o, Col, frame, dx, up - sink, top, top - head.Length + 1 - up + sink);
-        if (robe) { int sway = walk ? phase switch { 0 => 1, 2 => -1, _ => 0 } : 0; Rows(body, Ox + sway, top, split, body.Length); }
-        else if (walk || hit && q is >= 2 and < 5) Rows((plate ? phase % 2 == 0 ? PlateStep : PlatePass : phase % 2 == 0 ? BootStep : BootPass).Split('|'), Ox, H - 3, 0, 3); else Rows(body, Ox, top, split, body.Length);
+        if (robe) { // der Saum schwingt, unten weiter als oben
+            for (int r = split; r < body.Length; r++) Rows(body, Ox + (walk ? (int)Math.Round(Math.Sin(step * Math.PI / 4) * (r - split + 1) * .55) : 0), top, r, r + 1); }
+        else if (walk || hit && q is >= 2 and < 5) {
+            var leg = (plate ? PlateLeg : BootLeg).Split('|'); if (!plate) for (int x = 5; x < 15; x++) o[(H - 3) * W + Ox + x] = Pal['k'];
+            foreach (int f in new[] { (step + 4) % 8, step }) { Rows(leg, Ox + 7 + Stride[f], H - 3 - Lift[f], 0, 3); if (f != step) for (int i = (H - 4) * W; i < o.Length; i++) if (o[i] != 0) o[i] = Sprites.Mix(o[i], Pal['k'], .35); }   // das hintere Bein liegt im Schatten
+        }
+        else Rows(body, Ox, top, split, body.Length);
+        if (up > 0) Rows(body, Ox + dx, top, split - 1, split);   // beim Hochwippen bliebe sonst eine Zeile leer
         Rows(body, Ox + dx, top - up, 0, split); Rows(head, Ox + dx, top - head.Length + 1 - up + sink, 0, head.Length);
         // Waffe als eigene Ebene mit Kontur
         var (wp, ww, wh) = Sprites.WeaponGrid(cls, mat, aura); double hx = Ox + 17.5 + dx, hy = H - 7.5 - up + sink; uint[] l; if (cls == 1) l = Rotate(wp, ww, wh, 1, 5, 0, W, H, Ox + 14 + (hit ? q is 2 or 3 ? -2 : -1 : 0), H - 8 - up + sink); else l = Rotate(wp, ww, wh, 3, wh - 3, -(hit ? (caster ? Cast : Swing)[q] : 0), W, H, hx, hy);

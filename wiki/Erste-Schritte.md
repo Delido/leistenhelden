@@ -6,7 +6,7 @@
 
 ## Was die roten Zahlen bedeuten
 
-Eine rote Zahl heißt: Hier kannst du gerade etwas tun. Fahr mit der Maus über den Bereich, dann steht dort, was genau.
+Eine rote Zahl heißt: Hier kannst du gerade etwas tun. Fahr mit der Maus über den Bereich, dann steht dort, was genau. Beim Weltboss verschwindet sie, sobald du ihn an dem Tag einmal angesehen hast.
 
 ## Was sich wann öffnet
 

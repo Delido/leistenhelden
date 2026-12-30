@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Controls.Primitives;
@@ -33,11 +34,15 @@ sealed partial class Panel : Window
         <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ButtonBase">
           <Grid><Rectangle Fill="#0C0A12" Margin="3,0"/><Rectangle Fill="#0C0A12" Margin="0,3"/>
             <Border x:Name="o" Margin="3" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
-            <Grid><Border BorderBrush="#40FFFFFF" BorderThickness="2,2,0,0"/><Border BorderBrush="#50000000" BorderThickness="0,0,2,2"/><Border x:Name="h" Opacity="0" Background="#30FFFFFF"/><ContentPresenter x:Name="c" Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/></Grid></Border></Grid>
+            <Grid><Border BorderBrush="#58FFFFFF" BorderThickness="2,2,0,0"/><Border x:Name="l" BorderBrush="#60000000" BorderThickness="0,0,2,4"/><Border x:Name="h" Opacity="0" Background="#28FFFFFF"/>
+              <DockPanel x:Name="c" Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
+                <Image x:Name="i" DockPanel.Dock="Left" Stretch="None" Margin="0,0,8,0" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="NearestNeighbor" Source="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"/><ContentPresenter VerticalAlignment="Center"/></DockPanel></Grid></Border>
+            <Border x:Name="g" Margin="1" BorderBrush="#FFF3C0" BorderThickness="2" Opacity="0" IsHitTestVisible="False"/></Grid>
           <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="h" Property="Opacity" Value="1"/></Trigger>
+            <Trigger Property="Tag" Value="{x:Null}"><Setter TargetName="i" Property="Visibility" Value="Collapsed"/></Trigger>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="h" Property="Opacity" Value="1"/><Setter TargetName="g" Property="Opacity" Value=".75"/></Trigger>
             <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="h" Property="Opacity" Value=".6"/></Trigger>
-            <Trigger Property="IsPressed" Value="True"><Setter TargetName="c" Property="RenderTransform"><Setter.Value><TranslateTransform Y="2"/></Setter.Value></Setter></Trigger>
+            <Trigger Property="IsPressed" Value="True"><Setter TargetName="l" Property="BorderThickness" Value="0,0,2,1"/><Setter TargetName="c" Property="RenderTransform"><Setter.Value><TranslateTransform Y="3"/></Setter.Value></Setter></Trigger>
             <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.42"/></Trigger>
           </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
       </Style>
@@ -106,7 +111,7 @@ sealed partial class Panel : Window
     }
     /// <summary>Beutel gesehen: Beim Verlassen verschwinden die Neu-Marken</summary>
     void Seen() { if (_tab == 1) foreach (var x in S.Bag) x.New = false; }
-    public void ShowTab(int i) { if (i != _tab) { Seen(); _confirmRebirth = _confirmReset = false; _note = ""; } _tab = i; _scroll = null; Refresh(); }
+    public void ShowTab(int i) { if (i != _tab) { Seen(); _confirmRebirth = _confirmReset = false; _note = ""; } _tab = i; _scroll = null; if (i == 13) S.WorldSeen = S.WorldDay; Refresh(); }
     void Refresh()
     {
         double off = _scroll?.VerticalOffset ?? 0; _rev = G.Rev; _live.Clear(); _anim.Clear(); _spots.Clear(); _tiles.Clear(); if (_drag != null) EndDrag(); Ui.Show(_tab); _back.InvalidateVisual(); _todo = Todos();
@@ -122,7 +127,15 @@ sealed partial class Panel : Window
     // ---------- Bausteine ----------
     static readonly FontFamily Body = new("Segoe UI Variable Text, Segoe UI");
     static TextBlock T(string s, double size = 13, Brush? c = null, bool bold = false, double top = 0) { bool head = bold && size >= 14; return new() { Text = s.Replace(" %", "\u00A0%"), FontSize = head ? size + 1 : size < 14 ? size + 1 : size, FontFamily = head && size > 16 ? Head : Body, Foreground = c ?? (head ? GoldText : Txt), FontWeight = head ? FontWeights.Bold : bold ? FontWeights.SemiBold : FontWeights.Normal, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, top, 0, 0) }; }
-    Button Btn(object c, Action a, bool on = false, bool enabled = true, double radius = 15) { var b = new Button { Content = c, IsEnabled = enabled, Tag = new CornerRadius(radius), Style = (Style)Resources["b"], Background = Grad(Sprites.Mix(Ui.Card, 0xFFFFFFFF, .2), Sprites.Mix(Ui.Card, 0xFFFFFFFF, .1)) }; if (on && c is string) { b.Background = Grad(Sprites.Mix(Ui.Accent, 0xFFFFFFFF, .2), Ui.Accent, Sprites.Mix(Ui.Accent, Ui.Card, .25)); b.Foreground = B(0xFF1A1208); b.FontWeight = FontWeights.Bold; } else if (on) { b.Background = OnFill; b.BorderBrush = OnLine; b.BorderThickness = new Thickness(2); } b.Click += (_, _) => a(); return b; }
+    Button Btn(object c, Action a, bool on = false, bool enabled = true, double radius = 15) { var b = new Button { Content = c, IsEnabled = enabled, Style = (Style)Resources["b"], Background = Shade(Sprites.Mix(Sprites.Mix(Ui.Card, Ui.Accent, .16), 0xFFFFFFFF, .1)) }; if (on && c is string) { b.Background = Grad(Sprites.Mix(Ui.Accent, 0xFFFFFFFF, .2), Ui.Accent, Sprites.Mix(Ui.Accent, Ui.Card, .25)); b.Foreground = B(0xFF1A1208); b.FontWeight = FontWeights.Bold; } else if (on) { b.Background = OnFill; b.BorderBrush = OnLine; b.BorderThickness = new Thickness(2); } b.Click += (_, _) => a(); return b; }
+    static Brush Shade(uint c) => Grad(Sprites.Mix(c, 0xFFFFFFFF, .2), c, Sprites.Mix(c, Ui.Ink, .25));
+    /// <summary>Knopf mit eigener Farbe und kleinem Pixelbild. Die Farbe sagt, worum es geht: Rot zerstört, Violett ist Magie, Gold schützt, Blau legt ab.</summary>
+    static Button Look(Button b, uint col, string icon, uint tint = 0xFFF8F0DC) { b.Background = Shade(col); b.Tag = Bmp(Sprites.Small(icon, tint), 2); return b; }
+    const uint Red = 0xFF9A3440, Violet = 0xFF6A48B4, Gold = 0xFF8F6A1E, Blue = 0xFF35608C;
+    const string IcLock = "..11111..|.11...11.|.11...11.|111111111|111121111|111222111|111121111|111111111|.2222222.", IcOpen = "..11111..|.11...11.|.11......|111111111|111121111|111222111|111121111|111111111|.2222222.",
+        IcSmash = "11.....11|111...111|.111.111.|..11111..|...111...|..11111..|.111.111.|111...111|22.....22", IcFuse = "1...1...1|11..1..11|.11.1.11.|..11111..|...111...|.........|..11111..|.1112111.|..22222..",
+        IcDown = "...111...|...111...|...111...|1111111..|.111111..|..1111...|...11....|111111111|222222222", IcUp = "....1....|...111...|..11111..|.1111111.|...111...|...111...|...111...|111111111|222222222", IcDie = "111111111|1.......1|1.1...1.1|1.......1|1...1...1|1.......1|1.1...1.1|1.......1|222222222",
+        IcGem = "..11111..|.1w1.121.|1ww111121|111111122|.1111122.|..11122..|...112...|....2....|.........", IcSwap = "......1..|......11.|11111111.|......11.|..1...1..|.11......|.22222222|.22......|..2......";
     static Border Box(UIElement c, double pad = 14, Brush? line = null) { var p = new Plate { Child = c, Padding = new Thickness(pad + 3) }; if (line is SolidColorBrush q) p.Metal = q.Color; return p; }
     static StackPanel V(params UIElement[] c) { var p = new StackPanel(); foreach (var e in c) p.Children.Add(e); return p; }
     static StackPanel H(params UIElement[] c) { var p = new StackPanel { Orientation = Orientation.Horizontal }; foreach (var e in c) p.Children.Add(e); return p; }
@@ -153,6 +166,7 @@ sealed partial class Panel : Window
         if (i != null)
         {
             TextBlock Mark(string s, Brush c, double fs) => new() { Text = s, FontSize = fs, FontWeight = FontWeights.Bold, Foreground = c }; void Put(UIElement e, HorizontalAlignment ha) => g.Children.Add(new Border { Child = e, Background = B(0xD00E0A07), CornerRadius = new CornerRadius(3), Padding = new Thickness(3, 0, 3, 1), HorizontalAlignment = ha, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(5) });
+            if (i.Gems.Count > 0) { var st = H(); foreach (int q in i.Gems) st.Children.Add(Pic(Sprites.GemIcon(q / 100), 1)); g.Children.Add(new Border { Child = st, Background = B(0xD00E0A07), Padding = new Thickness(1), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(5) }); }
             if (i.New) Put(Mark("NEU", Accent, 9), HorizontalAlignment.Right); if (owner >= 0) Put(Bust(owner, 0, 1), HorizontalAlignment.Left);
         }
         var b = Btn(g, a, false, true, 10); b.Opacity = dim; b.Width = b.Height = size + 5; b.Padding = new Thickness(0); b.Margin = new Thickness(0, 0, 6, 6); b.Background = i != null ? (Brush)new RadialGradientBrush(C(Sprites.Mix(Ui.Card, Data.RarityColor[i.Rarity], .62)), C(Sprites.Mix(Ui.Pit, Data.RarityColor[i.Rarity], .1))) : Grad(Ui.Pit, Ui.Deep); b.BorderBrush = on ? Txt : i != null ? Grad(Sprites.Mix(Data.RarityColor[i.Rarity], 0xFFFFFFFF, .35), Data.RarityColor[i.Rarity], Sprites.Mix(Data.RarityColor[i.Rarity], 0xFF000000, .5)) : Line; b.BorderThickness = new Thickness(on || i is { Rarity: >= 3 } ? 2 : 1);
@@ -170,8 +184,9 @@ sealed partial class Panel : Window
     static void AddStats(StackPanel p, Item i)
     {
         if (i.Atk > 0) p.Children.Add(Row("Angriff", "+" + Fmt.N(i.Atk))); if (i.Hp > 0) p.Children.Add(Row("Leben", "+" + Fmt.N(i.Hp))); if (i.Def > 0) p.Children.Add(Row("Rüstung", "+" + Fmt.N(i.Def)));
-        foreach (var a in i.Affixes) p.Children.Add(Row(Data.Stats[(int)a.Stat].Name, $"+{Num(a.Value)} %", Accent)); if (i.Power >= 0) p.Children.Add(T($"{Data.Powers[i.Power].Name}: {Data.Powers[i.Power].Desc}", 12, B(0xFFFFE27A), false, 6)); if (i.Set >= 0) p.Children.Add(T("Set: " + Data.Sets[i.Set].Name, 12, Good, true, 6));
+        foreach (var a in i.Affixes) p.Children.Add(Row(Data.Stats[(int)a.Stat].Name, $"+{Num(a.Value)} %", Accent)); GemLines(p, i); if (i.Power >= 0) p.Children.Add(T($"{Data.Powers[i.Power].Name}: {Data.Powers[i.Power].Desc}", 12, B(0xFFFFE27A), false, 6)); if (i.Set >= 0) p.Children.Add(T("Set: " + Data.Sets[i.Set].Name, 12, Good, true, 6));
     }
+    static void GemLines(StackPanel p, Item i) { foreach (int q in i.Gems) { var d = Data.Gems[q / 100]; p.Children.Add(Row($"{d.Name} {q % 100}: {Data.Stats[(int)d.Stat].Name}", $"+{Num(Data.InlayBonus(q))} %", B(Sprites.Mix(d.Color, 0xFFFFFFFF, .3)))); } }
     static string SetText(SetDef d, int n) => $"2 Teile: +{Num(d.V2)} % {Data.Stats[(int)d.S2].Name}\n4 Teile: +{Num(d.V4)} % {Data.Stats[(int)d.S4].Name}\n6 Teile: {Data.Powers[d.Power].Name}";
 
     // ---------- Helden ----------
@@ -248,9 +263,9 @@ sealed partial class Panel : Window
             int k = i, q = h.Gems[i]; bool op = i < h.GemSlots; var b = Btn(q > 0 ? V(Pic(Sprites.GemIcon(q / 100), 3), T($"Stufe {q % 100}", 11, Dim)) : T(op ? "Leer" : $"Level {Data.GemSlots[i]}", 12, Dim), () => Do(() => { if (_gemSlot == k && q > 0) G.SetGem(h, k, 0); _gemSlot = k; }), _gemSlot == i && op, op, 10); b.Width = 78; b.Height = 78; b.Padding = new Thickness(2); b.Margin = new Thickness(0, 0, 8, 0); if (q > 0) b.ToolTip = $"{Data.Gems[q / 100].Name}: +{Num(Data.GemBonus(q / 100, q % 100))} % {Data.Stats[(int)Data.Gems[q / 100].Stat].Name}. Erneut klicken zum Entfernen."; row.Children.Add(b);
         }
         var bag = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) }; foreach (var (k, n) in S.Gems.OrderByDescending(x => x.Key % 100).ThenBy(x => x.Key)) { int key = k; var gd = Data.Gems[k / 100]; var b = Btn(V(Pic(Sprites.GemIcon(k / 100), 2), T($"St. {k % 100}  ×{n}", 11, Dim)), () => Do(() => G.SetGem(h, _gemSlot, key)), false, _gemSlot < h.GemSlots, 9); b.Padding = new Thickness(7, 5, 7, 4); b.Margin = new Thickness(0, 0, 6, 6); b.ToolTip = $"{gd.Name}: +{Num(Data.GemBonus(k / 100, k % 100))} % {Data.Stats[(int)gd.Stat].Name}"; bag.Children.Add(b); }
-        var act = H(Btn("Beste einsetzen", () => Do(G.AutoGems)), Pad(Btn(S.Has("fuse") ? "Je 2 verschmelzen" : "Je 3 verschmelzen", () => Do(() => G.MergeGems())), 6)); act.Margin = new Thickness(0, 10, 0, 0);
+        var act = H(Look(Btn("Beste einsetzen", () => Do(G.AutoGems)), Violet, IcGem), Pad(Look(Btn(S.Has("fuse") ? "Je 2 verschmelzen" : "Je 3 verschmelzen", () => Do(() => G.MergeGems())), Violet, IcFuse), 6)); act.Margin = new Thickness(0, 10, 0, 0);
         if (S.Gems.Count == 0 && h.Gems.All(q => q == 0)) return V(row, T("Hier kommen später Edelsteine hinein. Im Moment gibt es nichts zu tun.", 14, Txt, true, 10), T($"Der erste Platz öffnet sich mit Level {Data.GemSlots[0]}. Edelsteine findest du in der Kristallhöhle, im Turm und als Belohnung für Aufträge.", 13, Dim, false, 4));
-        return V(row, T("Wähle eine Fassung und dann einen Edelstein.", 12, Dim, false, 8), S.Gems.Count > 0 ? bag : T("Noch keine Edelsteine im Vorrat. Es gibt sie in der Kristallhöhle, im Turm und für Aufträge.", 13, Dim, false, 8), act);
+        return V(row, T($"Wähle eine Fassung und dann einen Edelstein. Auch Ausrüstung hat Fassungen, ab der Seltenheit {Data.Rarities[2]}: Teil anklicken, dann „Edelsteine“.", 12, Dim, false, 8), S.Gems.Count > 0 ? bag : T("Noch keine Edelsteine im Vorrat. Es gibt sie in der Kristallhöhle, im Turm und für Aufträge.", 13, Dim, false, 8), act);
     }
     FrameworkElement Skins(HeroSave h)
     {
@@ -293,9 +308,10 @@ sealed partial class Panel : Window
         if (items.Count == 0) list.Children.Add(T("Hier liegt gerade nichts.", 13, Dim));
         Group($"Kann getragen werden von: {name}", "Fahr drüber zum Vergleichen, zieh es zum Anlegen.", Txt, items.Where(x => Game.Fits(hero, x)).ToList(), 1); Group("Waffen für andere Helden", "Das kleine Bild zeigt, wer sie tragen kann.", Dim, items.Where(x => !Game.Fits(hero, x)).ToList(), .6);
         var mh = new DockPanel { Margin = new Thickness(0, 0, 0, 8) }; string[] sorts = ["Neueste", "Seltenheit", "Stufe", "Platz"]; var so = Btn("Zuerst: " + sorts[_sort], () => Do(() => _sort = (_sort + 1) % 4)); so.ToolTip = "Sortierung wechseln"; so.Padding = new Thickness(10, 4, 10, 4); so.Margin = new Thickness(6, 0, 0, 0); DockPanel.SetDock(so, Dock.Right); mh.Children.Add(so); if (_filter >= 0) { var b = Btn("Ganzen Beutel zeigen", () => Do(() => _filter = -1)); b.Padding = new Thickness(10, 4, 10, 4); DockPanel.SetDock(b, Dock.Right); mh.Children.Add(b); } mh.Children.Add(T(_filter < 0 ? "Beutel" : $"Beutel: {(Slot)_filter}", 16, null, true));
-        var act = new WrapPanel { Margin = new Thickness(0, 9, 0, 0) }; void A(string n, string tip, Action a) { var b = Btn(n, () => Do(a)); b.Padding = new Thickness(9, 5, 9, 5); b.ToolTip = tip + "\nGesperrte Teile bleiben verschont."; b.Margin = new Thickness(0, 0, 5, 0); act.Children.Add(b); }
-        A("Je 3 verschmelzen", "Macht aus 3 Teilen gleicher Seltenheit ein selteneres", () => { var at = Places(S.Bag); int n = G.FuseAll(); _note = n > 0 ? $"{n}-mal verschmolzen." : "Dafür brauchst du 3 Teile gleicher Seltenheit."; if (n > 0) Melt(G.Melted.ToList(), G.Forged.ToList(), n == 1 ? "VERSCHMOLZEN" : $"{n}-MAL VERSCHMOLZEN", at); }); A("Gewöhnliche zerlegen", "Verwandelt alles Gewöhnliche in Staub", () => Smash(S.Bag.Where(x => x.Rarity <= 0).ToList())); A("Bis Seltene zerlegen", "Verwandelt alles bis einschließlich Selten in Staub. Seltene geben dazu Schmiedematerial.", () => Smash(S.Bag.Where(x => x.Rarity <= 2).ToList()));
-        var foot = V(Cols(10, (GridLength.Auto, T($"{S.Bag.Count} / {S.BagSize}", 12, S.Bag.Count > S.BagSize * .9 ? Bad : Dim)), (Star(), Progress(S.Bag.Count / (double)S.BagSize, S.Bag.Count > S.BagSize * .9 ? Bad : Accent, 5))), act, T(_note.Length > 0 ? _note : "Zurück in den Beutel ziehen legt ein Teil ab. Doppelklick legt an.", 12, _note.Length > 0 ? Good : Dim, false, 7)); foot.Margin = new Thickness(0, 8, 0, 0);
+        var act = new WrapPanel { Margin = new Thickness(0, 9, 0, 0) }; void A(string n, string tip, Action a, uint col, string ic) { var b = Look(Btn(n, () => Do(a)), col, ic); b.Padding = new Thickness(10, 6, 11, 8); b.ToolTip = tip + "\nGesperrte Teile bleiben verschont."; b.Margin = new Thickness(0, 0, 6, 6); act.Children.Add(b); }
+        A("Je 3 verschmelzen", $"Macht aus 3 Teilen gleicher Seltenheit ein selteneres, zurzeit höchstens {Data.Rarities[G.RarityMax]}. Je weiter du kommst, desto seltener.", () => { var at = Places(S.Bag); int n = G.FuseAll(); _note = n > 0 ? $"{n}-mal verschmolzen." : S.Bag.Where(x => !x.Locked && x.Rarity >= G.RarityMax).GroupBy(x => x.Rarity).Any(x => x.Count() > 2) ? $"Seltener als {Data.Rarities[G.RarityMax]} geht erst auf späteren Stufen." : "Dafür brauchst du 3 Teile gleicher Seltenheit."; if (n > 0) Melt(G.Melted.ToList(), G.Forged.ToList(), n == 1 ? "VERSCHMOLZEN" : $"{n}-MAL VERSCHMOLZEN", at); }, Violet, IcFuse); A("Gewöhnliche zerlegen", "Verwandelt alles Gewöhnliche in Staub", () => Smash(S.Bag.Where(x => x.Rarity <= 0).ToList()), Red, IcSmash); A("Bis Seltene zerlegen", "Verwandelt alles bis einschließlich Selten in Staub. Seltene geben dazu Schmiedematerial.", () => Smash(S.Bag.Where(x => x.Rarity <= 2).ToList()), Red, IcSmash);
+        var room = T($"{S.Bag.Count} / {S.BagSize}", 12, S.Bag.Count > S.BagSize * .9 ? Bad : Dim); room.Background = Brushes.Transparent; room.ToolTip = $"60 Grundplätze\n+{S.BagTree} aus den Skillbäumen (Schlüssel- und Meisterknoten, höchstens 140)\n+{S.BagFame} durch Ruhm" + (S.Bag.Count > S.BagSize ? "\nDein Beutel ist übervoll. Es bleibt alles liegen, aber neue Funde verdrängen das Schwächste." : "\nIst er voll, wird das Schwächste zu Staub.");
+        var foot = V(Cols(10, (GridLength.Auto, room), (Star(), Progress(S.Bag.Count / (double)S.BagSize, S.Bag.Count > S.BagSize * .9 ? Bad : Accent, 5))), act, T(_note.Length > 0 ? _note : "Zurück in den Beutel ziehen legt ein Teil ab. Doppelklick legt an.", 12, _note.Length > 0 ? Good : Dim, false, 7)); foot.Margin = new Thickness(0, 8, 0, 0);
         var mid = new DockPanel(); var mh2 = new Border { Child = mh }; mid.Children.Add(mh2); DockPanel.SetDock(mh2, Dock.Top); DockPanel.SetDock(foot, Dock.Bottom); mid.Children.Add(foot); mid.Children.Add(Scroll(list));
         var wornBox = worn; var bagBox = Box(mid, 12); var bagLit = new Border { Child = bagBox };
         _spots.Add(new(wornBox, i => Game.Fits(hero, i), i => Give(hero, i), i => rows[i.Slot])); _spots.Add(new(bagLit, i => !S.Bag.Contains(i), i => { var w = S.Heroes.First(h => h.Gear.Contains(i)); G.Unequip(w, i.Slot); _note = $"{Data.ItemName(i)} liegt wieder im Beutel."; }, _ => mh2));
@@ -316,10 +332,10 @@ sealed partial class Panel : Window
         else { var ti = V(T(Data.ItemName(i), 15, rc, true), T($"{Data.Rarities[i.Rarity]} · Stufe {i.Level} · {i.Slot}", 12, Dim)); ti.VerticalAlignment = VerticalAlignment.Center; p.Children.Add(Cols(12, (Px(76), Frame(i, 76)), (Star(), ti))); }
         // Nur sagen, wer es trägt oder tragen kann
         if (owner != null || !usable) p.Children.Add(new Border { Child = Mid(T(owner != null ? $"Wird getragen von: {Data.Classes[owner.Cls].Name}" : $"Nur für: {Data.Classes[i.Cls].Name}", 15, Accent, true)), Background = B(Ui.Row), BorderBrush = Accent, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(3), Padding = new Thickness(8, 5, 8, 6), Margin = new Thickness(0, 12, 0, 0) });
-        Button Main(string n, Action a, bool red) { var b = Btn(n, () => Do(a), red); b.FontSize = 15; b.Height = 40; b.Margin = new Thickness(0, 8, 0, 0); b.HorizontalAlignment = HorizontalAlignment.Stretch; System.Windows.Automation.AutomationProperties.SetName(b, n); return b; }
-        if (owner != null) p.Children.Add(Main("Ablegen", () => G.Unequip(owner, i.Slot), false)); else if (usable) p.Children.Add(Main("Anlegen", () => { G.Equip(hero, i); _note = $"{name} trägt jetzt {Data.ItemName(i)}."; }, true)); else if (Data.Classes[i.Cls].UnlockStage <= S.BestStage) p.Children.Add(Main($"Zu {Data.Classes[i.Cls].Name} wechseln", () => { _hero = i.Cls; _filter = -1; }, false));
-        var tabs = H(); tabs.Margin = new Thickness(0, 12, 0, 0); string[] tn = ["Werte", "Würfel"]; for (int k = 0; k < 2; k++) { int q = k; var b = Btn(tn[k], () => Do(() => _itemTab = q), _itemTab == k, k == 0 || Data.Open(S, "Würfel")); b.Padding = new Thickness(11, 4, 11, 4); b.Margin = new Thickness(0, 0, 5, 0); if (k == 1) { b.ToolTip = b.IsEnabled ? "Zusatzwerte neu auslosen oder das Teil veredeln" : $"Ab Stufe {Data.StageName(4)}"; ToolTipService.SetShowOnDisabled(b, true); } tabs.Children.Add(b); } p.Children.Add(tabs);
-        if (_itemTab == 1 && Data.Open(S, "Würfel")) Dice(p, i, rc);
+        Button Main(string n, Action a, bool on, string ic) { var b = Btn(n, () => Do(a), on); if (on) b.Tag = Bmp(Sprites.Small(ic, 0xFF3A2A10), 2); else Look(b, Blue, ic); b.FontSize = 15; b.Height = 44; b.Margin = new Thickness(0, 8, 0, 0); b.HorizontalAlignment = HorizontalAlignment.Stretch; System.Windows.Automation.AutomationProperties.SetName(b, n); return b; }
+        if (owner != null) p.Children.Add(Main("Ablegen", () => G.Unequip(owner, i.Slot), false, IcDown)); else if (usable) p.Children.Add(Main("Anlegen", () => { G.Equip(hero, i); _note = $"{name} trägt jetzt {Data.ItemName(i)}."; }, true, IcUp)); else if (Data.Classes[i.Cls].UnlockStage <= S.BestStage) p.Children.Add(Main($"Zu {Data.Classes[i.Cls].Name} wechseln", () => { _hero = i.Cls; _filter = -1; }, false, IcSwap));
+        var tabs = H(); tabs.Margin = new Thickness(0, 12, 0, 0); string[] tn = ["Werte", "Würfel", "Edelsteine"]; foreach (int k in new[] { 0, 2, 1 }) { int q = k; var b = Btn(tn[k], () => Do(() => _itemTab = q), _itemTab == k, k != 1 || Data.Open(S, "Würfel")); b.Padding = new Thickness(11, 4, 11, 6); b.Margin = new Thickness(0, 0, 5, 0); if (k > 0 && _itemTab != k) b.Tag = Bmp(Sprites.Small(k == 1 ? IcDie : IcGem, k == 1 ? 0xFFF8F0DC : 0xFFC79BFF), 2); if (k == 1) { b.ToolTip = b.IsEnabled ? "Zusatzwerte neu auslosen oder das Teil veredeln" : $"Ab Stufe {Data.StageName(4)}"; ToolTipService.SetShowOnDisabled(b, true); } tabs.Children.Add(b); } p.Children.Add(tabs);
+        if (_itemTab == 1 && Data.Open(S, "Würfel")) Dice(p, i, rc); else if (_itemTab == 2) Inlays(p, i);
         else
         {
             if (owner == null && usable)
@@ -328,15 +344,15 @@ sealed partial class Panel : Window
                 p.Children.Add(Table(worn, i));
                 Extra("Angelegt", worn); Extra("Aus dem Beutel", i);
             }
-            else { p.Children.Add(T("Werte dieses Teils", 13, Txt, true, 12)); if (i.Atk > 0) p.Children.Add(Row("Angriff", "+" + Fmt.N(i.Atk))); if (i.Hp > 0) p.Children.Add(Row("Leben", "+" + Fmt.N(i.Hp))); if (i.Def > 0) p.Children.Add(Row("Rüstung", "+" + Fmt.N(i.Def))); foreach (var a in i.Affixes) p.Children.Add(Row(Data.Stats[(int)a.Stat].Name, $"+{Num(a.Value)} %")); Extra("Besonderheit", i); }
+            else { p.Children.Add(T("Werte dieses Teils", 13, Txt, true, 12)); if (i.Atk > 0) p.Children.Add(Row("Angriff", "+" + Fmt.N(i.Atk))); if (i.Hp > 0) p.Children.Add(Row("Leben", "+" + Fmt.N(i.Hp))); if (i.Def > 0) p.Children.Add(Row("Rüstung", "+" + Fmt.N(i.Def))); foreach (var a in i.Affixes) p.Children.Add(Row(Data.Stats[(int)a.Stat].Name, $"+{Num(a.Value)} %")); GemLines(p, i); Extra("Besonderheit", i); }
             void Extra(string h, Item? x)
             {
-                if (x == null || x.Power < 0 && x.Set < 0) return; p.Children.Add(T(h, 13, Txt, true, 12)); if (x.Power >= 0) p.Children.Add(T($"{Data.Powers[x.Power].Name}: {Data.Powers[x.Power].Desc}", 12, B(0xFFFFE27A), false, 3));
+                if (x == null || x.Power < 0 && x.Set < 0 && (x.Gems.Count == 0 || h == "Besonderheit")) return; p.Children.Add(T(h, 13, Txt, true, 12)); if (h != "Besonderheit") GemLines(p, x); if (x.Power >= 0) p.Children.Add(T($"{Data.Powers[x.Power].Name}: {Data.Powers[x.Power].Desc}", 12, B(0xFFFFE27A), false, 3));
                 if (x.Set >= 0) { int cnt = hero.Gear.Count(g => g?.Set == x.Set); p.Children.Add(T($"Set {Data.Sets[x.Set].Name} ({cnt} getragen)", 13, Accent, true, 5)); p.Children.Add(T(SetText(Data.Sets[x.Set], cnt), 12, Dim)); }
             }
         }
-        var w2 = new WrapPanel { Margin = new Thickness(14, 8, 14, 8) }; void A(string n, string tip, Action a, bool en = true) { var b = Btn(n, () => Do(a), false, en); b.ToolTip = tip; b.Margin = new Thickness(0, 0, 6, 0); w2.Children.Add(b); }
-        if (owner == null) A($"Zerlegen (+{Fmt.N(i.Dust)} Staub)", i.Rarity >= 2 ? $"Zerstört das Teil. Gibt Staub und {i.Rarity - 1} {Smithy.All[i.Level % 80 / 10].Name}" : "Zerstört das Teil und gibt Staub", () => { Smash([i]); _sel = null; }, !i.Locked); A(i.Locked ? "Entsperren" : "Sperren", "Gesperrte Teile werden nie zerlegt, verschmolzen oder automatisch ersetzt", () => i.Locked = !i.Locked);
+        var w2 = new WrapPanel { Margin = new Thickness(14, 8, 14, 8) }; void A(string n, string tip, Action a, uint col, string ic, bool en = true) { var b = Look(Btn(n, () => Do(a), false, en), col, ic); b.Padding = new Thickness(12, 6, 13, 8); b.ToolTip = tip; b.Margin = new Thickness(0, 0, 6, 0); w2.Children.Add(b); }
+        if (owner == null) A($"Zerlegen (+{Fmt.N(i.Dust)} Staub)", i.Rarity >= 2 ? $"Zerstört das Teil. Gibt Staub und {i.Rarity - 1} {Smithy.All[i.Level % 80 / 10].Name}" : "Zerstört das Teil und gibt Staub", () => { Smash([i]); _sel = null; }, Red, IcSmash, !i.Locked); A(i.Locked ? "Entsperren" : "Sperren", "Gesperrte Teile werden nie zerlegt, verschmolzen oder automatisch ersetzt", () => i.Locked = !i.Locked, i.Locked ? Gold : Blue, i.Locked ? IcOpen : IcLock);
         var d = new DockPanel(); DockPanel.SetDock(w2, Dock.Bottom); d.Children.Add(w2); d.Children.Add(new ScrollViewer { Content = p, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false }); return Box(d, 0, B(Sprites.Mix(Ui.Card, col, .5)));
     }
     /// <summary>Zusatzwerte mit Balken: wie nah ist der Wurf am Bestwert?</summary>
@@ -344,10 +360,30 @@ sealed partial class Panel : Window
     {
         foreach (var a in i.Affixes) { var d = Data.Stats[(int)a.Stat]; double m = 1 + i.Rarity * .12, q = (a.Value / m - d.Min) / (d.Max - d.Min); p.Children.Add(Row(d.Name, $"+{Num(a.Value)} %", q > .85 ? B(0xFFFFE27A) : Accent)); var pr = Progress(Math.Clamp(q, .03, 1), q > .85 ? B(0xFFFFE27A) : Accent, 3); pr.Margin = new Thickness(0, 2, 0, 3); pr.ToolTip = $"Möglich: {Num(d.Min * m)} bis {Num(d.Max * m)} %"; p.Children.Add(pr); }
     }
+    int _inlay;
+    /// <summary>Fassungen dieses Teils: Fassung wählen, dann einen Stein aus dem Vorrat</summary>
+    void Inlays(StackPanel p, Item i)
+    {
+        int n = Data.Sockets(i.Rarity); p.Children.Add(T("Fassungen", 13, Txt, true, 12)); if (n == 0) { p.Children.Add(T($"Dieses Teil hat keine. Fassungen gibt es ab der Seltenheit {Data.Rarities[2]}, ab {Data.Rarities[4]} sind es zwei und ab {Data.Rarities[6]} drei.", 13, Dim)); return; }
+        if (_inlay >= n) _inlay = 0; var row = H(); row.Margin = new Thickness(0, 6, 0, 0);
+        for (int k = 0; k < n; k++)
+        {
+            int at = k, q = k < i.Gems.Count ? i.Gems[k] : 0; var b = Btn(q > 0 ? V(Pic(Sprites.GemIcon(q / 100), 3), Center(T($"Stufe {q % 100}", 11, Dim))) : T("Leer", 12, Dim), () => Do(() => { if (_inlay == at && q > 0) G.Unlay(i, at); _inlay = at; }), _inlay == k); b.Width = b.Height = 78; b.Padding = new Thickness(2); b.Margin = new Thickness(0, 0, 8, 0); AutomationProperties.SetName(b, $"Fassung {k + 1}");
+            if (q > 0) b.ToolTip = $"{Data.Gems[q / 100].Name}: +{Num(Data.InlayBonus(q))} % {Data.Stats[(int)Data.Gems[q / 100].Stat].Name}. Gewählte Fassung noch einmal klicken: Stein herausnehmen."; row.Children.Add(b);
+        }
+        p.Children.Add(row); GemLines(p, i); p.Children.Add(T("In Ausrüstung wirkt ein Stein mit halber Kraft, jede Art passt einmal in jedes Teil. Herausnehmen kostet nichts, und beim Zerlegen bekommst du ihn zurück.", 12, Dim, false, 8));
+        p.Children.Add(T("Dein Vorrat", 13, Txt, true, 12)); if (S.Gems.Count == 0) { p.Children.Add(T("Leer. Edelsteine gibt es in der Kristallhöhle, im Turm, bei Kobolden und für Aufträge.", 12, Dim)); return; }
+        var bag = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) }; foreach (var (k, c) in S.Gems.OrderByDescending(x => x.Key % 100).ThenBy(x => x.Key))
+        {
+            int key = k; bool twice = i.Gems.Where((_, m) => m != _inlay).Any(g => g / 100 == k / 100); var d = Data.Gems[k / 100]; var b = Btn(V(Pic(Sprites.GemIcon(k / 100), 2), Center(T($"St. {k % 100}  ×{c}", 11, Dim))), () => Do(() => { if (G.Inlay(i, _inlay, key) && i.Gems.Count < n) _inlay = i.Gems.Count; }), false, !twice); b.Padding = new Thickness(7, 5, 7, 6); b.Margin = new Thickness(0, 0, 6, 6);
+            b.ToolTip = $"{d.Name}: +{Num(Data.InlayBonus(k))} % {Data.Stats[(int)d.Stat].Name}" + (twice ? "\nSteckt schon in diesem Teil." : ""); ToolTipService.SetShowOnDisabled(b, true); AutomationProperties.SetName(b, $"Stein: {d.Name} {k % 100}"); bag.Children.Add(b);
+        }
+        p.Children.Add(bag); var best = Look(Btn("Beste einsetzen", () => Do(() => G.InlayBest(i))), Violet, IcGem); best.HorizontalAlignment = HorizontalAlignment.Left; best.Margin = new Thickness(0, 6, 0, 0); p.Children.Add(best);
+    }
     void Dice(StackPanel p, Item i, Brush rc)
     {
         p.Children.Add(T("Zusatzwerte", 13, Txt, true, 12)); if (i.Affixes.Count == 0) p.Children.Add(T("Gewöhnliche Gegenstände haben keine. Veredle ihn zuerst.", 12, Dim)); Affixes(p, i);
-        void D(string n, string d, double cost, bool can, Func<bool> f) { cost = G.Cost(cost); var b = Btn($"{Fmt.N(cost)} Staub", () => Do(() => f()), false, can && S.Dust >= cost); b.VerticalAlignment = VerticalAlignment.Center; b.Margin = new Thickness(8, 0, 0, 0); System.Windows.Automation.AutomationProperties.SetName(b, n); var dp = new DockPanel(); DockPanel.SetDock(b, Dock.Right); dp.Children.Add(b); dp.Children.Add(V(T(n, 13, Txt, true), T(d, 12, Dim))); p.Children.Add(new Border { Child = dp, Background = B(Ui.Row), CornerRadius = new CornerRadius(3), Padding = new Thickness(11, 9, 9, 9), Margin = new Thickness(0, 8, 0, 0) }); }
+        void D(string n, string d, double cost, bool can, Func<bool> f) { cost = G.Cost(cost); var b = Look(Btn($"{Fmt.N(cost)} Staub", () => Do(() => f()), false, can && S.Dust >= cost), Violet, n == "Veredeln" ? IcUp : IcDie); b.VerticalAlignment = VerticalAlignment.Center; b.Margin = new Thickness(8, 0, 0, 0); System.Windows.Automation.AutomationProperties.SetName(b, n); var dp = new DockPanel(); DockPanel.SetDock(b, Dock.Right); dp.Children.Add(b); dp.Children.Add(V(T(n, 13, Txt, true), T(d, 12, Dim))); p.Children.Add(new Border { Child = dp, Background = B(Ui.Row), CornerRadius = new CornerRadius(3), Padding = new Thickness(11, 9, 9, 9), Margin = new Thickness(0, 8, 0, 0) }); }
         int mx = Data.MaxAffixes(i.Rarity); D("Neu würfeln", "Alle Zusatzwerte neu auslosen", Game.RerollCost(i), i.Affixes.Count > 0, () => G.Reroll(i)); D("Wert hinzufügen", $"{i.Affixes.Count} von {mx} Zusatzwerten", Game.AddCost(i), i.Affixes.Count < mx, () => G.AddRoll(i)); D("Veredeln", i.Rarity < 9 ? $"Wird {Data.Rarities[i.Rarity + 1]}" + (i.Rarity == 3 ? " mit Spezialkraft" : "") : "Höchste Seltenheit erreicht", Game.UpgradeCost(i), i.Rarity < 9, () => { bool ok = G.Upgrade(i); if (ok) Melt([i], [i], "VEREDELT", Places([i])); return ok; }); p.Children.Add(T($"Dein Vorrat: {Fmt.N(S.Dust)} Staub", 12, Dim, false, 9));
     }
 

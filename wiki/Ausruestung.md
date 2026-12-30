@@ -23,6 +23,25 @@ Zum Anlegen ziehst du ein Teil aus dem Beutel auf seinen Platz oder machst einen
 
 Teile ab der Seltenheit **Legendär** können eine besondere Kraft tragen.
 
+Je weiter du kommst, desto Selteneres fällt. Verschmelzen, Händler, Schatzkobold und Wanderschmied kommen höchstens eine Seltenheit darüber hinaus. Belohnungen und die Schmiede haben ihre eigenen Regeln.
+
+| Seltenheit | Fällt ab Stufe | Fassungen |
+|---|---|---|
+| **Gewöhnlich** | Beginn | – |
+| **Ungewöhnlich** | Beginn | – |
+| **Selten** | Beginn | 1 |
+| **Episch** | 3-1 Normal | 1 |
+| **Legendär** | 5-1 Normal | 2 |
+| **Mythisch** | 7-1 Normal | 2 |
+| **Uralt** | 1-1 Schwer | 3 |
+| **Astral** | 3-6 Schwer | 3 |
+| **Göttlich** | 6-1 Schwer | 3 |
+| **Kosmisch** | 1-1 Albtraum | 3 |
+
+## Beutel
+
+Der Beutel hat zu Beginn 60 Plätze. In den Skillbäumen bringt jeder erste und zweite Schlüsselknoten 3 weitere, jeder Meister- und Großmeisterknoten 5, zusammen höchstens 140. Ruhm schaltet noch einmal bis zu 150 frei. Ist der Beutel voll, wird das Schwächste zu Staub.
+
 ## Kräfte
 
 | Kraft | Wirkung |

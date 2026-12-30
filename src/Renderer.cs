@@ -78,7 +78,7 @@ sealed class Renderer
         for (int i = G.Heroes.Count - 1; i >= 0; i--)
         {
             var h = G.Heroes[i]; if (h.Ghost) continue; bool dead = !h.Alive;
-            double idle = G.Time + i * 1.3; int fr = h.Swing > 0 && !dead ? 16 + Math.Min(5, (int)((.25 - h.Swing) / .25 * 6)) : h.Vy > 5 ? 9 : h.Walk > 0 ? 8 + (int)(h.Walk * .9) % 8 : dead ? 0 : h.Stun > 0 ? 0 : (int)(idle * 5) % 8; bool flip = G.Phase == Phase.Fight && G.Mobs.FirstOrDefault(m => m.Alive) is { } nm && nm.X < h.X - 4;
+            double idle = G.Time + i * 1.3; int fr = h.Swing > 0 && !dead ? 16 + Math.Min(5, (int)((.25 - h.Swing) / .25 * 6)) : h.Vy > 5 ? 9 : h.Walk > 0 ? 8 + (int)h.Walk % 8 : dead ? 0 : h.Stun > 0 ? 0 : (int)(idle * 5) % 8; bool flip = G.Phase == Phase.Fight && G.Mobs.FirstOrDefault(m => m.Alive) is { } nm && nm.X < h.X - 4;
             var gear = h.Save!.Gear[0]; uint aura = gear is { Rarity: >= 3 } ? Data.RarityColor[gear.Rarity] : 0; var sp = Sprites.Hero(h.Cls, fr, h.Save.Look, gear?.Mat ?? 0, aura);
             double lunge = h.Swing > 0 && h.Range < 40 ? Math.Sin(h.Swing / .25 * Math.PI) * 4 : 0; int dir = flip ? -1 : 1;
             int hs = h.Big > 0 ? s + Math.Max(1, s / 2) : s, x = PX(h.X + dir * lunge) - sp.W * hs / 2, y = PY(h.Y) - (sp.H - 1) * hs; double a = dead ? .3 : h.Spawn > 0 ? Math.Max(0, 1 - h.Spawn * 2) : 1;

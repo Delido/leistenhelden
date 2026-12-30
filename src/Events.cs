@@ -43,7 +43,7 @@ sealed partial class Game
     /// <summary>Verbessert das am schlechtesten bewertete getragene Stück der Gruppe um eine Seltenheit.</summary>
     void Forge(RoadEvent e)
     {
-        e.Used = true; var it = S.Party.SelectMany(c => S.Heroes[c].Gear).Where(i => i != null && i.Rarity < Math.Min(9, 4 + S.MaxStage / 25)).OrderBy(i => i!.Rarity).ThenByDescending(i => i!.Level).FirstOrDefault();
+        e.Used = true; var it = S.Party.SelectMany(c => S.Heroes[c].Gear).Where(i => i != null && i.Rarity < RarityMax).OrderBy(i => i!.Rarity).ThenByDescending(i => i!.Level).FirstOrDefault();
         if (it == null) { S.Dust += 20 * (1 + S.MaxStage * .1); Say("Der Schmied findet nichts zu verbessern und schenkt euch Staub", 0xFFFFB060); return; }
         it.Rarity++; if (it.Rarity >= 4 && it.Power < 0) it.Power = R.Next(Data.Powers.Length); if (it.Affixes.Count < Data.MaxAffixes(it.Rarity)) AddAffix(it); S.BestRarity = Math.Max(S.BestRarity, it.Rarity);
         Burst(e.X - 8, T.At(e.X) + 10, 0xFFFFC040, 30); Add(Vfx.Pillar, e.X, T.At(e.X), Data.RarityColor[it.Rarity], .9, 7); Say($"Geschmiedet: {Data.ItemName(it)} ist jetzt {Data.Rarities[it.Rarity]}", Data.RarityColor[it.Rarity]); Play(Sfx.Rare); Changed();
@@ -67,7 +67,7 @@ sealed partial class Game
     }
     void CurseReward()
     {
-        if (!Cursed) return; S.CursesBeaten++; var it = RollItem(Math.Max(S.Stage, S.MaxStage - 5), 2.5, 0, 3); Receive(it); AddGold(MinuteGold * 4); GainGem(1 + S.MaxStage / 25); S.Fame++; Say($"Fluch gebrochen: {Data.ItemName(it)}, ein Edelstein und 1 Ruhm", 0xFFD090FF); Play(Sfx.Rare);
+        if (!Cursed) return; S.CursesBeaten++; var it = RollItem(Math.Max(S.Stage, S.MaxStage - 5), 2.5, 0, Lim(3)); Receive(it); AddGold(MinuteGold * 4); GainGem(1 + S.MaxStage / 25); S.Fame++; Say($"Fluch gebrochen: {Data.ItemName(it)}, ein Edelstein und 1 Ruhm", 0xFFD090FF); Play(Sfx.Rare);
     }
     // ---------- Kobold ----------
     bool SpawnGoblin()
@@ -83,13 +83,13 @@ sealed partial class Game
     void GoblinHit(Unit m) { if (R.NextDouble() < .35) { AddGold(MinuteGold * .04); if (Visual) Fx.Add(new Particle { Coin = true, X = m.X, Y = m.Y + 8, Vx = R.Next(-38, 39), Vy = R.Next(45, 105), G = 200, Life = 3, Max = 3, Color = 0xFFFFD75E, Size = 2 }); } }
     void GoblinLoot(Unit m)
     {
-        S.Goblins++; double g = MinuteGold * 5; AddGold(g); GainGem(1 + S.MaxStage / 22); DropItem(m.X, m.Y, RollItem(S.MaxStage, 2, 0, 3)); if (R.NextDouble() < .3) DropItem(m.X + 6, m.Y, RollItem(S.MaxStage, 2, 0, 2)); Drops.Add(new Drop { Chest = true, X = Math.Min(T.W - 8, m.X + 8), Y = m.Y + 10, Vy = 70, Life = 25, Quality = 3 });
+        S.Goblins++; double g = MinuteGold * 5; AddGold(g); GainGem(1 + S.MaxStage / 22); DropItem(m.X, m.Y, RollItem(S.MaxStage, 2, 0, Lim(3))); if (R.NextDouble() < .3) DropItem(m.X + 6, m.Y, RollItem(S.MaxStage, 2, 0, 2)); Drops.Add(new Drop { Chest = true, X = Math.Min(T.W - 8, m.X + 8), Y = m.Y + 10, Vy = 70, Life = 25, Quality = 3 });
         Say($"Kobold gefasst! +{Fmt.N(g)} Gold und Beute", 0xFFFFD75E); Play(Sfx.Rare); Add(Vfx.Explosion, m.X, m.Y + 8, 0xFFFFD75E, .6, 22);
     }
     // ---------- Händler ----------
     void Restock()
     {
-        double p = MinuteGold; var l = S.Shop = new(); int lv = S.MaxStage; for (int i = 0; i < 2; i++) { var it = RollItem(lv, 1.6, 0, R.NextDouble() < .25 ? 4 : 3); l.Add(new Offer { Kind = 0, Item = it, Price = p * 9 * Math.Pow(1.9, it.Rarity - 3) }); }
+        double p = MinuteGold; var l = S.Shop = new(); int lv = S.MaxStage; for (int i = 0; i < 2; i++) { var it = RollItem(lv, 1.6, 0, Lim(R.NextDouble() < .25 ? 4 : 3)); l.Add(new Offer { Kind = 0, Item = it, Price = p * 9 * Math.Pow(1.9, it.Rarity - 3) }); }
         l.Add(Data.Open(S, "Dungeons") ? new Offer { Kind = 1, Amount = 1, Price = p * 12 } : new Offer { Kind = 3, Amount = (int)(60 * (1 + lv * .1)), Price = p * 5 }); l.Add(new Offer { Kind = 2, Amount = 2 + lv / 22, Price = p * 8 }); l.Add(new Offer { Kind = 4, Price = p * 6 });
         foreach (var o in l) o.Price = Math.Ceiling(o.Price); S.ShopLeft = ShopTime; Rev++;
     }
@@ -100,7 +100,7 @@ sealed partial class Game
         switch (o.Kind)
         {
             case 0: r = Data.ItemName(o.Item!); Receive(o.Item!); o.Item = null; break; case 1: S.Keys += o.Amount; r = "Schlüssel"; break; case 2: GainGem(o.Amount); r = $"Edelstein der Stufe {o.Amount}"; break; case 3: S.Dust += o.Amount; r = $"{Fmt.N(o.Amount)} Staub"; break;
-            default: double q = R.NextDouble(); if (q < .1) { FindPet(Heroes[0].X, Heroes[0].Y); r = "ein Haustier!"; } else if (q < .3) { var it = RollItem(S.MaxStage, 2, 0, 4); r = Data.ItemName(it) + "!"; Receive(it); } else if (q < .55) { AddGold(o.Price * 2); r = $"{Fmt.N(o.Price * 2)} Gold, doppelt zurück!"; } else if (q < .8) { double d = 80 * (1 + S.MaxStage * .12); S.Dust += d; r = $"{Fmt.N(d)} Staub"; } else r = "eine einzelne Socke"; r = "In der Wundertüte: " + r; break;
+            default: double q = R.NextDouble(); if (q < .1) { FindPet(Heroes[0].X, Heroes[0].Y); r = "ein Haustier!"; } else if (q < .3) { var it = RollItem(S.MaxStage, 2, 0, Lim(4)); r = Data.ItemName(it) + "!"; Receive(it); } else if (q < .55) { AddGold(o.Price * 2); r = $"{Fmt.N(o.Price * 2)} Gold, doppelt zurück!"; } else if (q < .8) { double d = 80 * (1 + S.MaxStage * .12); S.Dust += d; r = $"{Fmt.N(d)} Staub"; } else r = "eine einzelne Socke"; r = "In der Wundertüte: " + r; break;
         }
         Play(Sfx.Chest); Changed(); return r;
     }

@@ -46,7 +46,11 @@ static class Tree
     public static Stat? StatOf(int cls, int n) => (n % PerPath) switch { 0 or 1 or 2 => Paths[cls][n / PerPath].Small[n % PerPath], 4 => Paths[cls][n / PerPath].Small[3], 9 => Paths[cls][n / PerPath].Small[4], 12 or 13 => Paths[cls][n / PerPath].Small[n % PerPath - 7], _ => null };
 
     public static string Name(int cls, int n) => ModOf(cls, n) is { } m ? m.Name : StatOf(cls, n) is { } s ? Data.Stats[(int)s].Name : n % PerPath == 8 ? Data.Powers[Master(cls, n / PerPath)].Name : n % PerPath == 16 ? "Großmeister" : n % PerPath == 17 ? "Ohne Grenzen" : Data.Classes[cls].Skills[n / PerPath].Name;
-    public static string Desc(int cls, int n)
+    /// <summary>Die Schlüssel- und Meisterknoten bringen neben ihrer Wirkung Platz im gemeinsamen Beutel</summary>
+    public static int BagAt(int n) => (n % PerPath) switch { 3 or 11 => 3, 8 or 16 => 5, _ => 0 };
+    public static int BagOf(HeroSave h) => Enumerable.Range(0, Math.Min(Count, h.Tree.Length)).Where(n => h.Tree[n] > 0).Sum(BagAt);
+    public static string Desc(int cls, int n) => Effect(cls, n) + (BagAt(n) is > 0 and var b ? $" Dazu +{b} Beutelplätze." : "");
+    static string Effect(int cls, int n)
     {
         var s = Data.Classes[cls].Skills[n / PerPath]; if (StatOf(cls, n) is { } st) return $"+{PerRank(st).ToString("0.##", Fmt.De)} % {Data.Stats[(int)st].Name} je Rang."; if (n % PerPath == 16) return $"{s.Name} ist ein Viertel schneller wieder bereit."; if (n % PerPath == 17) return $"{s.Name} wirkt {Endless * 100:0} % stärker, dazu 1 % mehr Angriff und Leben. Dieser Knoten hat kein Ende."; if (n % PerPath is 5 or 10) return $"{s.Name} wirkt {Boost * 100:0} % stärker je Rang."; if (n % PerPath == 8) return Data.Powers[Master(cls, n / PerPath)].Desc;
         return s.Name + ": " + ModOf(cls, n)!.Value.Mod switch

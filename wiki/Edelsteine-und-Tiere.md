@@ -4,6 +4,8 @@
 
 Jeder Held bekommt Fassungen auf Level 10, 30, 60, 100. Drei gleiche Steine verschmelzen zu einem der nächsten Stufe, höchstens bis Stufe 15.
 
+Auch Ausrüstung hat Fassungen: eine ab **Selten**, zwei ab **Legendär**, drei ab **Uralt**. Klick das Teil an und öffne den Reiter **Edelsteine**. Dort wirkt ein Stein mit halber Kraft, und jede Art passt einmal in jedes Teil. Du kannst ihn jederzeit kostenlos herausnehmen, und beim Zerlegen oder Verschmelzen kommt er zurück in den Vorrat.
+
 | | Stein | Wert | Stufe 1 | Stufe 5 | Stufe 15 |
 |---|---|---|---|---|---|
 | <img src="../bilder/wiki/stein-0.png" width="40" alt="Rubin"> | **Rubin** | Angriff | +3,18 % | +19,5 % | +85,5 % |
