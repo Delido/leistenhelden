@@ -71,8 +71,8 @@ sealed class Host : IDisposable
         int empty = 0;
         while (!_stop.IsCancellationRequested)
         {
-            for (int i = 0; i < 10 && !_rescan; i++) await Task.Delay(200); _rescan = false; var s = G.S.Set;
-            try { var t = TaskbarScanner.Scan(s.Monitor, s.Scale, s.HudRight); if (t.Gates.Count == 0 && G.T.Gates.Count > 0 && ++empty < 4) continue; empty = 0; if (!t.SameLayout(G.T) || t.Bar != G.T.Bar) _ = _app.Dispatcher.BeginInvoke(() => Apply(t)); } catch (Exception e) { Program.Log("Scan: " + e.Message); }
+            for (int i = 0; i < 10 && !_rescan; i++) await Task.Delay(200); _rescan = false; var s = G.S.Set; if (_strip.Popup) continue;
+            try { var t = TaskbarScanner.Scan(s.Monitor, s.Scale, s.HudRight); if (t.Gates.Count == 0 && G.T.Gates.Count > 0 && ++empty < 4) continue; empty = 0; if (!_strip.Popup && !Strip.PopupOpen(t) && (!t.SameLayout(G.T) || t.Bar != G.T.Bar)) _ = _app.Dispatcher.BeginInvoke(() => Apply(t)); } catch (Exception e) { Program.Log("Scan: " + e.Message); }
         }
     }
     void Apply(Terrain t)

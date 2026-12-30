@@ -29,7 +29,21 @@ sealed class Strip : NativeWindow, IDisposable
         var pos = new Native.POINT { X = t.Left, Y = t.Top }; if (G.Shake > 0) pos.Y += (int)(Math.Sin(G.Time * 70) * G.Shake * 5);
         var size = new Native.SIZE { W = _w, H = _h }; var src = new Native.POINT(); var bl = new Native.BLEND { Alpha = 255, Format = 1 };
         Native.UpdateLayeredWindow(Handle, IntPtr.Zero, ref pos, ref size, _dc, ref src, 0, ref bl, 2);
-        if ((_z -= dt) <= 0) { _z = .3; KeepOnTop(t); }
+        bool open = PopupOpen(t); if (open) _calm = .8; else _calm -= dt; Popup = _calm > 0;
+        if (open != _under) { _under = open; _z = 0; } if ((_z -= dt) <= 0) { _z = open ? .1 : .3; if (open) GoUnder(t); else KeepOnTop(t); }
+    }
+    /// <summary>Ein Menü von Smooth ist offen oder gerade erst zugegangen: das Gelände bleibt so lange, wie es war</summary>
+    public volatile bool Popup; bool _under; double _calm;
+    /// <summary>Smooth zieht sein Eingabefenster nach oben auf, sobald über der Leiste etwas offen ist</summary>
+    public static bool PopupOpen(Terrain t) => t.Bar != IntPtr.Zero && Native.ClassOf(t.Bar) == "SmoothShell" && Native.GetWindowRect(t.Bar, out var r) && r.T < t.Top + t.Height - 100;
+    /// <summary>Hinter die Zeichenebene von Smooth gehen, damit das Menü vor dem Spiel liegt</summary>
+    void GoUnder(Terrain t)
+    {
+        for (IntPtr h = Native.GetWindow(Handle, 2); h != IntPtr.Zero; h = Native.GetWindow(h, 2))
+        {
+            if (!Native.IsWindowVisible(h) || Native.GetWindowThreadProcessId(h, out uint p) == 0 || p != t.BarPid || Native.ClassOf(h) != "SmoothShell" || ((long)Native.GetWindowLongPtr(h, -20) & Native.EX_TRANSPARENT) == 0) continue;
+            Native.GetWindowRect(h, out var r); if (r.L != t.Left || r.W < t.Width) continue; Native.SetWindowPos(Handle, h, 0, 0, 0, 0, Native.NOMOVE | Native.NOSIZE | Native.NOACTIVATE); return;
+        }
     }
     void KeepOnTop(Terrain t)
     {
