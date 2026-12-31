@@ -391,7 +391,7 @@ sealed partial class Panel : Window
     FrameworkElement DungeonPage()
     {
         var p = new StackPanel(); var next = new ContentControl { Focusable = false }; void N() => next.Content = T(S.Keys >= S.KeyMax ? "Voll" : $"Nächster in {TimeSpan.FromSeconds(1800 - S.KeyTime):mm\\:ss}", 12, Dim); N(); _live.Add(N);
-        var top = new DockPanel { Margin = new Thickness(0, 0, 9, 10) }; if (G.Run != null) { var lv = Btn(G.Run.Trial != null ? "Prüfung verlassen" : "Dungeon verlassen", () => Do(G.LeaveRun)); lv.ToolTip = "Der Schlüssel ist dann verbraucht"; DockPanel.SetDock(lv, Dock.Right); top.Children.Add(lv); } top.Children.Add(H(T($"{S.Keys} Schlüssel", 18, Shine, true), Pad(next, 12, 0, 7), Pad(T("Weitere gibt es von Bossen und für Aufträge.", 12, Dim), 14, 0, 7))); p.Children.Add(top);
+        var top = new DockPanel { Margin = new Thickness(0, 0, 9, 10) }; if (G.Run != null) { var lv = Btn(G.Run.Trial != null ? "Prüfung verlassen" : "Dungeon verlassen", () => Do(G.LeaveRun)); lv.ToolTip = "Der Schlüssel ist dann verbraucht"; DockPanel.SetDock(lv, Dock.Right); top.Children.Add(lv); } top.Children.Add(H(T($"{S.Keys} Schlüssel", 18, Shine, true), Pad(next, 12, 0, 7), Pad(T($"Weitere gibt es von Bossen und für Aufträge. Zeit je Kampf: {Game.WaveSeconds:0} Sekunden, mit Boss {Game.BossLimit:0}.", 12, Dim), 14, 0, 7))); p.Children.Add(top);
         var g = new UniformGrid { Columns = 2 };
         for (int i = 0; i < 6; i++)
         {

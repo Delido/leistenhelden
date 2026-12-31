@@ -2,6 +2,8 @@
 
 Ein Dungeon kostet einen Schlüssel. Alle 30 Minuten bekommst du einen neuen, bis 10 Stück im Bund sind. Mit der Freischaltung „Schlüsselbund“ passen 20 hinein. Jeder geschaffte Dungeon öffnet seine nächste, schwerere Stufe.
 
+**Zeitlimit:** Für jeden Kampf habt ihr 75 Sekunden, mit Boss 90. Das gilt auch außerhalb der Dungeons. Die Uhr steht in der Spielpille, die letzten 20 Sekunden groß über dem Kampf. Ist die Zeit um, zieht sich die Gruppe zurück, auch wenn alle noch gesund sind. Dann fehlt euch Schaden.
+
 ## Kaninchenbau der Tabs
 
 ![Kaninchenbau der Tabs](../bilder/wiki/dungeon-0.png)

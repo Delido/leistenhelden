@@ -91,7 +91,7 @@ sealed partial class Game
     bool SpawnGoblin()
     {
         if (!_goblin) return false; _goblin = false; GoblinsSeen++; AddMob(Data.Goblin, Math.Min(T.W - 60, Lead + 70), false, false, ""); var m = Mobs[^1]; m.Goblin = true; m.Affix = -1; m.Cd = 11;
-        Say("Ein Schatzkobold! Klick ihn an, bevor er entwischt", 0xFFFFD75E); Play(Sfx.Boss); Phase = Phase.Fight; PhaseT = 0; _fightT = 0; return true;
+        Say("Ein Schatzkobold! Klick ihn an, bevor er entwischt", 0xFFFFD75E); Play(Sfx.Boss); Phase = Phase.Fight; PhaseT = 0; _fightT = _limit = 0; return true;
     }
     void GoblinTurn(Unit m, List<Unit> team, double dt)
     {

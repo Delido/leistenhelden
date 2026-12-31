@@ -80,6 +80,7 @@ static unsafe class Wiki
         L("# Fragen und Antworten"); L(); void Q(string q, string a) { L($"### {q}"); L(); L(a); L(); }
         Q("Windows warnt beim ersten Start. Ist das normal?", "Ja. Die Datei ist nicht signiert, deshalb kennt Windows sie nicht. Lade sie nur von der [Projektseite](https://github.com/Delido/leistenhelden/releases/latest). Neben jeder Datei zeigt GitHub dort ihre SHA-256-Prüfsumme zum Vergleichen. Wer mag, baut das Spiel aus dem Quelltext selbst.");
         Q("Wie funktionieren Updates?", "Beim Start und alle zwölf Stunden fragt das Spiel bei GitHub nach einer neuen Version. Gibt es eine, steht das auf der Leiste und unter **Optionen**. Erst ein Klick auf **Installieren** lädt sie. Vor dem Tausch prüft das Spiel die Prüfsumme, startet die neue Version zur Probe und sichert den Spielstand. In den Optionen lässt sich die Suche abschalten.");
+        Q("Meine Gruppe hat mit vollem Leben verloren. Warum?", $"Die Zeit war um. Ein Kampf darf {N(Game.WaveSeconds)} Sekunden dauern, mit Boss {N(Game.BossLimit)}. Mehr Angriff hilft: bessere Waffen, Training, Skillpunkte. In Dungeons hilft auch eine niedrigere Stufe.");
         Q("Wo liegt mein Spielstand?", "In `%APPDATA%\\Leistenhelden`. `save.json` ist der Spielstand, `save.json.bak` die letzte Kopie. Dateien mit `vor-update-` und `vor-neuanfang-` sind Sicherungen.");
         Q("Wie nehme ich den Spielstand auf einen anderen PC mit?", "Spiel auf beiden PCs beenden, dann `save.json` in denselben Ordner auf dem neuen PC kopieren.");
         Q("Ich will von vorn anfangen.", "**Optionen → Neu anfangen.** Der alte Stand wird gesichert, und du kannst ihn an derselben Stelle zurückholen.");
@@ -151,7 +152,7 @@ static unsafe class Wiki
 
     static void Dungeons()
     {
-        L("# Dungeons und Turm"); L(); L("Ein Dungeon kostet einen Schlüssel. Alle 30 Minuten bekommst du einen neuen, bis 10 Stück im Bund sind. Mit der Freischaltung „Schlüsselbund“ passen 20 hinein. Jeder geschaffte Dungeon öffnet seine nächste, schwerere Stufe."); L();
+        L("# Dungeons und Turm"); L(); L("Ein Dungeon kostet einen Schlüssel. Alle 30 Minuten bekommst du einen neuen, bis 10 Stück im Bund sind. Mit der Freischaltung „Schlüsselbund“ passen 20 hinein. Jeder geschaffte Dungeon öffnet seine nächste, schwerere Stufe."); L(); L($"**Zeitlimit:** Für jeden Kampf habt ihr {N(Game.WaveSeconds)} Sekunden, mit Boss {N(Game.BossLimit)}. Das gilt auch außerhalb der Dungeons. Die Uhr steht in der Spielpille, die letzten {N(Game.Hurry)} Sekunden groß über dem Kampf. Ist die Zeit um, zieht sich die Gruppe zurück, auch wenn alle noch gesund sind. Dann fehlt euch Schaden."); L();
         for (int i = 0; i < Data.Dungeons.Length; i++) { var d = Data.Dungeons[i]; Paint($"dungeon-{i}", 1000, 170, Landscape.Vista(1000, 170, d.Theme, d, 7, .16), _ => { }); L($"## {d.Name}"); L(); L(Img($"dungeon-{i}", d.Name)); L(); L(d.Desc); L(); L($"**Ab Stufe:** {Stage(d.Unlock)} · **Beute:** {d.Loot}"); L(); }
         Page("Dungeons");
     }

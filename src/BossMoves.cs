@@ -108,5 +108,6 @@ sealed partial class Game
     }
     public void TestAct(Unit h, Unit t, int k) { if (k < 0) Swing(h, t); else if (k > 2) Ultimate(h, [t], Heroes.ToList()); else { var s = Data.Classes[h.Cls].Skills[k]; SkillFx(h, t, k, s); if (s.Kind == Kind.Chain) Bolt(h, t, s.Color); } }
     public void Slay(Unit m) => Kill(m, null); public void TestEnter() { _met.Clear(); Mobs[0].X = Lead + 130; Enters(Mobs[0]); }
+    public void TestAdd() => AddMob(Data.Acts[0].Mobs[0], Lead + 60, false, false, "");
     public void TestBoss(MonsterDef d) { Mobs.Clear(); Shots.Clear(); foreach (var h in Heroes) { h.X = Math.Max(h.X, 60 - 15 * Heroes.IndexOf(h)); h.Hp = h.MaxHp; } Lead = Heroes[0].X; AddMob(d, Lead + 40, true, false, ""); Phase = Phase.Fight; PhaseT = _fightT = 0; }
 }

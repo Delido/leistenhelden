@@ -107,7 +107,7 @@ sealed partial class Game
                 if (PhaseT < 0) { Cheer(dt); break; }
                 foreach (var h in Heroes) { MoveTo(h, T.W - 12, 42, dt); if (h.X > T.W - 18) h.Ghost = true; }
                 if (PhaseT > 2.2) NextStage(); break;
-            case Phase.Dead: if (PhaseT > 3) { EndRun(); StartStage(); } break;
+            case Phase.Dead: Retreat(dt); if (PhaseT > 3) { EndRun(); StartStage(); } break;
         }
         foreach (var u in Heroes) Physics(u, dt);
         foreach (var u in Mobs) Physics(u, dt);
@@ -279,7 +279,7 @@ sealed partial class Game
 
     void SpawnWave()
     {
-        foreach (var h in Heroes) h.Cap = 0; if (Run?.World != null) { SpawnGiant(); Phase = Phase.Fight; PhaseT = 0; _fightT = 0; StarStart(); return; }
+        foreach (var h in Heroes) h.Cap = 0; if (Run?.World != null) { SpawnGiant(); Phase = Phase.Fight; PhaseT = 0; _fightT = _limit = 0; StarStart(); return; }
         if (SpawnGoblin()) return; int g = Lvl; var act = Data.Acts[Act]; int st = Run != null ? 8 : g % 10; bool bossWave = Encounter == Encounters - 1 || Law == Law.Bosses; var room = Run?.Rooms[Encounter];
         var gates = T.Gates.Where(q => q.X > Lead + 34 && q.X < Lead + 190 && q.X < T.W - 16).OrderBy(_ => R.Next()).ToList();
         int pool = Math.Min(act.Mobs.Length, 5 + st);
@@ -298,7 +298,7 @@ sealed partial class Game
                 AddMob(act.Mobs[R.Next(pool)], gate != null ? gate.X + (i / Math.Max(1, gates.Count)) * 9 : Math.Min(T.W - 12, Lead + 85 + i * 23), false, room == Room.Elite && i == 0 || R.NextDouble() < (Pulse.Hot ? .16 : .07), gate?.Name ?? "");
             }
         }
-        Phase = Phase.Fight; PhaseT = 0; _fightT = 0; StarStart();
+        Phase = Phase.Fight; PhaseT = 0; _fightT = _limit = 0; StarStart();
     }
     /// <summary>Wachstum der Gegner. Ihr Leben folgt dieser Kurve ganz, ihr Schaden nur bis Akt 3: Danach steigt er etwa so schnell wie das Leben der Helden.</summary>
     static double MobPower(int lv) => Data.Scale(lv) * Math.Pow(1.022, lv) * (1 + .03 * lv) * Math.Pow(Tune.Mob, lv) * Math.Pow(Tune.Late, Math.Max(0, lv - 19)) * (.4 + .6 * Math.Min(1, lv / 8.0)) * (1 + (Tune.Mid - 1) * Math.Min(1, lv / 30.0));
@@ -316,7 +316,7 @@ sealed partial class Game
     {
         if (Entering(dt)) return; _fightT += dt; CountTime(dt); var foes = Mobs.Where(m => m.Alive).ToList(); var team = Heroes.Where(h => h.Alive).ToList();
         if (foes.Count == 0 && Shots.Count == 0) { EndWave(); return; }
-        if (team.Count == 0 || _fightT > (Run?.World != null ? Titans.Seconds : Mobs.Any(m => m.Boss) ? BossSeconds : 75)) { TooSlow = team.Count > 0; Wipe(); return; } TickWorld(dt);
+        if (team.Count == 0 || OutOfTime()) { TooSlow = team.Count > 0; Wipe(); return; } TickWorld(dt);
         double haste = (BuffSpeed > 0 ? 1 + BuffSpeedV : 1) * (Run?.Speed ?? 1) * (TeamSlow > 0 ? .6 : 1); TickHolds(team, dt); TickTree(team, foes, dt); TickStars(team, foes, dt); TickPaths(team, foes, dt); foreach (var h in team) h.Pact = Math.Max(0, h.Pact - dt);
         foreach (var h in team)
         {
@@ -471,8 +471,8 @@ sealed partial class Game
     public bool TooSlow;
     void Wipe()
     {
-        Play(Sfx.Wipe); Phase = Phase.Dead; PhaseT = 0; _wipes++; EndBoss(false); if (Run == null) HitWall(); Shots.Clear(); foreach (var m in Mobs) m.Dying = .5; foreach (var h in Heroes) h.Hp = 0;
-        if (Run != null) { _wipes = 0; if (Run.World != null) Say($"Anlauf vorbei. Der Weltboss hat noch {Math.Ceiling(S.WorldHp * 100)} % Leben, Anläufe übrig: {S.WorldTries}", Run.World.Color); else if (Run.Trial != null) Say($"Prüfung vorbei auf Etage {Run.Floor}. Bestwert diese Woche: {S.TrialBest}", Run.Trial.Color); else if (Run.Tower) Say($"Turm beendet auf Etage {Run.Floor}", Run.Def_.Color); else { _failed[Run.Id] = Run.Level; Reward(Run, .25 * Run.Floor / Run.Floors); } return; }
+        Play(Sfx.Wipe); Phase = Phase.Dead; PhaseT = 0; _wipes++; EndBoss(false); if (Run == null) HitWall(); Shots.Clear(); foreach (var m in Mobs) m.Dying = .5; if (!TooSlow) foreach (var h in Heroes) h.Hp = 0; else Text(Heroes.LastOrDefault(h => h.Alive) ?? Heroes[0], "ZEIT ABGELAUFEN", 0xFFFF8A6A, 2);
+        if (Run != null) { _wipes = 0; if (Run.World == null) Say(TooSlow ? "Zeit abgelaufen, euch fehlt Schaden. Die Gruppe zieht sich zurück" : "Die Gruppe wurde besiegt", 0xFFE8505B); if (Run.World != null) Say($"Anlauf vorbei. Der Weltboss hat noch {Math.Ceiling(S.WorldHp * 100)} % Leben, Anläufe übrig: {S.WorldTries}", Run.World.Color); else if (Run.Trial != null) Say($"Prüfung vorbei auf Etage {Run.Floor}. Bestwert diese Woche: {S.TrialBest}", Run.Trial.Color); else if (Run.Tower) Say($"Turm beendet auf Etage {Run.Floor}", Run.Def_.Color); else { _failed[Run.Id] = Run.Level; Reward(Run, .25 * Run.Floor / Run.Floors); } return; }
         if (S.WallFalls == StuckAt && S.WallStage == S.Stage) Say("Ihr hängt fest. Im Lager steht, was jetzt hilft", 0xFFFFC94A);
         if (S.AutoAdvance) { S.Stage = Math.Max(0, S.Stage - Math.Min(3, _wipes)); S.HoldClears = 1 + _wipes; Say($"{(TooSlow ? "Zeit abgelaufen, euch fehlt Schaden" : "Gruppe besiegt")}. Training auf {Data.StageName(S.Stage)}", 0xFFE8505B); }
         else Say((TooSlow ? "Zeit abgelaufen, euch fehlt Schaden" : "Gruppe besiegt") + ". Neuer Versuch …", 0xFFE8505B);

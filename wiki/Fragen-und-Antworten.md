@@ -8,6 +8,10 @@ Ja. Die Datei ist nicht signiert, deshalb kennt Windows sie nicht. Lade sie nur 
 
 Beim Start und alle zwölf Stunden fragt das Spiel bei GitHub nach einer neuen Version. Gibt es eine, steht das auf der Leiste und unter **Optionen**. Erst ein Klick auf **Installieren** lädt sie. Vor dem Tausch prüft das Spiel die Prüfsumme, startet die neue Version zur Probe und sichert den Spielstand. In den Optionen lässt sich die Suche abschalten.
 
+### Meine Gruppe hat mit vollem Leben verloren. Warum?
+
+Die Zeit war um. Ein Kampf darf 75 Sekunden dauern, mit Boss 90. Mehr Angriff hilft: bessere Waffen, Training, Skillpunkte. In Dungeons hilft auch eine niedrigere Stufe.
+
 ### Wo liegt mein Spielstand?
 
 In `%APPDATA%\Leistenhelden`. `save.json` ist der Spielstand, `save.json.bak` die letzte Kopie. Dateien mit `vor-update-` und `vor-neuanfang-` sind Sicherungen.
