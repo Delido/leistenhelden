@@ -118,7 +118,7 @@ sealed partial class Game
         switch (o.Kind)
         {
             case 0: r = Data.ItemName(o.Item!); Receive(o.Item!); o.Item = null; break; case 1: S.Keys += o.Amount; r = "Schlüssel"; break; case 2: GainGem(o.Amount); r = $"Edelstein der Stufe {o.Amount}"; break; case 3: S.Dust += o.Amount; r = $"{Fmt.N(o.Amount)} Staub"; break;
-            default: double q = R.NextDouble(); if (q < .1) { FindPet(Heroes[0].X, Heroes[0].Y); r = "ein Haustier!"; } else if (q < .3) { var it = RollItem(S.MaxStage, 2, 0, Lim(4)); r = Data.ItemName(it) + "!"; Receive(it); } else if (q < .55) { AddGold(o.Price * 2); r = $"{Fmt.N(o.Price * 2)} Gold, doppelt zurück!"; } else if (q < .8) { double d = 80 * (1 + S.MaxStage * .12); S.Dust += d; r = $"{Fmt.N(d)} Staub"; } else r = "eine einzelne Socke"; r = "In der Wundertüte: " + r; break;
+            default: double q = R.NextDouble(); if (q < .1 && Data.Open(S, "Tiere")) { FindPet(Heroes[0].X, Heroes[0].Y); r = "ein Haustier!"; } else if (q < .3) { var it = RollItem(S.MaxStage, 2, 0, Lim(4)); r = Data.ItemName(it) + "!"; Receive(it); } else if (q < .55) { AddGold(o.Price * 2); r = $"{Fmt.N(o.Price * 2)} Gold, doppelt zurück!"; } else if (q < .8) { double d = 80 * (1 + S.MaxStage * .12); S.Dust += d; r = $"{Fmt.N(d)} Staub"; } else r = "eine einzelne Socke"; r = "In der Wundertüte: " + r; break;
         }
         Play(Sfx.Chest); Changed(); return r;
     }

@@ -182,7 +182,7 @@ static class Data
 
     public static readonly DungeonDef[] Dungeons =
     [
-        new("Kaninchenbau der Tabs", "Hundert offene Tabs, und in jedem lauert etwas.", "Viel Gold und Erfahrung", 5, 0, 0xFFFFD75E),
+        new("Kaninchenbau der Tabs", "Hundert offene Tabs, und in jedem lauert etwas.", "Viel Gold und Erfahrung", 6, 0, 0xFFFFD75E),
         new("Kristallhöhle des Caches", "Hier lagert, was nie gelöscht wurde.", "Edelsteine", 12, 1, 0xFF7DE8F2),
         new("Verlies der Archive", "Fest gepackt, mit Passwort verschlossen.", "Set-Gegenstände", 18, 2, 0xFFB57BF5),
         new("Schmelzofen der Kerne", "Heiß genug, um Ausrüstung zu Staub zu mahlen.", "Viel Staub", 25, 3, 0xFFF08A3C),
@@ -206,7 +206,7 @@ static class Data
     public static readonly (string Text, Func<Save, double> Value, int Min, int Max, int MinStage)[] QuestTypes =
     [
         ("Besiege {0} Monster", s => s.Kills, 200, 450, 0), ("Besiege {0} Bosse", s => s.Bosses, 2, 6, 6), ("Finde {0} Gegenstände", s => s.ItemsFound, 15, 40, 0), ("Schließe {0} Stufen ab", s => s.StagesCleared, 8, 18, 0),
-        ("Schließe {0} Dungeons ab", s => s.DungeonsDone, 1, 3, 8), ("Besiege {0} Elitegegner", s => s.Elites, 12, 30, 0), ("Benutze den Würfel {0}-mal", s => s.Rolls, 3, 8, 4), ("Öffne {0} Truhen von Hand", s => s.ChestsClicked, 2, 5, 5),
+        ("Schließe {0} Dungeons ab", s => s.DungeonsDone, 1, 3, 8), ("Besiege {0} Elitegegner", s => s.Elites, 12, 30, 0), ("Benutze den Würfel {0}-mal", s => s.Rolls, 3, 8, 16), ("Öffne {0} Truhen von Hand", s => s.ChestsClicked, 2, 5, 5),
     ];
     public static readonly string[] Story =
     [
@@ -232,9 +232,16 @@ static class Data
     /// <summary>Bereiche, die sich im Verlauf öffnen (Stufenindex)</summary>
     public static readonly (string Tab, int Stage, string Hint)[] Features =
     [
-        ("Training", 1, "Gib Gold für dauerhafte Stärke aus"), ("Ruhm", 2, "Schalte Komfort und Aussehen frei"), ("Sterne", 3, "Dein Ruhm leuchtet am Himmel: verteile Sterne für die ganze Gruppe"), ("Schmiede", 2, "Schmiede dir Ausrüstung aus Material"), ("Prüfung", Trials.From, "Jede Woche gilt eine andere Regel. Stell dafür deine eigene Gruppe zusammen"), ("Weltboss", 10, "Jeden Tag stampft ein anderer Riese über die Leiste"), ("Würfel", 4, "Verändere deine Ausrüstung im Beutel"), ("Dungeons", 5, "Der erste Dungeon ist offen"), ("Tiere", 9, "Bosse können Haustiere hinterlassen"),
+        ("Training", 1, "Gib Gold für dauerhafte Stärke aus"), ("Ruhm", 13, "Schalte Komfort und Aussehen frei"), ("Sterne", 7, "Dein Ruhm leuchtet am Himmel: verteile Sterne für die ganze Gruppe"), ("Schmiede", 11, "Schmiede dir Ausrüstung aus Material"), ("Prüfung", Trials.From, "Jede Woche gilt eine andere Regel. Stell dafür deine eigene Gruppe zusammen"), ("Weltboss", Titans.From, "Jeden Tag stampft ein anderer Riese über die Leiste"), ("Würfel", 16, "Verändere deine Ausrüstung im Beutel"), ("Dungeons", 6, "Der erste Dungeon ist offen"), ("Tiere", 9, "Bosse können Haustiere hinterlassen"),
     ];
-    public static bool Open(Save s, string tab) => Array.Find(Features, f => f.Tab == tab) is not { Tab: not null } f || s.BestStage >= f.Stage;
+    public static bool Open(Save s, string tab) => Array.Find(Features, f => f.Tab == tab) is not { Tab: not null } f || s.BestStage >= f.Stage || s.Kept.Contains(tab);
+    /// <summary>Dasselbe nach Seitennummer des Menüs, ohne dass das Spiel das Menü kennen muss</summary>
+    public static bool OpenPage(Save s, int page) => Open(s, page switch { 3 => "Dungeons", 5 => "Ruhm", 6 => "Tiere", 7 => "Training", 11 => "Sterne", 12 => "Schmiede", 13 => "Weltboss", 14 => "Prüfung", _ => "" });
+    public static int Opens(string tab) => Array.Find(Features, f => f.Tab == tab).Stage;
+    /// <summary>Bis 1.9.2 öffnete sich fast alles in den ersten Minuten. Wer damals schon so weit war, behält es</summary>
+    public static readonly (string Tab, int Stage)[] Before = [("Ruhm", 2), ("Schmiede", 2), ("Sterne", 3), ("Würfel", 4), ("Dungeons", 5), ("Weltboss", 10), ("Prüfung", 15)];
+    /// <summary>Ab dieser Stufe hängen Aufträge am Brett</summary>
+    public const int Board = 4;
 
     public const int MaxPetLevel = 20;
     public static readonly PetDef[] Pets =

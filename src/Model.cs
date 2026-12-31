@@ -41,19 +41,20 @@ sealed class Save
     public int BagKeep; public void KeepBag() { if (Bag.Count > BagSize) BagKeep = Bag.Count; } public int KeyMax => Has("keys") ? 20 : 10;
     public int TrialWeek, TrialLvl, TrialBest, TrialPaid, TrialRecord, Seals; public List<int> TrialTeam = new(); public int WorldDay, WorldKind, WorldTries, WorldPaid, WorldLvl; public double WorldHp; public long WorldKills; public int[] Relics = new int[7]; public int[] Mats = new int[9]; public int ForgeRank = 1; public double ForgeXp; public long Crafted; public List<string> Fresh = new(); public int WallStage = -1, WallFalls, WallSlow; public List<Trip> Trips = new(); public List<string> Gifts = new(); public int FeastDay; public long StagesCleared, DungeonsDone, Elites, QuestsDone;
     public double EventIn = 120, ShopLeft; public List<Offer> Shop = new(); public long Events, Goblins, CursesBeaten, Bought;
-    public Dictionary<string, long> Bestiary = new(); public HashSet<string> Achieved = new(), Aims = new(); public DateTime LastSeen = DateTime.UtcNow; public Settings Set = new();
+    public Dictionary<string, long> Bestiary = new(); public HashSet<string> Achieved = new(), Aims = new(), Kept = new(); public DateTime LastSeen = DateTime.UtcNow; public Settings Set = new();
 
     static readonly JsonSerializerOptions Opt = new() { IncludeFields = true, IgnoreReadOnlyProperties = true };
     public static string Dir => Environment.GetEnvironmentVariable("TD_DATA") is { Length: > 0 } d ? d : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Leistenhelden");
     /// <summary>Läuft das Spiel mit eigenem Ordner für den Spielstand, also im Test?</summary>
     public static bool Test => Environment.GetEnvironmentVariable("TD_DATA") is { Length: > 0 };
     public static string FileName => Path.Combine(Dir, "save.json");
-    public static Save New() { var s = new Save { Version = 5 }; for (int i = 0; i < Data.Classes.Length; i++) s.Heroes.Add(new HeroSave { Cls = i }); return s; }
+    public static Save New() { var s = new Save { Version = 6 }; for (int i = 0; i < Data.Classes.Length; i++) s.Heroes.Add(new HeroSave { Cls = i }); return s; }
     public string ToJson() => JsonSerializer.Serialize(this, Opt);
     public static Save? FromJson(string j) { var s = JsonSerializer.Deserialize<Save>(j, Opt); if (s == null || s.Heroes.Count is < 6) return null; while (s.Heroes.Count < Data.Classes.Length) s.Heroes.Add(new HeroSave { Cls = s.Heroes.Count });
         if (s.Version < 2) { s.Version = 2; for (int g = 4; g < s.BestStage; g += 5) { s.Fame += g % 10 == 9 ? 3 : 1; s.FameStage = g + 1; } s.Fame += s.Achieved.Count * .5; int lv = s.Heroes.Take(6).Min(h => h.Level); foreach (var h in s.Heroes.Skip(6)) h.Level = Math.Max(h.Level, lv); }   // Ruhm und Level nachtragen
         if (s.Version < 3) { s.Version = 3; s.Set.AutoEquip = false; }   // Ausrüstung sucht man jetzt selbst aus
-        bool small = s.Version < 5; s.Version = 5; foreach (var h in s.Heroes) if (h.Tree.Length != Tree.Count) { var old = h.Tree; h.Tree = new int[Tree.Count]; if (old.Length != 27) continue; for (int n = 0; n < 27; n++) { int k = n / 9 * Tree.PerPath + n % 9; h.Tree[k] = Tree.Big(k) ? old[n] : old[n] >= 2 ? Tree.Ranks : old[n] * 3; } if (h.Tree.Sum() > h.Level) h.Tree = new int[Tree.Count]; }   // Skillbaum: neun Knoten je Pfad wurden achtzehn
+        if (s.Version < 6) foreach (var (tab, at) in Data.Before) if (s.BestStage >= at && s.BestStage < Data.Opens(tab)) s.Kept.Add(tab);   // schon Geöffnetes bleibt offen
+        bool small = s.Version < 5; s.Version = 6; foreach (var h in s.Heroes) if (h.Tree.Length != Tree.Count) { var old = h.Tree; h.Tree = new int[Tree.Count]; if (old.Length != 27) continue; for (int n = 0; n < 27; n++) { int k = n / 9 * Tree.PerPath + n % 9; h.Tree[k] = Tree.Big(k) ? old[n] : old[n] >= 2 ? Tree.Ranks : old[n] * 3; } if (h.Tree.Sum() > h.Level) h.Tree = new int[Tree.Count]; }   // Skillbaum: neun Knoten je Pfad wurden achtzehn
         if (s.Stars.Length != Leistenhelden.Stars.Count) s.Stars = new int[Leistenhelden.Stars.Count];
         if (small) s.KeepBag();   // der Beutel fängt jetzt kleiner an, dabei geht nichts verloren
         return s; }

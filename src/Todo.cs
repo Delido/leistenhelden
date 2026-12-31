@@ -51,7 +51,7 @@ sealed partial class Panel
     /// <summary>Was kommt als Nächstes frei?</summary>
     string NextGoal()
     {
-        var l = Data.Classes.Where(c => c.UnlockStage > S.BestStage).Select(c => (c.UnlockStage, "neuer Held")).Concat(Data.Features.Where(f => f.Stage > S.BestStage).Select(f => (f.Stage, $"„{f.Tab}“"))).OrderBy(x => x.Item1).ToList(); if (l.Count == 0) return ""; int at = l[0].Item1;
+        var l = Data.Classes.Where(c => c.UnlockStage > S.BestStage).Select(c => (c.UnlockStage, "neuer Held")).Concat(Data.Features.Where(f => !Data.Open(S, f.Tab)).Select(f => (f.Stage, $"„{f.Tab}“"))).OrderBy(x => x.Item1).ToList(); if (l.Count == 0) return ""; int at = l[0].Item1;
         return $"Auf Stufe {Data.StageName(at).Split(' ')[0]} wird frei: {string.Join(", ", l.Where(x => x.Item1 == at).Select(x => x.Item2))}";
     }
     void GoAim(Aim a) { if (a.Tab == 0) { _sub = a.Sub; if (a.Sub == 1) _node = -1; if (_todo.FirstOrDefault(t => t.Page == 0 && t.Sub == a.Sub) is { } t) { t.Go(); return; } } if (a.Tab == 1) { _filter = -1; _itemTab = 0; } ShowTab(a.Tab); }

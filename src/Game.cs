@@ -258,7 +258,7 @@ sealed partial class Game
     public int QuestSlots => S.Has("quest") ? 4 : 3;
     void FillQuests()
     {
-        if (S.BestStage < 3) return;
+        if (S.BestStage < Data.Board) return;
         while (S.Quests.Count < QuestSlots)
         {
             var free = Enumerable.Range(0, Data.QuestTypes.Length).Where(i => Data.QuestTypes[i].MinStage <= S.BestStage && S.Quests.All(q => q.Type != i)).ToArray(); int t = free[R.Next(free.Length)]; var d = Data.QuestTypes[t]; int rw = R.Next(4); if (rw == 1 && S.BestStage < 8) rw = 0;
@@ -438,7 +438,7 @@ sealed partial class Game
         DropStuff(m, mf);
         if (m.Boss || m.Elite && R.NextDouble() < .35) Drops.Add(new Drop { Chest = true, X = Math.Min(T.W - 8, m.X + 6), Y = m.Y + 10, Vy = 70, Life = 25, Quality = m.Boss ? 2 : 1 });
         if (m.Boss && Run == null && R.NextDouble() < .12 && S.Keys < 99 && Data.Open(S, "Dungeons")) { S.Keys++; Say("Schlüssel gefunden!", 0xFFFFE27A); }
-        if (m.Boss && R.NextDouble() < (S.Pets.All(l => l == 0) ? .5 : .12)) FindPet(m.X, m.Y);
+        if (m.Boss && (Run != null || Data.Open(S, "Tiere")) && R.NextDouble() < (S.Pets.All(l => l == 0) ? .5 : .12)) FindPet(m.X, m.Y);
     }
     void EndWave()
     {
@@ -458,8 +458,8 @@ sealed partial class Game
             {
                 foreach (var c in Data.Classes) if (c.UnlockStage == S.Stage) { Recruit(Array.IndexOf(Data.Classes, c)); born.Add("held:" + Array.IndexOf(Data.Classes, c)); }
                 if (Data.PartySlots(S.Stage) > Data.PartySlots(before)) born.Add("platz:" + Data.PartySlots(S.Stage));
-                foreach (var f in Data.Features) if (f.Stage == S.Stage) born.Add("ort:" + f.Tab);
-                foreach (var f in Data.Dungeons) if (f.Unlock == S.Stage) born.Add("dungeon:" + Array.IndexOf(Data.Dungeons, f));
+                foreach (var f in Data.Features) if (f.Stage == S.Stage && !S.Kept.Contains(f.Tab)) born.Add("ort:" + f.Tab);
+                foreach (var f in Data.Dungeons.Skip(1)) if (f.Unlock == S.Stage) born.Add("dungeon:" + Array.IndexOf(Data.Dungeons, f));
                 if (S.Stage % 10 == 0 && S.Stage < 80) born.Add("akt:" + S.Stage / 10);
                 S.BestStage = S.Stage; FillQuests(); foreach (string k in born) Unlock(k);
             }

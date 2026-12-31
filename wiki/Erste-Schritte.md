@@ -43,14 +43,14 @@ Eine rote Zahl heißt: Hier kannst du gerade etwas tun. Es gibt sie für freie P
 | Ab Stufe | Bereich | Wozu |
 |---|---|---|
 | 1-2 | **Training** | Gib Gold für dauerhafte Stärke aus |
-| 1-3 | **Ruhm** | Schalte Komfort und Aussehen frei |
-| 1-3 | **Schmiede** | Schmiede dir Ausrüstung aus Material |
-| 1-4 | **Sterne** | Dein Ruhm leuchtet am Himmel: verteile Sterne für die ganze Gruppe |
-| 1-5 | **Würfel** | Verändere deine Ausrüstung im Beutel |
-| 1-6 | **Dungeons** | Der erste Dungeon ist offen |
+| 1-7 | **Dungeons** | Der erste Dungeon ist offen |
+| 1-8 | **Sterne** | Dein Ruhm leuchtet am Himmel: verteile Sterne für die ganze Gruppe |
 | 1-10 | **Tiere** | Bosse können Haustiere hinterlassen |
-| 2-1 | **Weltboss** | Jeden Tag stampft ein anderer Riese über die Leiste |
-| 2-6 | **Prüfung** | Jede Woche gilt eine andere Regel. Stell dafür deine eigene Gruppe zusammen |
+| 2-2 | **Schmiede** | Schmiede dir Ausrüstung aus Material |
+| 2-4 | **Ruhm** | Schalte Komfort und Aussehen frei |
+| 2-7 | **Würfel** | Verändere deine Ausrüstung im Beutel |
+| 2-8 | **Weltboss** | Jeden Tag stampft ein anderer Riese über die Leiste |
+| 3-3 | **Prüfung** | Jede Woche gilt eine andere Regel. Stell dafür deine eigene Gruppe zusammen |
 
 ## Wie groß ist die Gruppe?
 

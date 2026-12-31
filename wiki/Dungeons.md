@@ -10,7 +10,7 @@ Ein Dungeon kostet einen Schlüssel. Alle 30 Minuten bekommst du einen neuen, bi
 
 Hundert offene Tabs, und in jedem lauert etwas.
 
-**Ab Stufe:** 1-6 · **Beute:** Viel Gold und Erfahrung
+**Ab Stufe:** 1-7 · **Beute:** Viel Gold und Erfahrung
 
 ## Kristallhöhle des Caches
 

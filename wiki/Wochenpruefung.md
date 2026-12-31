@@ -1,6 +1,6 @@
 # Wochenprüfung
 
-Ab Stufe 2-6 wartet jede Woche eine Prüfung mit einer eigenen Regel. Du findest sie unter **Abenteuer → Wochenprüfung**. Montags kommt die nächste.
+Ab Stufe 3-3 wartet jede Woche eine Prüfung mit einer eigenen Regel. Du findest sie unter **Abenteuer → Wochenprüfung**. Montags kommt die nächste.
 
 - **Eigene Gruppe:** Für die Prüfung stellst du eine Gruppe zusammen. Deine normale Gruppe bleibt, wie sie ist.
 - **Alle sind gleich weit:** Jeder hat das Level deines stärksten Helden und leiht sich die beste Ausrüstung, die deine Helden tragen. Auch wer sonst auf der Bank sitzt, kann also mit.

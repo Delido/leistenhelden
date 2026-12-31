@@ -15,7 +15,7 @@ sealed record Titan(DungeonDef Place, MonsterDef Boss, string Relic, string Grid
 /// <summary>Jeder Wochentag hat seinen eigenen Weltboss. Reihenfolge wie DayOfWeek: Sonntag zuerst</summary>
 static class Titans
 {
-    public const int From = 10, Tries = 5; public const double Seconds = 75;
+    public const int From = 17, Tries = 5; public const double Seconds = 75;
     /// <summary>Weltbosse haben so viel Leben, dass ihre Heilung sonst den halben Anlauf zunichtemacht</summary>
     public const double Mending = .2;
     static Titan M(string name, string sprite, double hue, double sat, double light, int theme, uint col, string relic, string grid, Stat st, double per, float range) =>
@@ -38,7 +38,7 @@ sealed partial class Game
     /// <summary>Heutiges Datum als Zahl. Die Tests setzen ihre eigene Uhr ein.</summary>
     public Func<(int Day, int Kind)> Today = () => (int.Parse(DateTime.Now.ToString("yyyyMMdd")), (int)DateTime.Now.DayOfWeek);
     public Unit? Giant => Run?.World != null ? Mobs.FirstOrDefault(m => m.Giant && m.Alive) : null; public double WorldSec => Math.Max(0, Titans.Seconds - _fightT); double _stomp;
-    public bool WorldOpen => S.BestStage >= Titans.From; public bool WorldReady => WorldOpen && S.WorldHp > 0 && S.WorldTries > 0;
+    public bool WorldOpen => Data.Open(S, "Weltboss"); public bool WorldReady => WorldOpen && S.WorldHp > 0 && S.WorldTries > 0;
     void WorldDay()
     {
         if (!WorldOpen || Run?.World != null) return; var (day, kind) = Today(); if (S.WorldDay == day) return;
@@ -46,7 +46,7 @@ sealed partial class Game
     }
     public bool EnterWorld()
     {
-        WorldDay(); if (!WorldReady || Run != null) return false; S.WorldTries--; if (S.WorldLvl == 0) S.WorldLvl = Math.Max(Titans.From, S.MaxStage);
+        WorldDay(); if (!WorldReady || Run != null) return false; S.WorldTries--; if (S.WorldLvl == 0) S.WorldLvl = Math.Max(10, S.MaxStage);
         Run = new Run { Id = -1, World = Titans.Of(S), Level = S.WorldLvl, Floors = 1, Rooms = [Room.Boss] }; Drops.RemoveAll(d => d.Chest); StartStage(); Say($"{Titans.Of(S).Place.Name} kommt näher …", Titans.Of(S).Color); return true;
     }
     void SpawnGiant()
@@ -85,7 +85,7 @@ sealed partial class Panel
         if (!G.WorldOpen || S.WorldDay == 0) return Box(T($"Ab Stufe {Data.StageName(Titans.From)} erscheint hier jeden Tag ein Weltboss.", 15, Txt, true));
         Sprite F(int f) => Sprites.Boss(t.Boss.Sprite, t.Boss.Hue, t.Boss.Sat, t.Boss.Light, f); var big = Pic(F(0), 7, dead ? .18 : 1); if (!dead) _soft.Add(n => big.Source = Bmp(F(Fluent.Loop(n, 8, S.Set.Smooth, 2)), 7)); big.VerticalAlignment = VerticalAlignment.Bottom; big.HorizontalAlignment = HorizontalAlignment.Center; big.Margin = new Thickness(0, 0, 0, 34);
         var g = new Grid { ClipToBounds = true }; g.Children.Add(new System.Windows.Shapes.Ellipse { Width = 560, Height = 460, VerticalAlignment = VerticalAlignment.Bottom, Fill = new RadialGradientBrush(C(0x90000000 | t.Color & 0xFFFFFF), Colors.Transparent) }); g.Children.Add(big); if (!dead) g.Children.Add(Embers(700, 460, t.Color, 26));
-        var name = new Border { Background = B(0xB00C0A12), VerticalAlignment = VerticalAlignment.Top, Padding = new Thickness(16, 6, 16, 11), Child = V(T(t.Place.Name, 27, col, true), T(dead ? "Heute besiegt. Morgen kommt der Nächste." : $"Heute auf der Leiste, Stufe {(S.WorldLvl > 0 ? S.WorldLvl : Math.Max(Titans.From, S.MaxStage))}", 14, Txt)) }; g.Children.Add(name);
+        var name = new Border { Background = B(0xB00C0A12), VerticalAlignment = VerticalAlignment.Top, Padding = new Thickness(16, 6, 16, 11), Child = V(T(t.Place.Name, 27, col, true), T(dead ? "Heute besiegt. Morgen kommt der Nächste." : $"Heute auf der Leiste, Stufe {(S.WorldLvl > 0 ? S.WorldLvl : Math.Max(10, S.MaxStage))}", 14, Txt)) }; g.Children.Add(name);
         // Leben mit den vier Beutemarken
         var bar = new Grid { Height = 26 }; bar.Children.Add(new Border { Background = B(Ui.Ink) }); var fill = new Border { Background = Grad(Sprites.Mix(t.Color, 0xFFFFFFFF, .3), t.Color, Sprites.Mix(t.Color, 0xFF000000, .4)), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(3), Width = Math.Max(0, 680 * S.WorldHp) }; bar.Children.Add(fill); _live.Add(() => fill.Width = Math.Max(0, 680 * S.WorldHp));
         for (int i = 1; i < 4; i++) bar.Children.Add(new Border { Width = 3, Background = B(Ui.Ink), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(3 + 170 * i, 0, 0, 0) }); var pct = Center(T($"{Math.Ceiling(S.WorldHp * 100)} %", 15, B(0xFFFFFFFF), true)); pct.VerticalAlignment = VerticalAlignment.Center; _live.Add(() => pct.Text = $"{Math.Ceiling(S.WorldHp * 100)} %"); bar.Children.Add(pct); bar.Width = 686;

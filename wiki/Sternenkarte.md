@@ -2,7 +2,7 @@
 
 ![Die Sternenkarte](../bilder/sterne.png)
 
-Ab Stufe 1-4 verteilst du Sterne für alle Helden zugleich. Sie bleiben für immer, auch nach einem Neustart. Neue Sterne gibt es für jede neue Stufe, dazu für Erfolge und Etagen im Turm.
+Ab Stufe 1-8 verteilst du Sterne für alle Helden zugleich. Sie bleiben für immer, auch nach einem Neustart. Neue Sterne gibt es für jede neue Stufe, dazu für Erfolge und Etagen im Turm.
 
 Jedes Sternbild hat acht Sterne mit je 3 Rängen. Sind alle voll, öffnet sich der neunte mit einer eigenen Wirkung. Die zweite Reihe öffnet sich nach 25 verteilten Sternen, die dritte nach 75. Nach 150 leuchtet der Polarstern: +1 % Angriff und Leben je Stern, ohne Ende.
 

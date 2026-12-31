@@ -16,7 +16,7 @@ sealed record Rule(string Name, string Desc, string Tip, int Theme, uint Color);
 /// <summary>Jede Woche gilt eine andere Regel. Wer weit kommt, bekommt Ruhm, Material und Siegel.</summary>
 static class Trials
 {
-    public const int From = 15; public const double PerSeal = 1;
+    public const int From = 22; public const double PerSeal = 1;
     public static readonly Rule[] All =
     [
         new("Kleine Gruppe", "Es darf ein Held weniger mit, höchstens drei. Dafür macht jeder 40 % mehr Schaden und steckt 20 % weniger ein.", "Jeder Platz zählt doppelt. Eine Verbindung ist hier Gold wert.", 0, 0xFFFFE27A),
@@ -41,7 +41,7 @@ sealed partial class Game
 {
     /// <summary>Nummer der laufenden Woche, sie beginnt am Montag. Die Tests setzen ihre eigene ein.</summary>
     public Func<int> Week = () => (int)((DateTime.Today - new DateTime(2024, 1, 1)).TotalDays / 7);
-    public Law Law => Run?.Law ?? Law.None; public bool TrialOpen => S.BestStage >= Trials.From;
+    public Law Law => Run?.Law ?? Law.None; public bool TrialOpen => Data.Open(S, "Prüfung");
     public int TrialSlots => Math.Min(Data.PartySlots(S.BestStage), Trials.Index(S.TrialWeek) == (int)Law.Small ? Math.Min(3, Data.PartySlots(S.BestStage) - 1) : 5);
     void TrialWeek()
     {

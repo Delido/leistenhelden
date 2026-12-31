@@ -2,7 +2,7 @@
 
 ![Zwei Weltbosse](../bilder/weltboss.webp)
 
-Ab Stufe 2-1 stampft jeden Tag ein anderer Riese über die Leiste. Du findest ihn unter **Abenteuer → Weltboss**.
+Ab Stufe 2-8 stampft jeden Tag ein anderer Riese über die Leiste. Du findest ihn unter **Abenteuer → Weltboss**.
 
 - **5 Anläufe am Tag**, jeder dauert höchstens 75 Sekunden.
 - **Dein Schaden bleibt** bis Mitternacht bestehen. Zwischen den Anläufen stärker zu werden lohnt sich also.

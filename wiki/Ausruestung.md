@@ -80,7 +80,7 @@ Set-Teile gibt es vor allem im Verlies der Archive. Die Wirkungen addieren sich.
 
 - **Zerlegen** macht aus einem Teil Staub. Ab „Selten“ kommt Schmiedematerial dazu.
 - **Verschmelzen** macht aus mehreren Teilen gleicher Seltenheit ein neues der nächsten: 3 × Gewöhnlich, 3 × Ungewöhnlich, 4 × Selten, 6 × Episch, 8 × Legendär, 10 × Mythisch, darüber immer 10.
-- **Würfel** (ab Stufe 1-5): Zusatzwerte neu auswürfeln, einen Wert hinzufügen oder die Seltenheit erhöhen. Das kostet Staub, ab Legendär auch Bossherzen, und jeder neue Wurf am selben Teil kostet 25 % mehr als der vorige.
+- **Würfel** (ab Stufe 2-7): Zusatzwerte neu auswürfeln, einen Wert hinzufügen oder die Seltenheit erhöhen. Das kostet Staub, ab Legendär auch Bossherzen, und jeder neue Wurf am selben Teil kostet 25 % mehr als der vorige.
 - **Sperren** schützt ein Teil vor alldem. Gesperrte Teile überstehen auch einen Systemneustart.
 
 ## Training
