@@ -11,6 +11,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Markup;
 using System.Windows.Media;
+using System.Windows.Threading;
 using System.Windows.Media.Imaging;
 
 namespace Leistenhelden;
@@ -47,14 +48,14 @@ sealed partial class Panel : Window
             <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.42"/></Trigger>
           </ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
       </Style>
-      <Style TargetType="ToolTip"><Setter Property="BorderBrush" Value="#B07A40"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToolTip"><Border Background="#241A20" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="3" Padding="12,8"><ContentPresenter><ContentPresenter.Resources><Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="MaxWidth" Value="340"/></Style></ContentPresenter.Resources></ContentPresenter></Border></ControlTemplate></Setter.Value></Setter><Setter Property="Foreground" Value="#F8F4EA"/><Setter Property="FontSize" Value="14"/></Style>
+      <Style TargetType="ToolTip"><Setter Property="BorderBrush" Value="#B07A40"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToolTip"><Border Background="#241A20" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="3" Padding="12,8"><ContentPresenter><ContentPresenter.Resources><Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="MaxWidth" Value="460"/></Style></ContentPresenter.Resources></ContentPresenter></Border></ControlTemplate></Setter.Value></Setter><Setter Property="Foreground" Value="#F8F4EA"/><Setter Property="FontSize" Value="17.5"/></Style>
       <Style TargetType="ScrollBar"><Setter Property="Width" Value="11"/><Setter Property="MinWidth" Value="11"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
         <Border Background="#80000000"><Track x:Name="PART_Track" IsDirectionReversed="True"><Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="#90FFFFFF" BorderBrush="#17101F" BorderThickness="2"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track></Border>
       </ControlTemplate></Setter.Value></Setter></Style>
     </ResourceDictionary>
     """;
     static LinearGradientBrush Grad(params uint[] c) { var g = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) }; for (int i = 0; i < c.Length; i++) g.GradientStops.Add(new GradientStop(C(c[i]), i / (double)(c.Length - 1))); g.Freeze(); return g; }
-    static BitmapSource Bmp(Sprite s, int k) { if (!Img.TryGetValue((s, k), out var b)) { b = BitmapSource.Create(s.W * k, s.H * k, 96, 96, PixelFormats.Bgra32, null, s.Hi(k)!, s.W * k * 4); b.Freeze(); Img[(s, k)] = b; } return b; }
+    static BitmapSource Bmp(Sprite s, int k) { if (!Img.TryGetValue((s, k), out var b)) { if (Img.Count > 6000) Img.Clear(); b = BitmapSource.Create(s.W * k, s.H * k, 96, 96, PixelFormats.Bgra32, null, s.Once(k)!, s.W * k * 4); b.Freeze(); Img[(s, k)] = b; } return b; }
     static readonly Dictionary<string, ImageBrush> Vistas = new();
     static ImageBrush Vista(int w, int h, int act, DungeonDef? dun, int seed, double ground = .2)
     {
@@ -62,13 +63,15 @@ sealed partial class Panel : Window
         v = new ImageBrush(b) { Stretch = Stretch.UniformToFill, AlignmentY = AlignmentY.Bottom }; RenderOptions.SetBitmapScalingMode(v, BitmapScalingMode.NearestNeighbor); return Vistas[key] = v;
     }
     /// <summary>Figuren, die im Menü atmen; laufen über Live()</summary>
-    readonly List<Action<int>> _anim = new(); double _animT; int _frame;
+    readonly List<Action<int>> _anim = new(); int _frame;
+    /// <summary>Was auch in halben Schritten weich läuft; bekommt die Zeit in Bildern</summary>
+    readonly List<Action<double>> _soft = new(); double _softT, _clock;
     Image HeroPic(int cls, int skin, int k, int cx, int cw, double opacity = 1)
     {
-        var g = S.Heroes[cls].Gear[0]; uint aura = g is { Rarity: >= 3 } ? Data.RarityColor[g.Rarity] : 0; int mat = g?.Mat ?? 1; Sprite F(int f) => Sprites.Crop($"{cls}.{f}.{skin}.{mat}.{aura}.{cx}.{cw}", Sprites.Hero(cls, f, skin, mat, aura), cx, 2, cw, Chibi.H - 2);
-        var i = Pic(F(0), k, opacity); int off = cls * 3; if (opacity == 1) _anim.Add(n => i.Source = Bmp(F((n + off) % 8), k)); return i;
+        Sprite F(int f) => Wear.Cut(Wear.Hero(S, cls, f, skin), cx + 6, 2, cw, Chibi.H - 2);
+        var i = Pic(F(0), k, opacity); int off = cls * 3; if (opacity == 1) _soft.Add(n => i.Source = Bmp(F(Fluent.Loop(n + off, 8, S.Set.Smooth, 2)), k)); return i;
     }
-    static Image Bust(int cls, int skin, int k, double opacity = 1) => Pic(Sprites.Crop($"b{cls}.{skin}", Sprites.Hero(cls, 0, skin), Chibi.FaceX, Chibi.FaceTop(cls, skin), 17, 15), k, opacity);
+    Image Bust(int cls, int skin, int k, double opacity = 1) => Pic(Wear.Face(S, cls, skin), k, opacity);
     /// <summary>Aufsteigende Glut</summary>
     static System.Windows.Controls.Canvas Embers(double w, double h, uint col, int n)
     {
@@ -86,17 +89,17 @@ sealed partial class Panel : Window
         _host = host; G = g ?? host!.G; Width = 1440; Height = 900; WindowStyle = WindowStyle.None; ResizeMode = ResizeMode.NoResize; ShowInTaskbar = false; Topmost = true; Background = B(Ui.Ink); Title = "Leistenhelden"; FontFamily = Body; FontSize = 14; Foreground = B(0xFFF8F4EA); UseLayoutRounding = true;
         TextOptions.SetTextFormattingMode(this, TextFormattingMode.Display); Resources = (ResourceDictionary)XamlReader.Parse(Xaml);
         _scene.Width = Width; _scene.Height = Height; RenderOptions.SetBitmapScalingMode(_scene, BitmapScalingMode.NearestNeighbor); _scene.MouseLeftButtonDown += (_, e) => { if (e.ButtonState == MouseButtonState.Pressed) Drag(); };
-        var root = new DockPanel(); DockPanel.SetDock(_head, Dock.Top); root.Children.Add(_head); DockPanel.SetDock(_foot, Dock.Bottom); root.Children.Add(_foot); root.Children.Add(_body); var stack = new Grid(); foreach (var e in new UIElement[] { _scene, _field, root, _over, _stage }) stack.Children.Add(e); stack.PreviewMouseDown += (_, _) => _stage.Skip(); _back = new Border { Child = stack, Background = B(Ui.Ink) }; Content = _back; foreach (var e in new FrameworkElement[] { root, _field }) { TextElement.SetForeground(e, B(0xFFF8F4EA)); TextElement.SetFontFamily(e, FontFamily); e.Resources = Resources; }
-        IsVisibleChanged += (_, _) => { if (!IsVisible) { Seen(); EndDrag(); _stage.Stop(); } }; PreviewKeyDown += (_, e) => { if (e.Key != Key.Escape) return; if (_drag != null) { EndDrag(); Refresh(); } else if (_tab == Ui.Camp) Hide(); else ShowTab(Ui.Camp); }; Closing += (_, e) => { if (_host != null && !Dispatcher.HasShutdownStarted) { e.Cancel = true; Hide(); } };
+        var root = new DockPanel(); DockPanel.SetDock(_head, Dock.Top); root.Children.Add(_head); DockPanel.SetDock(_foot, Dock.Bottom); root.Children.Add(_foot); root.Children.Add(_body); var stack = new Grid(); foreach (var e in new UIElement[] { _scene, _field, root, _over, _sparks, _stage }) stack.Children.Add(e); stack.PreviewMouseDown += (_, _) => _stage.Skip(); _stage.Ended += Next; _back = new Border { Child = stack, Background = B(Ui.Ink) }; Content = _back; foreach (var e in new FrameworkElement[] { root, _field }) { TextElement.SetForeground(e, B(0xFFF8F4EA)); TextElement.SetFontFamily(e, FontFamily); e.Resources = Resources; }
+        IsVisibleChanged += (_, _) => { if (!IsVisible) { Seen(); EndDrag(); _shows.Clear(); _stage.Stop(); _sparks.Stop(); Release(); } }; PreviewKeyDown += (_, e) => { if (e.Key != Key.Escape) return; if (_drag != null) { EndDrag(); Refresh(); } else if (_tab == Ui.Camp) Hide(); else ShowTab(Ui.Camp); }; Closing += (_, e) => { if (_host != null && !Dispatcher.HasShutdownStarted) { e.Cancel = true; Hide(); } };
     }
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int s);
     public void Open()
     {
         if (Hwnd == IntPtr.Zero) { Hwnd = new WindowInteropHelper(this).EnsureHandle(); int v = 1; DwmSetWindowAttribute(Hwnd, 33, ref v, 4); }
-        _diff = -1; ShowTab(_tab); var t = G.T; if (Kept() is { } k) { Native.SetWindowPos(Hwnd, IntPtr.Zero, k.X, k.Y, 0, 0, Native.NOSIZE | Native.NOACTIVATE | 4); Show(); Native.SetWindowPos(Hwnd, IntPtr.Zero, k.X, k.Y, 0, 0, Native.NOSIZE | 4); Activate(); return; }
+        _diff = -1; ShowTab(_tab); var t = G.T; if (Kept() is { } k) { Native.SetWindowPos(Hwnd, IntPtr.Zero, k.X, k.Y, 0, 0, Native.NOSIZE | Native.NOACTIVATE | 4); Show(); Native.SetWindowPos(Hwnd, IntPtr.Zero, k.X, k.Y, 0, 0, Native.NOSIZE | 4); Activate(); Unwrap(); return; }
         Native.SetWindowPos(Hwnd, IntPtr.Zero, t.Left + 20, t.Top, 0, 0, Native.NOSIZE | Native.NOACTIVATE | 4); Show();
         Native.GetWindowRect(Hwnd, out var r); int px = Math.Clamp(t.HudX + t.HudW / 2 - r.W / 2, 12, Math.Max(12, t.Width - r.W - 12)); int py = Math.Max(t.Top + t.Height - 4000, t.Top + t.BarTop - 24 * t.Scale - r.H);
-        Native.SetWindowPos(Hwnd, IntPtr.Zero, t.Left + px, py, 0, 0, Native.NOSIZE | 4); Activate();
+        Native.SetWindowPos(Hwnd, IntPtr.Zero, t.Left + px, py, 0, 0, Native.NOSIZE | 4); Activate(); Unwrap();
     }
     /// <summary>Verschieben und die neue Stelle merken</summary>
     void Drag() { try { DragMove(); } catch (InvalidOperationException) { return; } Keep(); }
@@ -104,31 +107,45 @@ sealed partial class Panel : Window
     (int X, int Y)? Kept() { if (S.Set.MenuX is not { } x || S.Set.MenuY is not { } y) return null; Native.GetWindowRect(Hwnd, out var r); return Reachable(x, y, r.W, System.Windows.Forms.Screen.AllScreens.Select(s => s.WorkingArea)) ? (x, y) : null; }
     /// <summary>Liegt genug vom Kopf des Menüs auf einem Bildschirm, um es greifen zu können? Sonst gilt wieder der normale Platz</summary>
     public static bool Reachable(int x, int y, int w, IEnumerable<System.Drawing.Rectangle> screens) => screens.Any(s => Math.Min(s.Right, x + w) - Math.Max(s.Left, x) >= 240 && y >= s.Top - 20 && y + 80 <= s.Bottom);
+    /// <summary>Für Prüfungen: das gerade gemalte Hintergrundbild</summary>
+    public uint[] Backdrop_() { var p = new uint[_wb.PixelWidth * _wb.PixelHeight]; _wb.CopyPixels(p, _wb.PixelWidth * 4, 0); return p; }
     public void Live(double dt)
     {
-        if (!IsVisible) return; if ((_animT -= dt) <= 0) { _animT = .14; _frame++; foreach (var a in _anim) a(_frame); }
+        if (!IsVisible) return; _clock += Math.Min(dt, .2); int now = (int)(_clock / .14); if (now != _frame) { _frame = now; foreach (var a in _anim) a(_frame); }   // eine Uhr für alles, sonst springt das Bild
+        if ((_softT -= dt) <= 0) { _softT = S.Set.Smooth ? .06 : .14; foreach (var a in _soft) a(_clock / .14); }
         if ((_t -= dt) > 0) return; _t = .25; Money(); foreach (var a in _live) a();
         if (_rev != G.Rev && _drag == null && Mouse.LeftButton == MouseButtonState.Released && _tab is not (8 or 10)) Refresh();
     }
     /// <summary>Beutel gesehen: Beim Verlassen verschwinden die Neu-Marken</summary>
     void Seen() { if (_tab == 1) foreach (var x in S.Bag) x.New = false; }
-    public void ShowTab(int i) { _send = -1; if (i != _tab) { Seen(); _confirmRebirth = _confirmReset = false; _note = ""; } _tab = i; _scroll = null; Refresh(); }
+    public void ShowTab(int i) { _send = -1; if (i != _tab) { Seen(); _confirmRebirth = _confirmReset = false; _note = ""; } _tab = i; _scroll = null; Refresh(); if (_host != null && IsVisible) Unwrap(); }
     void Refresh()
     {
-        double off = _scroll?.VerticalOffset ?? 0; Ui.Paper = false; _rev = G.Rev; _live.Clear(); _anim.Clear(); _spots.Clear(); _tiles.Clear(); _field.Children.Clear(); if (_drag != null) EndDrag(); Ui.Show(_tab); _todo = Todos();
-        Shell(); bool tree = _tab == 0 && _sub == 1; Action? paint = tree ? null : _tab switch { Ui.Camp => () => Scene.Camp(_wb, S, _frame * .14, _hot), 0 => () => Scene.Stand(_wb, S, _hero, _frame * .14, Data.Classes[_hero].UnlockStage <= S.BestStage), _ => null };
-        if (paint != null) { paint(); _scene.Source = _wb; _anim.Add(_ => paint()); } else _scene.Source = Scene.Room(tree ? "holz" : Ui.Place);
+        double off = _scroll?.VerticalOffset ?? 0; Ui.Paper = false; _rev = G.Rev; _live.Clear(); _anim.Clear(); _soft.Clear(); _spots.Clear(); _tiles.Clear(); _field.Children.Clear(); if (_drag != null) EndDrag(); Ui.Show(_tab); _todo = Todos();
+        Shell(); bool tree = _tab == 0 && _sub == 1; Action? paint = tree ? null : _tab switch { Ui.Camp => () => Scene.Camp(_wb, S, _clock, _hot), 0 => () => Scene.Stand(_wb, S, _hero, _clock, Data.Classes[_hero].UnlockStage <= S.BestStage), _ => null };
+        if (paint != null) { paint(); _scene.Source = _wb; _soft.Add(_ => paint()); } else _scene.Source = Scene.Room(tree ? "holz" : Ui.Place);
         var page = _tab switch { 0 => Heroes(), 1 => Bag(), 2 => World(), 3 => DungeonPage(), 4 => QuestPage(), 5 => FamePage(), 6 => PetsPage(), 7 => Training(), 8 => Focus_(), 9 => Achievements(), 11 => StarPage(), 12 => ForgePage(), 13 => WorldPage(), 14 => TrialPage(), Ui.Camp => CampPage(), _ => Options() };
         Ui.Paper = false; if (page != null) page.Margin = new Thickness(20, 4, 20, 8); _body.Content = page; if (off > 0 && !_treeJump) _scroll?.ScrollToVerticalOffset(off); _treeJump = false;
     }
+    DispatcherTimer? _tidy;
+    /// <summary>Menü zu: Seite und Bilder loslassen und kurz darauf den Speicher zurückgeben. Beim Öffnen baut ShowTab alles neu auf.</summary>
+    void Release()
+    {
+        _live.Clear(); _anim.Clear(); _soft.Clear(); _tiles.Clear(); _spots.Clear(); _body.Content = null; _field.Children.Clear(); _scroll = null; _tidy ??= new(TimeSpan.FromSeconds(4), DispatcherPriority.Background, (_, _) => { _tidy!.Stop(); if (!IsVisible) Tidy(); }, Dispatcher); _tidy.Stop(); _tidy.Start();
+    }
+    public static void Tidy() { Img.Clear(); Whites.Clear(); Vistas.Clear(); Inks.Clear(); Scene.Forget(); System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce; GC.Collect(2, GCCollectionMode.Aggressive, true, true); }
+    public void ShowHero(int n) => _hero = n % 9; public static string Images => $"{Img.Count} ({Img.Values.Sum(b => (long)b.PixelWidth * b.PixelHeight * 4) >> 20} MB)";
     public void Sub(int hero, int item) { _sub = hero; _itemTab = item; }
     public bool Bottom() { _scroll?.ScrollToEnd(); return _scroll != null; }
     public void Select(Item i) => _sel = i;
-    void Do(Action a) { a(); Refresh(); }
+    void Do(Action a)
+    {
+        var was = Take(); var at = Pointer(); var had = new HashSet<string>(S.Owned); var paths = S.Heroes.Select(h => h.Path).ToArray(); var signs = Enumerable.Range(0, Stars.Signs.Length).Select(i => Stars.Done(S, i) == 25).ToArray(); a(); Refresh(); Cheer(was, Take(), at, had, paths, signs);
+    }
 
     // ---------- Bausteine ----------
     static readonly FontFamily Body = new("Segoe UI Variable Text, Segoe UI");
-    static TextBlock T(string s, double size = 13, Brush? c = null, bool bold = false, double top = 0) { bool head = bold && size >= 14; return new() { Text = s.Replace(" %", "\u00A0%"), FontSize = bold ? Pt(Math.Max(13.3, head ? size + 1 : size + .6)) : size < 14 ? size + 1 : size, FontFamily = bold ? Head : Body, Foreground = c ?? (head ? GoldText : Txt), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, top, 0, 0) }; }
+    static TextBlock T(string s, double size = 13, Brush? c = null, bool bold = false, double top = 0) { if (Ui.Tip && (!bold || size < 14)) return new() { Text = s.Replace(" %", "\u00A0%"), FontSize = size < 13 ? 16 : 17.5, FontFamily = Body, FontWeight = bold ? FontWeights.SemiBold : FontWeights.Normal, Foreground = c ?? Txt, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, top, 0, 0) }; bool head = bold && size >= 14; if (Ui.Tip) size = Math.Max(size, 20); return new() { Text = s.Replace(" %", "\u00A0%"), FontSize = bold ? Pt(Math.Max(13.3, head ? size + 1 : size + .6)) : size < 14 ? size + 1 : size, FontFamily = bold ? Head : Body, Foreground = c ?? (head ? GoldText : Txt), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, top, 0, 0) }; }
     Button Btn(object c, Action a, bool on = false, bool enabled = true, double radius = 15)
     {
         bool sheet = Ui.Paper && c is not string; var b = new Button { Content = c, IsEnabled = enabled, Style = (Style)Resources["b"], FontFamily = Head, Background = sheet ? Grad(0xFFFFF0C8, 0xFFF2DEB0, 0xFFDCC08A) : Shade(Ui.Paper ? 0xFF7A4E34 : Sprites.Mix(Sprites.Mix(Ui.Card, 0xFFC07840, .34), 0xFFFFFFFF, .05)) };
@@ -172,9 +189,10 @@ sealed partial class Panel : Window
         if (i != null)
         {
             TextBlock Mark(string s, Brush c, double fs) => new() { Text = s, FontSize = fs, FontWeight = FontWeights.Bold, Foreground = c }; void Put(UIElement e, HorizontalAlignment ha) => g.Children.Add(new Border { Child = e, Background = B(0xD00E0A07), CornerRadius = new CornerRadius(3), Padding = new Thickness(3, 0, 3, 1), HorizontalAlignment = ha, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(5) });
-            if (i.Gems.Count > 0) { var st = H(); foreach (int q in i.Gems) st.Children.Add(Pic(Sprites.GemIcon(q / 100), 1)); g.Children.Add(new Border { Child = st, Background = B(0xD00E0A07), Padding = new Thickness(1), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(5) }); }
+            if (i.Gems.Count > 0) { var st = H(); foreach (int q in i.Gems) st.Children.Add(Pic(Sprites.GemIcon(q / 100), 1)); g.Children.Add(new Border { Child = st, Background = B(0xD00E0A07), Padding = new Thickness(1), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = size < 56 ? VerticalAlignment.Top : VerticalAlignment.Bottom, Margin = new Thickness(5) }); }
             if (up) Put(Mark("▲", Good, 12), HorizontalAlignment.Right); else if (i.New && owner < 0) g.Children.Add(new Border { Width = 8, Height = 8, Background = Accent, CornerRadius = new CornerRadius(4), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(6) }); if (owner >= 0) Put(Bust(owner, 0, 1), HorizontalAlignment.Left);
         }
+        else if (up) g.Children.Add(new Border { Child = new TextBlock { Text = "▲", FontSize = 12, FontWeight = FontWeights.Bold, Foreground = Good }, Background = B(0xD00E0A07), Padding = new Thickness(3, 0, 3, 1), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(5) });
         uint rim = i != null ? Data.RarityColor[i.Rarity] : 0xFF6A5A62; var b = new Button { Content = g, Style = (Style)Resources["slot"] }; Skin(b, Scene.Socket(rim, on)); b.Click += (_, _) => a(); b.Opacity = dim; b.Width = b.Height = size + 5; b.Margin = new Thickness(0, 0, 6, 6);
         if (i != null) { b.ToolTip = Tip(i); ToolTipService.SetInitialShowDelay(b, 250); }
         System.Windows.Automation.AutomationProperties.SetName(b, i != null ? Data.ItemName(i) : slot + " (leer)"); return b;
@@ -184,8 +202,8 @@ sealed partial class Panel : Window
 
     UIElement Tip(Item i)
     {
-        using var _ = new Ui.Mode(false);
-        var p = V(T(Data.ItemName(i), 14, B(Data.RarityColor[i.Rarity]), true), T($"{Data.Rarities[i.Rarity]} · Stufe {i.Level} · {i.Slot}", 12, Dim)); p.MinWidth = 210; p.MaxWidth = 280; AddStats(p, i);
+        using var _ = new Ui.Mode(false, true);
+        var p = V(T(Data.ItemName(i), 14, B(Data.RarityColor[i.Rarity]), true), T($"{Data.Rarities[i.Rarity]} · Stufe {i.Level} · {i.Slot}", 12, Dim)); p.MinWidth = 290; p.MaxWidth = 390; AddStats(p, i);
         return new ToolTip { Content = new Border { Child = p, Background = B(Ui.Deep), BorderBrush = B(Data.RarityColor[i.Rarity]), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(3), Padding = new Thickness(12) }, Background = Brushes.Transparent, BorderThickness = new Thickness(0), Padding = new Thickness(0), HasDropShadow = false, Foreground = Txt };
     }
     static void AddStats(StackPanel p, Item i)
@@ -493,7 +511,7 @@ sealed partial class Panel : Window
         Part(left, "Anzeige"); O("Größe", "Pixelgröße der Figuren", ("Klein", o.Scale == 2, () => Re(() => o.Scale = 2)), ("Normal", o.Scale == 3, () => Re(() => o.Scale = 3)), ("Groß", o.Scale == 4, () => Re(() => o.Scale = 4)));
         int n = System.Windows.Forms.Screen.AllScreens.Length; if (n > 1) O("Bildschirm", "Auf welcher Leiste gespielt wird", Enumerable.Range(0, n).Select(i => (i == 0 ? "Haupt" : $"{i + 1}", o.Monitor == i, (Action)(() => Re(() => o.Monitor = i)))).ToArray());
         O("Position der Spielpille", "Wo in der Leiste Stufe und Gold stehen", ("Links", !o.HudRight, () => Re(() => o.HudRight = false)), ("Rechts", o.HudRight, () => Re(() => o.HudRight = true)));
-        O("Landschaft", "Kulisse und Bewuchs je nach Akt. Verblasst, wenn ein Fenster dahinterliegt", ("Aus", !o.Decor, () => o.Decor = false), ("Nur Bewuchs", o.Decor && o.Landscape == 1, () => { o.Decor = true; o.Landscape = 1; }), ("Voll", o.Decor && o.Landscape == 2, () => { o.Decor = true; o.Landscape = 2; })); O("Effekte", "Dezent: wenig Leuchten und keine schwebenden Partikel", ("Dezent", !o.FullFx, () => o.FullFx = false), ("Voll", o.FullFx, () => o.FullFx = true)); O("Effektsymbole", "Kleine Zeichen über Helden, Gegnern und der Gruppe", YN(o.Icons, v => o.Icons = v)); O("Bei Vollbild ausblenden", "Das Spiel läuft unsichtbar weiter", YN(o.HideFullscreen, v => o.HideFullscreen = v));
+        O("Landschaft", "Kulisse und Bewuchs je nach Akt. Verblasst, wenn ein Fenster dahinterliegt", ("Aus", !o.Decor, () => o.Decor = false), ("Nur Bewuchs", o.Decor && o.Landscape == 1, () => { o.Decor = true; o.Landscape = 1; }), ("Voll", o.Decor && o.Landscape == 2, () => { o.Decor = true; o.Landscape = 2; })); O("Effekte", "Dezent: wenig Leuchten und keine schwebenden Partikel", ("Dezent", !o.FullFx, () => o.FullFx = false), ("Voll", o.FullFx, () => o.FullFx = true)); O("Flüssige Bewegungen", "Mehr Zwischenbilder beim Laufen, Kämpfen und bei Effekten", YN(o.Smooth, v => o.Smooth = v)); O("Ausrüstung am Helden", "Helm, Rüstung, Handschuhe und Stiefel sind an der Figur zu sehen", YN(o.ShowGear, v => o.ShowGear = v)); O("Effektsymbole", "Kleine Zeichen über Helden, Gegnern und der Gruppe", YN(o.Icons, v => o.Icons = v)); O("Bei Vollbild ausblenden", "Das Spiel läuft unsichtbar weiter", YN(o.HideFullscreen, v => o.HideFullscreen = v));
         O("Töne", "Wichtiges: Bosse, seltene Funde, Haustiere und Fokus-Ende", ("Aus", o.Sound == 0, () => o.Sound = 0), ("Wichtiges", o.Sound == 1, () => { o.Sound = 1; Audio.Play(Sfx.Rare, 1); }), ("Alles", o.Sound == 2, () => { o.Sound = 2; Audio.Play(Sfx.Level, 2); }));
         Part(right, "Automatik"); O("Automatisch anlegen", "Die Gruppe sucht sich ihre Ausrüstung selbst aus", YN(o.AutoEquip, v => o.AutoEquip = v)); O("Edelsteine automatisch einsetzen", "Neue Edelsteine wandern von selbst in die Fassungen", YN(o.AutoGem, v => o.AutoGem = v)); O("Automatisch Punkte verteilen", "Fähigkeiten gleichmäßig steigern", YN(o.AutoSkill, v => { o.AutoSkill = v; if (v) G.AutoSkillAll(); }));
         O("Automatisch zerlegen", "Bis zu dieser Seltenheit", ("Nichts", o.SalvageBelow == 0, () => o.SalvageBelow = 0), ("Gewöhnlich", o.SalvageBelow == 1, () => o.SalvageBelow = 1), ("Ungewöhnlich", o.SalvageBelow == 2, () => o.SalvageBelow = 2), ("Selten", o.SalvageBelow == 3, () => o.SalvageBelow = 3));

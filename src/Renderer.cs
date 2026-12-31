@@ -9,15 +9,16 @@ using System.Runtime.InteropServices;
 
 namespace Leistenhelden;
 
-sealed class Renderer
+sealed partial class Renderer
 {
     readonly Game G; public bool HudHover, PanelOpen; public Drop? HoverChest; public bool HoverEvent;
     /// <summary>Liegt hinter der Kulisse ein Fenster? Dann verblasst sie, damit dessen Text lesbar bleibt.</summary>
     public bool Behind; double _veil = 1;
     uint[]? _hud; string _hudKey = ""; uint[]? _toast; int _tw, _th; readonly Queue<(string, uint)> _toasts = new(); double _toastT;
-    public Renderer(Game g) { G = g; g.Toast += (m, c) => { if (_toasts.Count < 6) _toasts.Enqueue((m, c)); }; }
+    public Renderer(Game g) { G = g; g.Toast += (m, c) => { if (_toasts.Count < 6) _toasts.Enqueue((m, c)); }; g.Heralded += h => { if (_heralds.Count < 8) _heralds.Enqueue(h); }; }
     public void Tick(double dt)
     {
+        if (_herald != null && (_heraldT += dt) > HeraldTime) _herald = null; if (_herald == null && G.Entrance == null && _heralds.Count > 0) { _herald = _heralds.Dequeue(); _heraldT = 0; }
         if ((_toastT -= dt) > 0) return;
         if (_toasts.Count > 0) { var (m, c) = _toasts.Dequeue(); _toast = MakeToast(m, c); _toastT = _toasts.Count > 2 ? 2 : 3.6; } else _toast = null;
     }
@@ -48,17 +49,19 @@ sealed class Renderer
                 var sp = Sprites.Icon(d.Item, d.Item.Rarity >= 2 && (int)(G.Time * 7) % 18 is < 8 and var gl ? gl : 0); int k = Math.Max(1, s - 1); c.Sprite(sp, x - sp.W * k / 2, y - sp.H * k, k); if (d.Item.Rarity >= 2) c.Sprite(Sprites.Twinkle(d.Item.Rarity, 1, (int)(G.Time * 9) % 16), x - sp.W * k / 2, y - sp.H * k, k);
             }
         }
+        if (G.Entrance is { } big) Loom(c, big, t, s, PX(big.X), PY(t.At(big.X)));
         foreach (var m in G.Mobs)
         {
-            var d = m.Mob!; string id = d.Sprite; int hitF = m.Casting != null ? 8 : m.Swing > 0 ? 8 + (m.SwingAt switch { < .16 => 0, < .4 => 1, < .75 => 2, _ => 3 }) : -1, own = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(m) & 7; bool go = m.Moving || m.Walk > 0;
-            var sp = m.Boss ? Sprites.Boss(id, d.Hue, d.Sat, d.Light, hitF >= 0 ? hitF : (int)(G.Time * (m.Raging ? 11 : 7)) % 8) : Sprites.Mob(id, d.Hue, d.Sat, d.Light, hitF >= 0 ? hitF : m.Stun > 0 ? 0 : (go ? 12 : 0) + ((int)(G.Time * (go ? 11 : 7)) + own) % 8);
+            if (m == G.Entrance) { Arrive(c, m, PX(m.X), PY(m.Y), s, m.Giant ? s + Math.Max(1, s / 2) : s); continue; }
+            var d = m.Mob!; string id = d.Sprite; bool fine = G.S.Set.Smooth; double sa = m.SwingAt; int hitF = m.Casting != null ? 8 : m.Swing <= 0 ? -1 : fine ? sa switch { < .16 => Fluent.Code(8, sa / .16), < .4 => Fluent.Code(9, (sa - .16) / .24), < .75 => 10, _ => Fluent.Code(11, (sa - .75) / .25) } : 8 + (sa switch { < .16 => 0, < .4 => 1, < .75 => 2, _ => 3 }), own = System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(m) & 7; bool go = m.Moving || m.Walk > 0;
+            var sp = m.Boss ? Sprites.Boss(id, d.Hue, d.Sat, d.Light, hitF >= 0 ? hitF : Fluent.Loop(G.Time * (m.Raging ? 11 : 7), 8, fine)) : Sprites.Mob(id, d.Hue, d.Sat, d.Light, hitF >= 0 ? hitF : m.Stun > 0 ? 0 : (go ? 12 : 0) + Fluent.Loop(G.Time * (go ? 11 : 7) + own, 8, fine, go ? 4 : 2));
             double bob = m.Boss ? 0 : Mobs.Flies(id) ? 2.5 + Math.Sin(G.Time * 4 + own) * 1.5 : go ? Math.Abs(Math.Sin(m.Walk)) : 0;
             double lunge = m.Lunge, rise = Math.Min(1, m.Spawn / .55); int surf = PY(m.Y);
             var tgt = G.Heroes.FirstOrDefault(h => h.Alive); bool flip = tgt != null && tgt.X > m.X || m.Goblin; if (m.Goblin && HoverEvent) c.Glow(PX(m.X), surf - 12 * s, 18, 16, s, 0xFFFFE27A, .5);
             int ms = m.Giant ? s + Math.Max(1, s / 2) : s; if (m.Giant) { double gp = .5 + .5 * Math.Sin(G.Time * 3); c.Glow(PX(m.X), surf - 30 * s, 62, 48, s, G.Run?.World?.Color ?? 0xFFFF6040, .2 + .1 * gp); if (m.Spawn > 0) for (int i = 0; i < 5; i++) c.Light(PX(m.X) - 40 * s, surf - i * 9 * s, 80 * s, 4 * s, 0xFFFFFFFF, .14); }
             int x = PX(m.X - (flip ? -lunge : lunge)) - sp.W * ms / 2, y = surf - (sp.H - 1) * ms - (int)(bob * s) + (int)(rise * sp.H * ms);
             if (m.Spawn > 0) { c.Rect(PX(m.X) - 8 * s, surf - s, 16 * s, s, 0xFFB57BF5, .8); c.Rect(PX(m.X) - 6 * s, surf - 2 * s, 12 * s, s, 0xFFE0C0FF, .5); }
-            if (m.Dying > 0) continue;   // zerfällt in Partikel
+            if (m.Dying > 0) { if (m.Fell > 0) Perish(c, m, sp, x, y, PX(m.X), surf, ms, flip, 1 - m.Dying / m.Fell, own); else Dust(c, sp, x, y, ms, flip, Math.Clamp(1 - m.Dying / .5, 0, 1), 0xFFB090E0); continue; }
             Shadow(c, PX(m.X), PY(t.At(m.X)), m.Giant ? 36 : m.Boss ? 22 : 10, s, bob);
             if (m.Boss) c.Glow(PX(m.X), y + sp.H * s / 2, 26, 22, s, 0xFFFF3A48, .16 + .05 * Math.Sin(G.Time * 4)); else if (m.Elite) c.Glow(PX(m.X), y + sp.H * s * 2 / 3, 17, 15, s, m.Affix >= 0 ? Unit.AffixColors[m.Affix] : 0xFFFFC850, .3 + .1 * Math.Sin(G.Time * 6)); else if (d.Sprite == "flame") c.Glow(PX(m.X), y + sp.H * s * 2 / 3, 16, 15, s, Sprites.Ramp(d.Hue, d.Sat, d.Light)[1], .25 + .06 * Math.Sin(G.Time * 11 + m.X));
             c.Sprite(sp, x, y, ms, flip, m.Dying > 0 ? m.Dying / .35 : 1, m.Dying > 0 ? .7 : m.Flash * (m.Boss ? .2 : .32), false, m.Spawn > 0 ? surf : int.MaxValue);
@@ -79,20 +82,21 @@ sealed class Renderer
         foreach (var z in G.Zones) Effects.Ground(c, z, t, v => PX((float)v), v => PY((float)v), s, G.Time);
         if (G.Pet is { Ghost: false } pet)
         {
-            var d = Data.Pets[pet.Cls]; var sp = Sprites.Mob(d.Sprite, d.Hue, d.Sat, d.Light, (pet.Walk > 0 ? 12 : 0) + (int)(G.Time * (pet.Walk > 0 ? 11 : 6)) % 8); double hop = pet.Walk > 0 ? Math.Abs(Math.Sin(pet.Walk)) : 0;
+            var d = Data.Pets[pet.Cls]; var sp = Sprites.Mob(d.Sprite, d.Hue, d.Sat, d.Light, (pet.Walk > 0 ? 12 : 0) + Fluent.Loop(G.Time * (pet.Walk > 0 ? 11 : 6), 8, G.S.Set.Smooth, pet.Walk > 0 ? 4 : 2)); double hop = pet.Walk > 0 ? Math.Abs(Math.Sin(pet.Walk)) : 0;
             int ps = Math.Max(1, (int)Math.Round(s * .62)); c.Sprite(sp, PX(pet.X) - sp.W * ps / 2, PY(pet.Y + hop) - (sp.H - 1) * ps, ps);   // Tiere eine Stufe feiner, damit sie klar kleiner als die Helden sind
         }
         foreach (var e in G.Vfxs) if (e.Kind == Vfx.Explosion) Effects.Draw(c, e, t, PX(e.X), PY(e.Y), s);   // hinter den Helden, sonst verschwinden sie im Feuerball
         for (int i = G.Heroes.Count - 1; i >= 0; i--)
         {
-            var h = G.Heroes[i]; if (h.Ghost) continue; bool dead = !h.Alive;
-            double idle = G.Time + i * 1.3; int fr = h.Swing > 0 && !dead ? 16 + (h.SwingAt switch { < .1 => 0, < .24 => 1, < .34 => 2, < .5 => 3, < .76 => 4, _ => 5 }) : h.Vy > 5 ? 9 : h.Walk > 0 ? 8 + (int)h.Walk % 8 : dead ? 0 : h.Stun > 0 ? 0 : (int)(idle * 5) % 8; bool flip = G.Phase == Phase.Fight && G.Mobs.FirstOrDefault(m => m.Alive) is { } nm && nm.X < h.X - 4 || G.Event is { Kind: Road.Camp, Used: false } fire && h.Walk == 0 && h.X > fire.X;
-            var gear = h.Save!.Gear[0]; uint aura = gear is { Rarity: >= 3 } ? Data.RarityColor[gear.Rarity] : 0; var sp = Sprites.Hero(h.Cls, fr, h.Save.Look, gear?.Mat ?? 0, aura);
-            double lunge = h.Swing > 0 && h.Range < 40 ? h.Lunge : 0; int dir = flip ? -1 : 1;
-            int hs = h.Big > 0 ? s + Math.Max(1, s / 2) : s, x = PX(h.X + dir * lunge) - sp.W * hs / 2, y = PY(h.Y) - (sp.H - 1) * hs; double a = dead ? .3 : h.Spawn > 0 ? Math.Max(0, 1 - h.Spawn * 2) : 1;
-            if (!dead) { Shadow(c, PX(h.X), PY(t.At(h.X)), 9, s, h.Y - t.At(h.X)); if (aura != 0) c.Glow(PX(h.X + dir * (lunge + 15)), y + 26 * s, 12, 11, s, aura, .16 + .06 * Math.Sin(G.Time * 5 + i)); }
+            var h = G.Heroes[i]; if (h.Ghost) continue; bool dead = !h.Alive; if (dead) { Fallen(c, h, PX(h.X), PY(h.Y), s); continue; } if (_fell.Remove(h)) _rose[h] = G.Time; if (_rose.TryGetValue(h, out double ro)) Risen(c, h, PX(h.X), PY(h.Y), s, G.Time - ro);
+            double idle = G.Time + i * 1.3; int fr = h.Vy > 5 ? 9 : h.Walk > 0 ? 8 + Fluent.Loop(h.Walk, 8, G.S.Set.Smooth) : dead ? 0 : h.Stun > 0 ? 0 : Fluent.Loop(idle * 5, 8, G.S.Set.Smooth, 2); bool flip = G.Phase == Phase.Fight && G.Mobs.FirstOrDefault(m => m.Alive) is { } nm && nm.X < h.X - 4 || G.Event is { Kind: Road.Camp, Used: false } fire && h.Walk == 0 && h.X > fire.X; int fwd = flip ? -1 : 1; var play = Playing(h, fwd); if (play is { } pl) { fr = pl.Frame; if (pl.Turn) flip = !flip; }
+            var gear = h.Save!.Gear[0]; uint aura = gear is { Rarity: >= 3 } ? Data.RarityColor[gear.Rarity] : 0; var sp = Wear.Hero(h.Cls, fr, h.Save.Look, Kit.Of(G.S, h.Save));
+            int dir = flip ? -1 : 1; double lunge = (play?.Dx ?? 0) * fwd * dir, rise = play?.Dy ?? 0;
+            int hs = h.Big > 0 ? s + Math.Max(1, s / 2) : s, x = PX(h.X + dir * lunge) - sp.W * hs / 2, y = PY(h.Y + rise) - (sp.H - 1) * hs; double a = h.Spawn > 0 ? Math.Max(0, 1 - h.Spawn * 2) : play?.Alpha ?? 1; if (h.Act == 3 && h.Save.Path > 0) Spotlight(c, h, s);
+            if (!dead) { Shadow(c, PX(h.X + dir * lunge), PY(t.At(h.X)), 9, s, h.Y + rise - t.At(h.X)); if (aura != 0) c.Glow(PX(h.X + dir * (lunge + 15)), y + 26 * s, 12, 11, s, aura, .16 + .06 * Math.Sin(G.Time * 5 + i)); }
             if (h.Veil > 0) a *= .45; double full = h.Save.Path > 0 ? G.Charge[h.Cls] / 100 : 0; if (!dead && full >= 1) c.Glow(PX(h.X), PY(h.Y) - 9 * s, 15, 15, s, Ways.Of(h.Cls, h.Save.Path).Color, .3 + .15 * Math.Sin(G.Time * 9));
-            c.Sprite(sp, x, y, hs, flip, a, h.Flash * .32); if (!dead && h.Spawn <= 0 && gear is { Rarity: >= 2 }) Glint(c, gear.Rarity, x + sp.W * hs / 2 + dir * 10 * hs, y + 28 * hs, dir, hs, i); y += 10 * hs; if (!dead && h.Save.Path > 0 && G.Phase == Phase.Fight) { uint uc = Ways.Of(h.Cls, h.Save.Path).Color; int bx = PX(h.X) - 6 * s, by = PY(h.Y) + s; c.Rect(bx - s, by, 14 * s, s, 0xFF120E1A, .8); c.Rect(bx, by, (int)(12 * s * full), s, full >= 1 ? 0xFFFFFFFF : uc); } if (!dead && h.Stun > 0) Held(c, h, PX(h.X), PY(h.Y), s);
+            if (play is { Echo: > 0 } ec && G.S.Set.FullFx) for (int k = ec.Echo; k > 0; k--) c.Sprite(sp, x - fwd * k * 7 * hs, y, hs, flip, .3 / k * a, .5);
+            c.Sprite(sp, x, y, hs, flip, a, h.Flash * .32); if (play is { } fl) Flourish(c, h, fl, x + sp.W * hs / 2, PY(h.Y + rise), hs, dir); if (!dead && h.Spawn <= 0 && gear is { Rarity: >= 2 }) Glint(c, gear.Rarity, x + sp.W * hs / 2 + dir * 10 * hs, y + 28 * hs, dir, hs, i); y += 10 * hs; if (!dead && h.Save.Path > 0 && G.Phase == Phase.Fight) { uint uc = Ways.Of(h.Cls, h.Save.Path).Color; int bx = PX(h.X) - 6 * s, by = PY(h.Y) + s; c.Rect(bx - s, by, 14 * s, s, 0xFF120E1A, .8); c.Rect(bx, by, (int)(12 * s * full), s, full >= 1 ? 0xFFFFFFFF : uc); } if (!dead && h.Stun > 0) Held(c, h, PX(h.X), PY(h.Y), s);
             if (!dead && h.Hp < h.MaxHp * .995) Bar(c, PX(h.X), y - 3 * s, 12, s, h.Hp / h.MaxHp, 0xFF6FCF6A);
             if (!dead && h.Ward > 0) { Bar(c, PX(h.X), y - 6 * s, 12, s, h.Ward / Math.Max(1, h.WardMax), 0xFF9CE8FF); c.Glow(PX(h.X), PY(h.Y) - 9 * s, 12, 13, s, 0xFF9CE8FF, .28 + .06 * Math.Sin(G.Time * 6)); }
             if (icons && !dead) { Status.Of(h, _cond); Conds(c, PX(h.X), y - (h.Ward > 0 ? 14 : h.Hp < h.MaxHp * .995 ? 11 : 7) * s, s, 2, 0); }
@@ -115,6 +119,7 @@ sealed class Renderer
         }
         foreach (var f in G.Texts) { int px = Math.Max(2, s - 1) + (f.Size > 1 ? 1 : 0) + (f.Life > .9 ? 1 : 0); c.Text(f.Text, PX(f.X) - Canvas.TextW(f.Text, px) / 2, PY(f.Y), px, f.Color, Math.Min(1, f.Life * 2.5)); }
         Hud(c, t);
+        if (G.Entrance is { } boss) BossName(c, boss, t, s, PX(boss.X), PY(t.At(boss.X))); UltName(c, t, s); Proclaim(c, t, s); if (_fell.Count > 12) _fell.Clear();
         if (_toast != null) { int x = Math.Clamp(t.HudX + t.HudW / 2 - _tw / 2, 6, Math.Max(6, t.Width - _tw - 6)); c.Bitmap(_toast, _tw, _th, x, Math.Max(2, t.HudY - _th - 20 * s)); }
     }
     /// <summary>Gute Waffen blitzen auch auf der Leiste: Sterne laufen über die Klinge, je seltener, desto öfter</summary>

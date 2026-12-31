@@ -34,7 +34,7 @@ sealed partial class Panel
     /// <summary>Erklärung direkt am Mauszeiger</summary>
     static ToolTip Hint(string name, string kind, uint col, string rank, params (string Text, Brush? Color)[] lines)
     {
-        using var _ = new Ui.Mode(false); var p = V(T(name, 18, B(Sprites.Mix(col, 0xFFFFFFFF, .35)), true), T(kind, 12, B(0xFFA8A4BC))); foreach (var (s, c) in lines) if (s != "") p.Children.Add(T(s, 14, c ?? Txt, false, 7)); if (rank != "") p.Children.Add(T(rank, 13, B(0xFFFFE27A), true, 7)); p.MaxWidth = 330;
+        using var _ = new Ui.Mode(false, true); var p = V(T(name, 18, B(Sprites.Mix(col, 0xFFFFFFFF, .35)), true), T(kind, 12, B(0xFFA8A4BC))); foreach (var (s, c) in lines) if (s != "") p.Children.Add(T(s, 14, c ?? Txt, false, 7)); if (rank != "") p.Children.Add(T(rank, 13, B(0xFFFFE27A), true, 7)); p.MaxWidth = 440;
         return new ToolTip { Content = p, BorderBrush = B(col), Placement = System.Windows.Controls.Primitives.PlacementMode.Right, HorizontalOffset = 10, HasDropShadow = false };
     }
     static void SetHint(Button b, ToolTip t) { b.ToolTip = t; ToolTipService.SetInitialShowDelay(b, 0); ToolTipService.SetBetweenShowDelay(b, 0); ToolTipService.SetShowDuration(b, 60000); }

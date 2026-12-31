@@ -18,6 +18,8 @@ static class Program
     static int Main(string[] a)
     {
         if (a.Length > 0 && a[0] == "--sim") return Dev.Sim(a);
+        if (a.Length > 1 && a[0] == "--speicher") return Measure.Memory(a[1]);
+        if (a.Length > 3 && a[0] == "--seite") return Measure.Page(a[1], int.Parse(a[2]), a[3]);
         if (a.Length > 1 && a[0] == "--kampf") return Measure.Run(a);
         if (a.Length > 0 && a[0] == "--shot") return Dev.Shot(a[1]);
         if (a.Length > 1 && a[0] == "--sprites") return Dev.Export(a[1]);
@@ -35,8 +37,8 @@ static class Program
         var app = new System.Windows.Application { ShutdownMode = System.Windows.ShutdownMode.OnExplicitShutdown };
         app.DispatcherUnhandledException += (_, e) => { Log("Fehler: " + e.Exception); e.Handled = true; };
         using var host = new Host(app, a.Contains("--updated"));
-        ThreadPool.RegisterWaitForSingleObject(show, (_, _) => app.Dispatcher.BeginInvoke(host.OpenPanel), null, -1, false);
-        ThreadPool.RegisterWaitForSingleObject(quit, (_, _) => app.Dispatcher.BeginInvoke(host.Quit), null, -1, true);
+        ThreadPool.RegisterWaitForSingleObject(show, (_, _) => app.Dispatcher.BeginInvoke(() => host.OpenPanel()), null, -1, false);
+        ThreadPool.RegisterWaitForSingleObject(quit, (_, _) => app.Dispatcher.BeginInvoke(() => host.Quit()), null, -1, true);
         return app.Run();
     }
 }
@@ -89,8 +91,8 @@ sealed class Host : IDisposable
         G.Visual = true; if ((_fs -= dt) <= 0) { _fs = .5; _fullscreen = G.S.Set.HideFullscreen && IsFullscreen(); _strip.R.Behind = WindowBehind(); }
         if ((_save += dt) > 30) { _save = 0; G.S.Write(); }
         if (_welcome is { } w && now > 1.5 && !_fullscreen) { _welcome = null; if (w.Away.TotalMinutes >= 10) _panel.Greet(w); }   // im Vollbild wartet die Karte
-        _strip.R.PanelOpen = _panel.IsVisible; _strip.Panel = _panel.IsVisible ? _panel.Hwnd : IntPtr.Zero; if (vis) G.Between(_acc / st, () => _strip.Frame(dt, true)); else _strip.Frame(dt, false); _panel.Live(dt);
-        int pace = vis && G.Busy ? 15 : 30; if (_pace != pace) { _pace = pace; _timer.Interval = TimeSpan.FromMilliseconds(pace); }   // doppelt so viele Bilder, solange sich etwas bewegt
+        _strip.R.PanelOpen = _panel.IsVisible; _strip.Panel = _panel.IsVisible ? _panel.Hwnd : IntPtr.Zero; bool smooth = G.S.Set.Smooth; if (vis && smooth) G.Glide(_acc / st, st, () => _strip.Frame(dt, true)); else if (vis) G.Between(_acc / st, () => _strip.Frame(dt, true)); else _strip.Frame(dt, false); _panel.Live(dt);
+        int pace = vis && (smooth ? G.Lively : G.Busy) ? 15 : 30; if (_pace != pace) { _pace = pace; _timer.Interval = TimeSpan.FromMilliseconds(pace); }   // doppelt so viele Bilder, solange sich etwas bewegt
         if (Perf) { _pf += _sw.Elapsed.TotalSeconds - now; if (++_pn == 300) { Program.Log($"Leistung: {_pf / 300 * 1000:0.00} ms je Bild, {300 / (now - _p0):0} Bilder/s"); _pn = 0; _pf = 0; _p0 = now; } }
     }
     /// <summary>Ist auf dem Spielbildschirm gerade ein Vollbildfenster zu sehen? Der Fokus darf dabei auf einem anderen Bildschirm liegen.</summary>

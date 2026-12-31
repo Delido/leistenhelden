@@ -55,18 +55,46 @@ sealed partial class Game
     public Item? Craft(Slot slot, int cls, Stat wish, int rarity)
     {
         if (!CanForge(wish, rarity) || !PayForge(Smithy.For(wish), Smithy.Need(rarity), Smithy.HeartsFor(rarity), Smithy.Gold(S, rarity))) return null;
-        var i = RollItem(S.MaxStage, 1, 0, rarity); i.Slot = slot; i.Cls = cls; i.Shape = R.Next(Data.Shapes(slot)); i.Rarity = rarity; i.Power = rarity >= 4 ? R.Next(Data.Powers.Length) : -1; i.Affixes.Clear(); var d = Data.Stats[(int)wish];
-        i.Affixes.Add(new Affix { Stat = wish, Value = Math.Round(d.Max * (1 + rarity * .12) * (1 + Math.Min(50, S.ForgeRank) * .005), 1) }); while (i.Affixes.Count < Data.MaxAffixes(rarity)) AddAffix(i);
+        var i = RollItem(S.MaxStage, 1, 0, rarity); i.Slot = slot; i.Cls = cls; i.Shape = R.Next(Data.Shapes(slot)); i.Rarity = rarity; i.Power = rarity >= 4 ? R.Next(Data.Powers.Length) : -1; i.Affixes.Clear();
+        i.Affixes.Add(new Affix { Stat = wish, Value = Wished(wish, rarity) }); while (i.Affixes.Count < Data.MaxAffixes(rarity)) AddAffix(i);
         S.Crafted++; S.ItemsFound++; S.BestRarity = Math.Max(S.BestRarity, rarity); S.Bag.Add(i); if (Visual) Play(Sfx.Rare); Changed(); return i;
     }
+    double Wished(Stat wish, int rarity) => Math.Round(Data.Stats[(int)wish].Max * (1 + rarity * .12) * (1 + Math.Min(50, S.ForgeRank) * .005), 1);
+    /// <summary>Was beim Schmieden mindestens herauskommt: Grundwerte und Wunschwert, ohne das Glück obendrauf</summary>
+    public Item Sure(Slot slot, int cls, Stat wish, int rarity) => new() { Slot = slot, Cls = cls, Level = S.MaxStage, Rarity = rarity, Affixes = [new Affix { Stat = wish, Value = Wished(wish, rarity) }] };
+    /// <summary>Dasselbe Teil auf der eigenen höchsten Stufe</summary>
+    public Item Renewed(Item i) => new() { Slot = i.Slot, Cls = i.Cls, Shape = i.Shape, Mat = i.Mat, Rarity = i.Rarity, Level = Math.Max(i.Level, S.MaxStage), Affixes = i.Affixes, Power = i.Power, Set = i.Set, Gems = i.Gems };
     public bool CanRefresh(Item i) => i.Level < S.MaxStage && S.Mats[Smithy.RefreshStuff(i)] >= Smithy.RefreshNeed(i) && S.Mats[Smithy.Heart] >= Smithy.RefreshHearts(i) && S.Gold >= Smithy.Gold(S, i.Rarity) / 2;
     public bool Refresh(Item i) { if (!CanRefresh(i) || !PayForge(Smithy.RefreshStuff(i), Smithy.RefreshNeed(i), Smithy.RefreshHearts(i), Smithy.Gold(S, i.Rarity) / 2)) return false; i.Level = S.MaxStage; if (Visual) Play(Sfx.Rare); Changed(); return true; }
 }
 
 sealed partial class Panel
 {
-    int _fSlot = 1, _fStat = 1, _fRar = 1, _fMode; Item? _made;
-    public void ForgeMode(int m) => _fMode = m;
+    int _fSlot = 1, _fStat = -1, _fRar; bool _fPick; Item? _made;   // Wert -1 und Seltenheit 0 heißen: das Spiel sucht aus
+    enum Way3 { Beutel, Frisch, Neu }
+    /// <summary>Ein Vorschlag, wie ein Platz sofort besser wird</summary>
+    readonly record struct Advice(int Cls, Slot Slot, Way3 How, double Gain, Item It);
+    static bool Known(Save s, int stat) { int m = Smithy.For((Stat)stat); return s.BestStage >= m * 10; }
+    int TopRarity => Enumerable.Range(1, 9).Last(r => Smithy.RankOf(r) <= S.ForgeRank);
+    /// <summary>Die beste Mischung aus Wert und Seltenheit, die das Material hergibt. Reicht es für nichts, dann die beste, für die noch etwas fehlt.</summary>
+    (Stat Wish, int Rar, double Gain, bool Can) BestForge(HeroSave h, Slot slot, int stat, int rar)
+    {
+        int top = TopRarity; (Stat, int, double, bool)? best = null; for (int s = 0; s < Data.Stats.Length; s++)
+        {
+            if (stat >= 0 ? s != stat : !Known(S, s)) continue; int r = rar > 0 ? rar : Enumerable.Range(1, top).LastOrDefault(q => G.CanForge((Stat)s, q)); bool can = r > 0 && G.CanForge((Stat)s, r); if (r == 0) r = top;
+            double g = Gain(h, G.Sure(slot, h.Cls, (Stat)s, r)); if (best is not { } b || can && !b.Item4 || can == b.Item4 && g > b.Item3) best = ((Stat)s, r, g, can);
+        }
+        return best!.Value;
+    }
+    Item? BestInBag(HeroSave h, Slot slot, ICollection<Item>? taken = null) => S.Bag.Where(i => i.Slot == slot && Game.Fits(h, i) && taken?.Contains(i) != true).Select(i => (i, g: Gain(h, i))).Where(x => x.g > Game.Worth).OrderByDescending(x => x.g).Select(x => x.i).FirstOrDefault();
+    /// <summary>Was lohnt sich an diesem Platz gerade am meisten? Nur, was Material und Gold auch hergeben.</summary>
+    Advice? Best(HeroSave h, Slot slot, ICollection<Item>? taken = null)
+    {
+        var l = new List<Advice>(); if (BestInBag(h, slot, taken) is { } bag) l.Add(new(h.Cls, slot, Way3.Beutel, Gain(h, bag), bag)); if (h.Gear[(int)slot] is { } it && G.CanRefresh(it)) { var n = G.Renewed(it); l.Add(new(h.Cls, slot, Way3.Frisch, Gain(h, n), n)); }
+        var f = BestForge(h, slot, -1, 0); if (f.Can) l.Add(new(h.Cls, slot, Way3.Neu, f.Gain, G.Sure(slot, h.Cls, f.Wish, f.Rar))); return l.Where(x => x.Gain > .01).OrderByDescending(x => x.Gain).Cast<Advice?>().FirstOrDefault();
+    }
+    static string Pct(double g) => (g < 0 ? "−" : "+") + (Math.Abs(g) * 100).ToString(Math.Abs(g) < .1 ? "0.#" : "0", Fmt.De) + " %";
+    void Choose(int cls, Slot slot) { _hero = cls; _fSlot = (int)slot; _fStat = -1; _fRar = 0; _fPick = false; _made = null; }
     FrameworkElement ForgePage()
     {
         // Links: Schmied, Rang und Vorrat
@@ -79,45 +107,78 @@ sealed partial class Panel
             cell.ToolTip = m == Smithy.Heart ? "Bossherz: jeder Boss lässt eins fallen. Nötig ab Episch." : $"{(known ? q.Name : "Noch unbekannt")}: fällt in „{Data.Acts[m].Name}“ (Stufen {m + 1}-1 bis {m + 1}-10)\nBringt: {string.Join(" oder ", q.Gives.Select(s => Data.Stats[(int)s].Name))}"; store.Children.Add(cell);
         }
         var left = V(Box(rank, 10), Box(V(T("Dein Material", 16, null, true), T("Jedes Gebiet hat sein eigenes. Fahr drüber und lies, wo es fällt.", 12, Dim), store), 10)); ((FrameworkElement)((StackPanel)left).Children[1]).Margin = new Thickness(0, 10, 0, 0);
-        var modes = H(); foreach (var (n, k) in new[] { ("Neu schmieden", 0), ("Auffrischen", 1) }) { var b = Btn(n, () => Do(() => _fMode = k), _fMode == k); b.Margin = new Thickness(0, 0, 7, 0); b.Padding = new Thickness(16, 5, 16, 6); modes.Children.Add(b); }
-        var (mid, right) = _fMode == 0 ? NewPiece() : Renew(); var body = new DockPanel(); modes.Margin = new Thickness(0, 0, 0, 10); DockPanel.SetDock(modes, Dock.Top); body.Children.Add(modes); body.Children.Add(mid);
-        return Cols(10, (Px(296), left), (Star(), Box(body, 11)), (Px(330), Box(right, 11)));
+        return Cols(10, (Px(294), left), (Star(), Box(Worn(), 11)), (Px(362), Box(Detail(), 11)));
+    }
+    /// <summary>Mitte: die ganze Gruppe mit allem, was sie trägt, und darunter die besten Vorschläge</summary>
+    FrameworkElement Worn()
+    {
+        var who = (S.Party.Contains(_hero) ? S.Party : S.Party.Append(_hero)).ToList(); var p = V(T("Wer trägt was?", 17, null, true), T($"Klick auf ein Teil, um es zu verbessern. Die Zahl ist seine Stufe, deine höchste ist {S.MaxStage}. Bei einem Pfeil geht sofort etwas deutlich Besseres.", 12, Dim, false, 1)); var tips = new List<Advice>();
+        var g = new Grid { Margin = new Thickness(0, 7, 0, 0) }; for (int c = 0; c < 8; c++) g.ColumnDefinitions.Add(new ColumnDefinition { Width = c == 0 ? Px(72) : Star() }); for (int r = 0; r <= who.Count; r++) g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        void At(FrameworkElement e, int r, int c) { Grid.SetRow(e, r); Grid.SetColumn(e, c); g.Children.Add(e); } for (int c = 0; c < 7; c++) At(Center(T(((Slot)c).ToString(), 11, c == _fSlot ? Shine : Dim)), 0, c + 1);
+        for (int r = 0; r < who.Count; r++)
+        {
+            var h = S.Heroes[who[r]]; var f = Face(h.Cls, 2, 44, 14); f.ToolTip = Data.Classes[h.Cls].Name; f.HorizontalAlignment = HorizontalAlignment.Left; f.VerticalAlignment = VerticalAlignment.Center; if (h.Cls == _hero) { var line = new Border { Background = B(Sprites.Mix(Ui.Row, 0xFFFFC94A, .13)), Margin = new Thickness(-5, 1, 0, 1) }; Grid.SetColumnSpan(line, 8); At(line, r + 1, 0); } At(f, r + 1, 0);
+            for (int c = 0; c < 7; c++)
+            {
+                var sl = (Slot)c; var it = h.Gear[c]; var a = Best(h, sl); if (a is { } q) tips.Add(q); var t = Tile(it, sl, h.Cls, () => Do(() => Choose(h.Cls, sl)), h.Cls == _hero && c == _fSlot, 52, 1, -1, a is { Gain: > .15 }); t.Margin = new Thickness(0, 3, 0, 3); t.HorizontalAlignment = HorizontalAlignment.Center;
+                if (it == null) t.ToolTip = $"{sl}: leer"; AutomationProperties.SetName(t, $"Trägt: {Data.Classes[h.Cls].Name} {sl}"); At(t, r + 1, c + 1);
+            }
+        }
+        p.Children.Add(g); if (_fPick) { p.Children.Add(Wishes()); return p; }
+        p.Children.Add(T("Das lohnt sich am meisten", 16, null, true, 12)); var taken = new HashSet<Item>(); var show = new List<Advice>(); foreach (var a in tips.OrderByDescending(x => x.Gain))
+        {
+            if (show.Count == 3) break; var x = a; if (a.How == Way3.Beutel && !taken.Add(a.It)) { if (Best(S.Heroes[a.Cls], a.Slot, taken) is not { How: not Way3.Beutel } other) continue; x = other; } show.Add(x);
+        }
+        if (show.Count == 0) p.Children.Add(T("Gerade geht nichts besser. Sammle Material oder erreiche die nächste Stufe.", 13, Dim, false, 4));
+        foreach (var x in show.OrderByDescending(x => x.Gain))
+        {
+            var it = S.Heroes[x.Cls].Gear[(int)x.Slot]; string what = x.How switch { Way3.Beutel => $"Liegt im Beutel: {Data.ItemName(x.It)}", Way3.Frisch => $"Auffrischen: Stufe {it!.Level} → {x.It.Level}", _ => $"Neu schmieden: {Data.Rarities[x.It.Rarity]} mit {Data.Stats[(int)x.It.Affixes[0].Stat].Name}" };
+            var tx = V(T($"{Data.Classes[x.Cls].Name}: {x.Slot}", 14, Txt, true), T(what, 12, Dim)); tx.VerticalAlignment = VerticalAlignment.Center; var gain = T((x.How == Way3.Neu ? "mind. " : "") + Pct(x.Gain), 17, Good, true); gain.VerticalAlignment = VerticalAlignment.Center; var pic = Pic(Sprites.Icon(x.Slot == Slot.Waffe ? x.Cls : 8 + (int)x.Slot, Math.Clamp((it ?? x.It).Mat, 0, Data.MaterialCount - 1)), 2); pic.VerticalAlignment = VerticalAlignment.Center;
+            var b = Btn(Cols(10, (Px(40), pic), (Star(), tx), (GridLength.Auto, gain)), () => Do(() => Choose(x.Cls, x.Slot)), false, true, 10); b.HorizontalContentAlignment = HorizontalAlignment.Stretch; b.Padding = new Thickness(10, 4, 14, 5); b.Margin = new Thickness(0, 6, 0, 0); b.ToolTip = "Die Prozente sagen, um wie viel stärker der Held dadurch wird"; AutomationProperties.SetName(b, $"Vorschlag: {Data.Classes[x.Cls].Name} {x.Slot}"); p.Children.Add(b);
+        }
+        return p;
+    }
+    /// <summary>Auswahl des sicheren Werts, der beste für den Helden zuerst</summary>
+    FrameworkElement Wishes()
+    {
+        var h = S.Heroes[_hero]; var slot = (Slot)_fSlot; int rar = BestForge(h, slot, _fStat, _fRar).Rar; var g = new UniformGrid { Columns = 3, Margin = new Thickness(0, 6, 0, 0) }; var p = V(T($"Welcher Wert soll sicher auf {Data.Classes[_hero].Name}: {slot}?", 16, null, true, 12), g);
+        var auto = Btn("Das Spiel sucht aus", () => Do(() => { _fStat = -1; _fPick = false; }), _fStat < 0); auto.Margin = new Thickness(0, 0, 5, 5); auto.Padding = new Thickness(4); AutomationProperties.SetName(auto, "Wunsch: automatisch"); g.Children.Add(auto);
+        foreach (var (k, gain) in Enumerable.Range(0, Data.Stats.Length).Select(k => (k, Known(S, k) ? Gain(h, G.Sure(slot, h.Cls, (Stat)k, rar)) : -9)).OrderByDescending(x => x.Item2))
+        {
+            int m = Smithy.For((Stat)k); bool known = Known(S, k), rich = S.Mats[m] >= Smithy.Need(rar); var n = T(Data.Stats[k].Name, 13, Txt, _fStat == k); n.VerticalAlignment = VerticalAlignment.Center; var v = T(known ? Pct(gain) : "", 12, gain > 0 ? Good : Dim, true); v.VerticalAlignment = VerticalAlignment.Center;
+            var b = Btn(Cols(5, (Px(24), Pic(Smithy.Pic(m), 2, known ? 1 : .2)), (Star(), n), (GridLength.Auto, v)), () => Do(() => { _fStat = k; _fPick = false; }), _fStat == k, known, 10); b.HorizontalContentAlignment = HorizontalAlignment.Stretch; b.Padding = new Thickness(6, 3, 7, 3); b.Margin = new Thickness(0, 0, 5, 5); if (!rich) b.Opacity = .6;
+            b.ToolTip = known ? $"Braucht {Smithy.Need(rar)} {Smithy.All[m].Name}, du hast {Fmt.N(S.Mats[m])}" : $"Das Material dafür fällt ab Stufe {m + 1}-1"; ToolTipService.SetShowOnDisabled(b, true); AutomationProperties.SetName(b, "Wunsch: " + Data.Stats[k].Name); g.Children.Add(b);
+        }
+        return p;
     }
     static FrameworkElement Center2(FrameworkElement e) { e.HorizontalAlignment = HorizontalAlignment.Center; return e; }
-    FrameworkElement HeroRow() { var who = H(); foreach (int c in S.Party.Contains(_hero) ? S.Party : S.Party.Append(_hero)) { int k = c; var b = Btn(Face(k, 2, 44, 14), () => Do(() => { _hero = k; _made = null; }), _hero == k, true, 10); b.Padding = new Thickness(6, 3, 6, 3); b.Margin = new Thickness(0, 0, 6, 0); b.ToolTip = Data.Classes[k].Name; AutomationProperties.SetName(b, "Schmied: " + Data.Classes[k].Name); who.Children.Add(b); } return who; }
     /// <summary>Kosten mit Vorrat, was fehlt ist rot</summary>
     FrameworkElement Price(int mat, int n, int hearts, double gold)
     {
         var p = new StackPanel(); void L(Sprite s, double k, string name, double have, double need) { if (need <= 0) return; var d = new DockPanel { Margin = new Thickness(0, 4, 0, 0) }; var r = T($"{Fmt.N(have)} / {Fmt.N(need)}", 14, have >= need ? Txt : Bad, true); r.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(r, Dock.Right); d.Children.Add(r); d.Children.Add(H(new Border { Width = 30, Child = Pic(s, k) }, Pad(T(name, 13, Txt), 6))); p.Children.Add(d); }
         L(Smithy.Pic(mat), 2, Smithy.All[mat].Name, S.Mats[mat], n); L(Smithy.Pic(Smithy.Heart), 2, "Bossherz", S.Mats[Smithy.Heart], hearts); L(Sprites.Misc("coin"), 3, "Gold", S.Gold, gold); return p;
     }
-    (FrameworkElement, FrameworkElement) NewPiece()
+    /// <summary>Rechts: alles, was man mit dem gewählten Teil tun kann</summary>
+    FrameworkElement Detail()
     {
-        var slot = (Slot)_fSlot; var wish = (Stat)_fStat; int mat = Smithy.For(wish), rar = _fRar; var p = new StackPanel(); T1("1. Für welchen Helden und welchen Platz?"); void T1(string s) { p.Children.Add(T(s, 15, Txt, true, p.Children.Count > 0 ? 14 : 0)); }
-        p.Children.Add(Pad(HeroRow(), 0, 0, 7)); var sl = H(); sl.Margin = new Thickness(0, 8, 0, 0); for (int i = 0; i < 7; i++) { int k = i; var b = Btn(Pic(Sprites.Icon(i == 0 ? _hero : 8 + i, 3), 2), () => Do(() => { _fSlot = k; _made = null; }), _fSlot == k, true, 10); b.Padding = new Thickness(4); b.Margin = new Thickness(0, 0, 5, 0); b.ToolTip = ((Slot)k).ToString(); AutomationProperties.SetName(b, "Platz: " + (Slot)k); sl.Children.Add(b); } p.Children.Add(sl);
-        T1("2. Welcher Wert soll sicher drauf sein?"); var g = new UniformGrid { Columns = 3, Margin = new Thickness(0, 7, 0, 0) }; foreach (var s in Enumerable.Range(0, 13).OrderBy(x => Smithy.For((Stat)x)))
-        {
-            int k = s, m = Smithy.For((Stat)k); bool known = S.BestStage >= m * 10; var b = Btn(H(new Border { Width = 28, Child = Pic(Smithy.Pic(m), 2, known ? 1 : .2) }, Pad(T(Data.Stats[k].Name, 13, Txt, _fStat == k), 6)), () => Do(() => { _fStat = k; _made = null; }), _fStat == k, known, 10); b.HorizontalContentAlignment = HorizontalAlignment.Left; b.Padding = new Thickness(7, 4, 4, 4); b.Margin = new Thickness(0, 0, 5, 5);
-            b.ToolTip = known ? $"Braucht {Smithy.All[m].Name}, du hast {Fmt.N(S.Mats[m])}" : $"Das Material dafür fällt ab Stufe {m + 1}-1"; ToolTipService.SetShowOnDisabled(b, true); AutomationProperties.SetName(b, "Wunsch: " + Data.Stats[k].Name); g.Children.Add(b);
-        }
-        p.Children.Add(g); T1("3. Wie selten?"); var rw = new UniformGrid { Columns = 3, Margin = new Thickness(0, 7, 0, 0) }; for (int r = 1; r < 10; r++) { int k = r; bool can = S.ForgeRank >= Smithy.RankOf(r); var b = Btn(T(can ? Data.Rarities[r] : $"Ab Rang {Smithy.RankOf(r)}", 13, can ? B(Data.RarityColor[r]) : Dim, true), () => Do(() => { _fRar = k; _made = null; }), _fRar == k, can, 10); b.Padding = new Thickness(4, 5, 4, 5); b.Margin = new Thickness(0, 0, 5, 5); b.ToolTip = Data.Rarities[r]; ToolTipService.SetShowOnDisabled(b, true); AutomationProperties.SetName(b, "Seltenheit: " + Data.Rarities[r]); rw.Children.Add(b); } p.Children.Add(rw);
-        // Rechts: was dabei herauskommt
-        if (_made is { } done && S.Bag.Contains(done))
-        {
-            var c = B(Data.RarityColor[done.Rarity]); var h = S.Heroes[_hero]; var ok = Btn("Anlegen", () => Do(() => { G.Equip(h, done); _made = null; }), true); ok.Height = 40; ok.Margin = new Thickness(0, 12, 0, 0); AutomationProperties.SetName(ok, "Geschmiedetes anlegen"); var again = Btn("In den Beutel und weiter", () => Do(() => _made = null)); again.Margin = new Thickness(0, 7, 0, 0);
-            return (p, V(Center(T("Frisch geschmiedet", 17, null, true)), Center2(Pad(new Border { Child = ItemPic(done, 4), Width = 104, Height = 104, BorderBrush = c, BorderThickness = new Thickness(2), Background = new RadialGradientBrush(C(Sprites.Mix(Ui.Card, Data.RarityColor[done.Rarity], .6)), C(Ui.Pit)) }, 0, 0, 8)), Center(T(Data.ItemName(done), 16, c, true, 7)), Center(T($"{Data.Rarities[done.Rarity]} · Stufe {done.Level}", 12, Dim)), T("Links angelegt, rechts das neue Teil", 12, Dim, false, 10), Table(h.Gear[(int)done.Slot], done), done.Power >= 0 ? T($"{Data.Powers[done.Power].Name}: {Data.Powers[done.Power].Desc}", 12, Shine, false, 8) : new Border(), ok, again));
-        }
-        var col = B(Data.RarityColor[rar]); int free = Data.MaxAffixes(rar) - 1; var go = Btn("Schmieden", () => Do(() => { _made = G.Craft(slot, _hero, wish, rar); if (_made != null) Strike(_made, "GESCHMIEDET"); }), true, G.CanForge(wish, rar)); go.Height = 42; go.FontSize = Pt(16); go.Margin = new Thickness(0, 14, 0, 0); AutomationProperties.SetName(go, "Schmieden"); _live.Add(() => go.IsEnabled = G.CanForge(wish, rar));
-        return (p, V(Center(T("Das kommt dabei heraus", 17, null, true)), Center2(Pad(new Border { Child = Pic(Sprites.Icon(slot == Slot.Waffe ? _hero : 8 + _fSlot, Math.Clamp(S.MaxStage / 14, 0, Data.MaterialCount - 1)), 4), Width = 104, Height = 104, BorderBrush = col, BorderThickness = new Thickness(2), Background = new RadialGradientBrush(C(Sprites.Mix(Ui.Card, Data.RarityColor[rar], .5)), C(Ui.Pit)) }, 0, 0, 8)),
-            Center(T($"{Data.Rarities[rar]}: {slot}", 16, col, true, 7)), Center(T($"Stufe {S.MaxStage}, für {Data.Classes[_hero].Name}", 12, Dim)), T($"Sicher: {Data.Stats[_fStat].Name}, sehr hoch gewürfelt", 14, Txt, true, 12), T((free > 0 ? $"Dazu {(free == 1 ? "1 zufälliger Wert" : $"{free} zufällige Werte")}" : "Keine weiteren Werte") + (rar >= 4 ? " und eine zufällige Kraft" : ""), 13, Dim, false, 2), T("Kosten", 14, null, true, 14), Price(mat, Smithy.Need(rar), Smithy.HeartsFor(rar), Smithy.Gold(S, rar)), go));
+        var h = S.Heroes[_hero]; var slot = (Slot)_fSlot; string name = Data.Classes[_hero].Name; if (_made is { } done && S.Bag.Contains(done)) return Forged(h, done);
+        var it = h.Gear[_fSlot]; var t = Tile(it, slot, _hero, () => { }, false, 58); t.Margin = new Thickness(0); t.IsHitTestVisible = it != null; var p = V(Cols(11, (Px(63), t), (Star(), V(T($"{name}: {slot}", 17, null, true), it != null ? T(Data.ItemName(it), 13, B(Data.RarityColor[it.Rarity]), true, 1) : T("Hier trägt der Held noch nichts.", 13, Dim, false, 1), T(it != null ? $"{Data.Rarities[it.Rarity]} · Stufe {it.Level}" : "", 12, Dim)))));
+        StackPanel Part(string title, double? gain, string pre = "") { var head = new DockPanel(); if (gain is { } q) { var r = T(pre + Pct(q), 15, q > 0 ? Good : Dim, true); DockPanel.SetDock(r, Dock.Right); r.ToolTip = "So viel stärker wird der Held dadurch"; head.Children.Add(r); } head.Children.Add(T(title, 15, Txt, true)); var b = V(head); p.Children.Add(new Border { Child = b, Background = B(Ui.Row), Padding = new Thickness(10, 6, 10, 9), Margin = new Thickness(0, 9, 0, 0) }); return b; }
+        Button Go(string n, string auto, Action a, Func<bool> can) { var b = Btn(n, a, true, can()); b.Height = 36; b.FontSize = Pt(15); b.Margin = new Thickness(0, 9, 0, 0); AutomationProperties.SetName(b, auto); _live.Add(() => b.IsEnabled = can()); return b; }
+        if (BestInBag(h, slot) is { } bag) { var b = Part("Im Beutel liegt etwas Besseres", Gain(h, bag)); var bn = T($"{Data.ItemName(bag)}, Stufe {bag.Level}", 13, B(Data.RarityColor[bag.Rarity]), true, 1); bn.ToolTip = CompareTip(bag, h); b.Children.Add(bn); b.Children.Add(Go("Anlegen", "Aus dem Beutel anlegen", () => Do(() => G.Equip(h, bag)), () => true)); }
+        if (it != null && it.Level >= S.MaxStage) p.Children.Add(T("Auffrischen ist nicht nötig, das Teil ist schon auf deiner höchsten Stufe.", 12, Dim, false, 9));
+        else if (it != null) { var b = Part("Auffrischen", Gain(h, G.Renewed(it))); b.Children.Add(T($"Stufe {it.Level} → {S.MaxStage}. Alles andere bleibt, wie es ist.", 12, Dim)); b.Children.Add(Price(Smithy.RefreshStuff(it), Smithy.RefreshNeed(it), Smithy.RefreshHearts(it), Smithy.Gold(S, it.Rarity) / 2)); b.Children.Add(Go("Auffrischen", "Jetzt auffrischen", () => Do(() => { if (G.Refresh(it)) Strike(it, $"JETZT STUFE {it.Level}"); }), () => G.CanRefresh(it))); }
+        // Neu schmieden: Seltenheit und Wert sind schon passend gewählt
+        var f = BestForge(h, slot, _fStat, _fRar); int rar = f.Rar, top = TopRarity, free = Data.MaxAffixes(rar) - 1; var n = Part("Neu schmieden", f.Gain, f.Gain > 0 ? "mind. " : ""); void Step(int d) => Do(() => { _fRar = Math.Clamp(rar + d, 1, top); });
+        Button Small(string c, string auto, Action a, bool on) { var b = Btn(c, a, false, on); b.Padding = new Thickness(11, 2, 11, 3); AutomationProperties.SetName(b, auto); return b; } var rn = Center(T(Data.Rarities[rar], 15, B(Data.RarityColor[rar]), true)); rn.VerticalAlignment = VerticalAlignment.Center; var more = Small("+", "Seltener", () => Step(1), rar < top); more.ToolTip = rar < top ? "Seltener, braucht mehr Material" : top < 9 ? $"{Data.Rarities[top + 1]} gibt es ab Schmiederang {Smithy.RankOf(top + 1)}" : "Seltener geht es nicht"; ToolTipService.SetShowOnDisabled(more, true);
+        n.Children.Add(Pad(Cols(6, (GridLength.Auto, Small("−", "Häufiger", () => Step(-1), rar > 1)), (Star(), rn), (GridLength.Auto, more)), 0, 0, 6)); var wn = T($"Sicher drauf: {Data.Stats[(int)f.Wish].Name}", 13, Txt, true); wn.VerticalAlignment = VerticalAlignment.Center; n.Children.Add(Pad(Cols(6, (Star(), wn), (GridLength.Auto, Small(_fPick ? "Zurück" : "Ändern", "Wunsch ändern", () => Do(() => _fPick = !_fPick), true))), 0, 0, 6));
+        n.Children.Add(T((free > 0 ? $"Dazu {(free == 1 ? "1 zufälliger Wert" : $"{free} zufällige Werte")}" : "Keine weiteren Werte") + (rar >= 4 ? " und eine zufällige Kraft" : "") + (f.Gain <= 0 ? ". Ohne Glück schwächer als dein jetziges Teil." : ""), 12, Dim, false, 3)); n.Children.Add(Price(Smithy.For(f.Wish), Smithy.Need(rar), Smithy.HeartsFor(rar), Smithy.Gold(S, rar)));
+        n.Children.Add(Go("Schmieden", "Schmieden", () => Do(() => { _made = G.Craft(slot, _hero, f.Wish, rar); if (_made != null) Strike(_made, "GESCHMIEDET"); }), () => G.CanForge(f.Wish, rar))); return p;
     }
-    (FrameworkElement, FrameworkElement) Renew()
+    /// <summary>Das frisch geschmiedete Teil neben dem, was der Held gerade trägt</summary>
+    FrameworkElement Forged(HeroSave h, Item done)
     {
-        var h = S.Heroes[_hero]; if (_made != null && !h.Gear.Contains(_made)) _made = null; var p = V(T("Alte Lieblingsteile wieder stark machen", 15, Txt, true), T("Auffrischen hebt ein Teil auf deine höchste Stufe. Seltenheit, Werte und Kraft bleiben genau so, wie sie sind.", 13, Dim, false, 2), Pad(HeroRow(), 0, 0, 12)); var g = new UniformGrid { Columns = 2, Margin = new Thickness(0, 12, 0, 0) };
-        foreach (var sl in Enum.GetValues<Slot>()) if (h.Gear[(int)sl] is { } it) { var t = Tile(it, sl, _hero, () => Do(() => _made = it), _made == it, 58); t.Margin = new Thickness(0); AutomationProperties.SetName(t, "Auffrischen: " + sl); var bx = new Border { Child = Cols(9, (Px(63), t), (Star(), V(T(Data.ItemName(it), 12, B(Data.RarityColor[it.Rarity]), true), T(it.Level >= S.MaxStage ? $"Stufe {it.Level}, frischer geht es nicht" : $"Stufe {it.Level} → {S.MaxStage}", 12, Dim)))), Background = B(Ui.Row), Padding = new Thickness(6), Margin = new Thickness(0, 0, 6, 6) }; g.Children.Add(bx); }
-        if (g.Children.Count == 0) p.Children.Add(T($"{Data.Classes[_hero].Name} trägt noch nichts.", 13, Dim, false, 12)); p.Children.Add(g);
-        if (_made is not { } i) return (p, V(T("Kein Teil gewählt", 16, Txt, true), T("Klick in der Mitte auf ein Teil, das der Held trägt.", 13, Dim, false, 4)));
-        bool fresh = i.Level >= S.MaxStage; var go = Btn("Auffrischen", () => Do(() => { if (G.Refresh(i)) Strike(i, $"JETZT STUFE {i.Level}"); }), true, G.CanRefresh(i)); go.Height = 42; go.FontSize = Pt(16); go.Margin = new Thickness(0, 14, 0, 0); AutomationProperties.SetName(go, "Jetzt auffrischen"); _live.Add(() => go.IsEnabled = G.CanRefresh(i)); var now = new Item { Slot = i.Slot, Cls = i.Cls, Shape = i.Shape, Rarity = i.Rarity, Level = Math.Max(i.Level, S.MaxStage), Affixes = i.Affixes };
-        var r = V(Center(T(Data.ItemName(i), 16, B(Data.RarityColor[i.Rarity]), true)), Center(T(fresh ? "Schon auf deiner höchsten Stufe" : $"Links Stufe {i.Level}, rechts Stufe {S.MaxStage}", 12, Dim)), Table(i, now)); if (!fresh) { r.Children.Add(T("Kosten", 14, null, true, 14)); r.Children.Add(Price(Smithy.RefreshStuff(i), Smithy.RefreshNeed(i), Smithy.RefreshHearts(i), Smithy.Gold(S, i.Rarity) / 2)); r.Children.Add(go); } return (p, r);
+        var c = B(Data.RarityColor[done.Rarity]); double g = Gain(h, done); var ok = Btn("Anlegen", () => Do(() => { G.Equip(h, done); _made = null; }), true); ok.Height = 40; ok.Margin = new Thickness(0, 12, 0, 0); AutomationProperties.SetName(ok, "Geschmiedetes anlegen"); var again = Btn("In den Beutel und weiter", () => Do(() => _made = null)); again.Margin = new Thickness(0, 7, 0, 0);
+        return V(Center(T("Frisch geschmiedet", 17, null, true)), Center2(Pad(new Border { Child = ItemPic(done, 4), Width = 104, Height = 104, BorderBrush = c, BorderThickness = new Thickness(2), Background = new RadialGradientBrush(C(Sprites.Mix(Ui.Card, Data.RarityColor[done.Rarity], .6)), C(Ui.Pit)) }, 0, 0, 8)), Center(T(Data.ItemName(done), 16, c, true, 7)), Center(T($"{Data.Rarities[done.Rarity]} · Stufe {done.Level}", 12, Dim)), Center(T($"{Data.Classes[h.Cls].Name} wird {Pct(g)} {(g < 0 ? "schwächer" : "stärker")}".Replace("+", "").Replace("−", ""), 15, g > 0 ? Good : Bad, true, 6)), T("Links angelegt, rechts das neue Teil", 12, Dim, false, 8), Table(h.Gear[(int)done.Slot], done), done.Power >= 0 ? T($"{Data.Powers[done.Power].Name}: {Data.Powers[done.Power].Desc}", 12, Shine, false, 8) : new Border(), ok, again);
     }
 }

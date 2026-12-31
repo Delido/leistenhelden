@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Leistenhelden;
 
 /// <summary>Software-Zeichenfläche, vormultipliziertes BGRA.</summary>
-sealed unsafe class Canvas
+sealed unsafe partial class Canvas
 {
     public readonly int W, H; public readonly uint* _p;
     public Canvas(IntPtr bits, int w, int h) { _p = (uint*)bits; W = w; H = h; }
@@ -47,6 +47,16 @@ sealed unsafe class Canvas
     /// <param name="flash">0..1 Anteil Weiß</param>
     public void Sprite(Sprite s, int x, int y, int scale, bool flip = false, double alpha = 1, double flash = 0, bool flipY = false, int clipBottom = int.MaxValue, int skipRow = -1)
     {
+        if (s.Flat && s.Hi(1) is { } raw && skipRow < 0)
+        {
+            int w = s.W * scale, h = s.H * scale, from = Math.Max(0, flip ? x + w - W : -x), to = Math.Min(w, flip ? x + w : W - x);
+            for (int sy = 0; sy < h; sy++)
+            {
+                int py = y + (flipY ? h - 1 - sy : sy); if (py < 0 || py >= H || py >= clipBottom) continue; uint* row = _p + py * W; int line = sy / scale * s.W;
+                for (int sx = from; sx < to;) { int gx = sx / scale, end = Math.Min(to, (gx + 1) * scale); uint c = raw[line + gx]; if (c == 0) { sx = end; continue; } if (flash > 0) c = Sprites.Mix(c, 0xFFFFFFFF, flash); uint q = Premul(c, alpha); for (; sx < end; sx++) { int px = flip ? x + w - 1 - sx : x + sx; row[px] = Over(q, row[px]); } }
+            }
+            return;
+        }
         if (s.Hi(scale) is { } hi)
         {
             int w = s.W * scale, h = s.H * scale, cut = skipRow < 0 ? -1 : skipRow * scale, half = scale / 2;   // Atmen: eine halbe Kunstzeile weniger

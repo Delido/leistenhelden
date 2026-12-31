@@ -26,6 +26,8 @@ static unsafe class Wiki
         var px = back ?? new uint[w * h]; if (back != null) for (int i = 0; i < px.Length; i++) px[i] |= 0xFF000000; fixed (uint* p = px) draw(new Canvas((IntPtr)p, w, h));
         var e = new PngBitmapEncoder(); e.Frames.Add(BitmapFrame.Create(BitmapSource.Create(w, h, 96, 96, back == null ? PixelFormats.Pbgra32 : PixelFormats.Bgr32, null, px, w * 4))); using var f = File.Create(Path.Combine(_dir, "bilder", "wiki", file + ".png")); e.Save(f);
     }
+    /// <summary>Held ohne den breiten Rand, den nur Schläge brauchen</summary>
+    static Sprite Figure(int cls, int frame, int skin, int mat) => Sprites.Cut(Sprites.Hero(cls, frame, skin, mat), 6, 0, Chibi.W - 12, Chibi.H);
     static void One(string file, Sprite s, int k) => Paint(file, s.W * k, s.H * k, null, c => c.Sprite(s, 0, 0, k));
     static void Row(string file, IEnumerable<Sprite> sprites, int k, int gap) { var l = sprites.ToList(); int h = l.Max(s => s.H) * k, x = 0; Paint(file, l.Sum(s => s.W * k + gap) - gap, h, null, c => { foreach (var s in l) { c.Sprite(s, x, h - s.H * k, k); x += s.W * k + gap; } }); }
     /// <summary>Unterste belegte Zeile, damit alle Figuren auf dem Boden stehen</summary>
@@ -86,16 +88,16 @@ static unsafe class Wiki
     };
     static void Heroes()
     {
-        Row("helden", Enumerable.Range(0, 9).Select(i => Sprites.Hero(i, 0, 0, 3)), 4, 2);
-        L("# Helden"); L(); L(Img("helden", "Alle neun Klassen")); L(); L("Jedes Level gibt einen Punkt für die vier Fähigkeiten und einen für den Skillbaum. Den ersten Fähigkeitspunkt hat jeder Held von Anfang an verteilt."); L();
+        Row("helden", Enumerable.Range(0, 9).Select(i => Figure(i, 0, 0, 3)), 4, 2);
+        L("# Helden"); L(); L(Img("helden", "Alle neun Klassen")); L(); L("Jedes Level gibt einen Punkt für die vier Fähigkeiten und einen für den Skillbaum. Den ersten Fähigkeitspunkt hat jeder Held von Anfang an verteilt."); L(); L("Jede Klasse kämpft auf ihre eigene Art, und jede Fähigkeit hat eine eigene Bewegung. Was ein Held trägt, siehst du an seiner Figur. Beides gilt auf der Leiste und im Menü."); L();
         Table("Klasse | Rolle | Dabei ab", Data.Classes.Select(c => $"[{c.Name}](#{c.Name.ToLowerInvariant()}) | {c.Role} | {(c.UnlockStage == 0 ? "Beginn" : "Stufe " + Stage(c.UnlockStage))}"));
         L("## So funktioniert der Skillbaum"); L(); L($"Jeder Held hat drei Pfade, je einen für seine drei aktiven Fähigkeiten. Jeder Pfad hat {Tree.PerPath} Knoten. Kleine Knoten haben {Tree.Ranks} Ränge, große verändern die Fähigkeit. Zweimal je Pfad entscheidest du dich zwischen zwei Knoten. Ganz oben wartet ein Knoten ohne Ende."); L();
         L("## Spezialisierungen"); L(); L($"Ab **Level {Ways.From}** wählt jeder Held einen von zwei Wegen. Er bekommt ein neues Aussehen, feste Werte und eine Superfähigkeit, die sich im Kampf auflädt. Sie wird alle 25 Level um 15 % stärker."); L();
         L("## Verbindungen"); L(); L("Jeder Held hat zwei Partner. Stehen beide auf dem Feld, haben sie zusammen einen zusätzlichen Vorteil. Fällt einer von ihnen, setzt die Wirkung aus. Eine Ausnahme ist die Totenwache: Sie greift gerade dann, wenn der Ritter fällt."); L();
-        foreach (var (y, i) in Bonds.All.Select((y, i) => (y, i))) Row($"bund-{i}", [Sprites.Hero(y.A, 0, 0, 3), Sprites.Hero(y.B, 0, 0, 3)], 2, 4); Table("| Verbindung | Wer | Wirkung", Bonds.All.Select((y, i) => $"{Img($"bund-{i}", y.Name, 100)} | **{y.Name}** | {Data.Classes[y.A].Name} und {Data.Classes[y.B].Name} | {y.Desc}"));
+        foreach (var (y, i) in Bonds.All.Select((y, i) => (y, i))) Row($"bund-{i}", [Figure(y.A, 0, 0, 3), Figure(y.B, 0, 0, 3)], 2, 4); Table("| Verbindung | Wer | Wirkung", Bonds.All.Select((y, i) => $"{Img($"bund-{i}", y.Name, 100)} | **{y.Name}** | {Data.Classes[y.A].Name} und {Data.Classes[y.B].Name} | {y.Desc}"));
         for (int c = 0; c < 9; c++)
         {
-            var d = Data.Classes[c]; One($"held-{c}", Sprites.Hero(c, 0, 0, 3), 5); for (int w = 1; w < 3; w++) One($"weg-{c}-{w}", Sprites.Hero(c, 0, w * 10, 4), 3);
+            var d = Data.Classes[c]; One($"held-{c}", Figure(c, 0, 0, 3), 5); for (int w = 1; w < 3; w++) One($"weg-{c}-{w}", Figure(c, 0, w * 10, 4), 3);
             L("---"); L(); L($"## {d.Name}"); L(); L(Img($"held-{c}", d.Name)); L(); L($"*{d.Role}*"); L();
             Table("Fähigkeit | Was sie tut | Wert zu Beginn | Wartezeit", d.Skills.Select(s => $"**{s.Name}** | {s.Desc} | {Skill(s)} | {(s.Cd > 0 ? N(s.Cd) + " s" : "immer aktiv")}"));
             Table("| Spezialisierung | Werte | Superfähigkeit", new[] { 1, 2 }.Select(w => { var y = Ways.Of(c, w); return $"{Img($"weg-{c}-{w}", Ways.Name(c, w), 81)} | **{Ways.Name(c, w)}**<br>{y.Motto} | {string.Join("<br>", y.Stats.Select(s => $"+{N(s.V)} % {St(s.S)}"))} | **{y.Ult}:** {y.Desc}"; }));
@@ -113,7 +115,7 @@ static unsafe class Wiki
     static void Worlds()
     {
         L("# Welten und Bosse"); L(); L($"Es gibt {Data.Acts.Length} Welten mit je {Data.StagesPerAct} Stufen. Auf Stufe 5 und 10 wartet jeweils ein Boss. Danach beginnt alles in der nächsten Schwierigkeit: {string.Join(", ", Data.Difficulties)}, und dann endlos weiter."); L();
-        L("Jede Bossfähigkeit kündigt sich an. Wird der Boss dabei betäubt, bricht er ab."); L();
+        L("Jeder Boss tritt mit Gebrüll auf. Trefft ihr euch kurz darauf wieder, fällt der Auftritt kürzer aus. Jede Bossfähigkeit kündigt sich an. Wird der Boss dabei betäubt, bricht er ab."); L();
         for (int a = 0; a < 8; a++)
         {
             var act = Data.Acts[a]; Paint($"welt-{a + 1}", 1000, 230, Landscape.Vista(1000, 230, a, null, 7, .16), c => { for (int i = 0; i < 4; i++) { var m = act.Mobs[i * 3 + a % 3]; Stand(c, Sprites.Mob(m.Sprite, m.Hue, m.Sat, m.Light, 0), 75 + i * 118, 208, 3); } int x = 620; foreach (var m in new[] { act.MidBoss, act.Boss }) { Stand(c, Sprites.Boss(m.Sprite, m.Hue, m.Sat, m.Light, 0), x, 208, 3); x += 235; } });
@@ -162,7 +164,7 @@ static unsafe class Wiki
 
     static void Forge()
     {
-        for (int m = 0; m < 9; m++) One($"material-{m}", Smithy.Pic(m), 6); L("# Schmiede"); L(); L($"Ab Stufe {Stage(2)} schmiedest du unter **Lager → Schmiede** eigene Teile. Du bestimmst Platz, Seltenheit und einen Wunschwert, der Rest ist Glück. Der Wunschwert entscheidet, welches Material du brauchst."); L();
+        for (int m = 0; m < 9; m++) One($"material-{m}", Smithy.Pic(m), 6); L("# Schmiede"); L(); L($"Ab Stufe {Stage(2)} schmiedest du unter **Lager → Schmiede** eigene Teile. Die Seite zeigt deine ganze Gruppe mit allem, was sie trägt, und schlägt die drei Verbesserungen vor, die gerade am meisten bringen."); L(); L("Klick auf ein Teil, und du siehst, was damit geht: etwas Besseres aus dem Beutel anlegen, auffrischen oder neu schmieden. Beim Schmieden sind Seltenheit und Wunschwert schon passend gewählt, du kannst beides ändern. Der Rest ist Glück. Der Wunschwert entscheidet, welches Material du brauchst."); L();
         L("## Material"); L(); Table("| Material | Woher | Für diese Wunschwerte", Enumerable.Range(0, 9).Select(m => { var s = Smithy.All[m]; return $"{Img($"material-{m}", s.Name, 40)} | **{s.Name}** | {(m == Smithy.Heart ? "Bosse und Weltbosse" : Data.Acts[m].Name)} | {(m == Smithy.Heart ? "seltenere Teile, siehe unten" : string.Join(", ", s.Gives.Select(St)))}"; }));
         L("## Kosten"); L(); L("Dazu kommt Gold, das mit deiner höchsten Stufe steigt."); L(); Table("Seltenheit | Ab Schmiederang | Material | Bossherzen", Enumerable.Range(1, 9).Select(r => $"**{Data.Rarities[r]}** | {Smithy.RankOf(r)} | {Smithy.Need(r)} | {(Smithy.HeartsFor(r) == 0 ? "–" : Smithy.HeartsFor(r))}"));
         L("Jedes geschmiedete Teil bringt Erfahrung für deinen Schmiederang."); L(); L("## Auffrischen"); L(); L("Ein altes Lieblingsteil hebst du damit auf deine höchste Stufe. Seltenheit, Werte und Kraft bleiben genau so, wie sie sind."); Page("Schmiede");
@@ -186,7 +188,7 @@ static unsafe class Wiki
 
     static void Fame()
     {
-        Row("aussehen", Enumerable.Range(1, 4).Select(k => Sprites.Hero(k % 3, 0, k, 8)), 5, 14); L("# Ruhm und Neustart"); L(); L("## Ruhm"); L(); L("Ruhm bekommst du für erste Bosssiege, neue Dungeon-Stufen, Turmrekorde, Weltbosse, Erfolge und Aufträge. Was du damit kaufst, bleibt für immer."); L();
+        Row("aussehen", Enumerable.Range(1, 4).Select(k => Figure(k % 3, 0, k, 8)), 5, 14); L("# Ruhm und Neustart"); L(); L("## Ruhm"); L(); L("Ruhm bekommst du für erste Bosssiege, neue Dungeon-Stufen, Turmrekorde, Weltbosse, Erfolge und Aufträge. Was du damit kaufst, bleibt für immer."); L();
         Table("Freischaltung | Wirkung | Ruhm | Ab Stufe", Data.Unlocks.Select(u => $"**{u.Name}** | {u.Desc} | {u.Cost} | {Data.StageName(u.Stage).Replace(" Normal", "")}")); L(Img("aussehen", "Vier freischaltbare Aussehen")); L();
         L("## Systemneustart"); L(); L($"Ab Stufe {Stage(30)} kannst du von vorn beginnen und bekommst dafür Kerne. Jeder Kern gibt dauerhaft **+5 % Angriff und Leben** sowie **+3 % Gold**. Je weiter du warst, desto mehr Kerne."); L(); double Ker(int m) => Math.Floor(Math.Pow(m - 20, 1.35) / 4); Table("Höchste Stufe | Kerne", new[] { 30, 40, 50, 60, 80, 120, 160 }.Select(m => $"{Data.StageName(m)} | {N(Ker(m))}"));
         Table("Geht verloren | Bleibt", ["Stufen, Level und verteilte Punkte | Kerne, Ruhm und Freischaltungen", "Gold und Training | Staub, Material und Schmiederang", "Ausrüstung, die nicht gesperrt ist | Gesperrte Ausrüstung", "| Sterne, Trophäen, Edelsteine, Tiere", "| Erfolge und freigeschaltete Helden"]);

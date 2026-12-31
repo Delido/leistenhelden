@@ -60,7 +60,7 @@ sealed partial class Game
     void Ultimate(Unit h, List<Unit> foes, List<Unit> team)
     {
         int path = h.Save!.Path, id = h.Cls * 2 + path - 1; var w = Ways.Of(h.Cls, path); double p = Ways.Power(h.Save); uint col = w.Color; UltsUsed.Add($"{h.Cls}.{path}");
-        h.Lash(.6); Text(h, w.Ult.ToUpperInvariant(), col, 2); Add(Vfx.Ring, h.X, h.Y + 1, col, .8, 60); Add(Vfx.Aura, h.X, h.Y, col, 1, 12); Shake = Math.Max(Shake, .35);
+        h.Lash(.6); Perform(h, 3, foes.MaxBy(m => m.Hp)!.X); Add(Vfx.Ring, h.X, h.Y + 1, col, .8, 60); Add(Vfx.Aura, h.X, h.Y, col, 1, 12); Shake = Math.Max(Shake, .35);
         void Strike(Unit m, double mult, uint c, bool crit = false) { if (!m.Alive) return; double d = Roll(h, m, mult * p, out bool k); if (crit && !k) { d *= 1 + h.St.CritDmg / 100; k = true; } Hit(h, m, d, k, c, 2, false); }
         void All(double mult) { foreach (var m in foes) Strike(m, mult, col); }
         void Heal(double part) { foreach (var x in team) if (x.Alive) { Mend(x, x.MaxHp * part, "Super"); Text(x, "+" + Fmt.N(x.MaxHp * part), 0xFF7ED957); Add(Vfx.Aura, x.X, x.Y, col, 1, 11); } }

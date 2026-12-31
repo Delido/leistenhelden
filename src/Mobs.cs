@@ -33,8 +33,8 @@ static class Mobs
     /// <param name="frame">0-7 Ruhe, 8-11 Angriff, 12-19 Laufen</param>
     public static uint[] Draw(string id, double hue, double sat, double light, int v, int frame)
     {
-        var b = new Brush4(W, H) { Ox = Ox, Oy = Oy, Zoom = id is "drache" or "eule" or "roboter" ? .76 : id is "pinguin" or "katze" or "fuchs" ? .88 : 1 }; bool hit = frame is >= 8 and < 12, walk = frame >= 12; double t = hit ? .25 : (walk ? frame - 12 : frame) / 8.0;
-        double s = Math.Round(Math.Sin(t * Math.Tau) * 1.2), c = Math.Round(Math.Cos(t * Math.Tau) * 1.2), A = hit ? new[] { -.6, 1, 1, .4 }[frame - 8] : 0, l = walk ? Math.Sin(t * Math.Tau) * 2.4 : 0; var m = Tame(id) ? R(hue, sat, light) : Grim(hue, sat, light); if (hit) s = 0;
+        var b = new Brush4(W, H) { Ox = Ox, Oy = Oy, Zoom = id is "drache" or "eule" or "roboter" ? .76 : id is "pinguin" or "katze" or "fuchs" ? .88 : 1 }; (frame, double part, bool fine) = Fluent.Read(frame); bool hit = frame is >= 8 and < 12, walk = frame >= 12; double t = hit ? .25 : ((walk ? frame - 12 : frame) + part) / 8.0;
+        double Rd(double v) => fine ? v : Math.Round(v); double s = Rd(Math.Sin(t * Math.Tau) * 1.2), c = Rd(Math.Cos(t * Math.Tau) * 1.2), A = hit ? Fluent.Strike(frame - 8, part, fine) : 0, l = walk ? Math.Sin(t * Math.Tau) * 2.4 : 0; var m = Tame(id) ? R(hue, sat, light) : Grim(hue, sat, light); if (hit) s = 0;
         switch (id)
         {
             case "slime": Slime(b, m, s, A, v); break; case "bug": Bug(b, m, s, l, A, v); break; case "bat": Bat(b, m, c, A, v); break; case "cookie": Cookie(b, m, s, l, A, v); break;

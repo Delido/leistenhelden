@@ -49,7 +49,7 @@ sealed partial class Game
     }
     void SpawnGiant()
     {
-        AddMob(Run!.World!.Boss, Math.Min(T.W - 50, Lead + 230), true, false, ""); var m = Mobs[^1]; m.Giant = true; m.MaxHp *= Tune.World; m.Hp = m.MaxHp * S.WorldHp; m.Atk *= .6; m.Spawn = 1; m.Summoned = S.WorldHp < .6; Shake = .7; if (Visual) Play(Sfx.Boss);
+        AddMob(Run!.World!.Boss, Math.Min(T.W - 50, Lead + 230), true, false, ""); var m = Mobs[^1]; m.Giant = true; m.MaxHp *= Tune.World; m.Hp = m.MaxHp * S.WorldHp; m.Atk *= .6; m.Spawn = 1; m.Summoned = S.WorldHp < .6; Enters(m); if (Entrance == null) { Shake = .7; if (Visual) Play(Sfx.Boss); }
     }
     /// <summary>Schaden bleibt den ganzen Tag bestehen; dazu stampft der Riese</summary>
     void TickWorld(double dt)
@@ -81,7 +81,7 @@ sealed partial class Panel
     {
         var t = Titans.Of(S); var col = B(t.Color); bool dead = S.WorldHp <= 0, inside = G.Run?.World != null;
         if (!G.WorldOpen || S.WorldDay == 0) return Box(T($"Ab Stufe {Data.StageName(Titans.From)} erscheint hier jeden Tag ein Weltboss.", 15, Txt, true));
-        Sprite F(int f) => Sprites.Boss(t.Boss.Sprite, t.Boss.Hue, t.Boss.Sat, t.Boss.Light, f); var big = Pic(F(0), 7, dead ? .18 : 1); if (!dead) _anim.Add(n => big.Source = Bmp(F(n % 8), 7)); big.VerticalAlignment = VerticalAlignment.Bottom; big.HorizontalAlignment = HorizontalAlignment.Center; big.Margin = new Thickness(0, 0, 0, 34);
+        Sprite F(int f) => Sprites.Boss(t.Boss.Sprite, t.Boss.Hue, t.Boss.Sat, t.Boss.Light, f); var big = Pic(F(0), 7, dead ? .18 : 1); if (!dead) _soft.Add(n => big.Source = Bmp(F(Fluent.Loop(n, 8, S.Set.Smooth, 2)), 7)); big.VerticalAlignment = VerticalAlignment.Bottom; big.HorizontalAlignment = HorizontalAlignment.Center; big.Margin = new Thickness(0, 0, 0, 34);
         var g = new Grid { ClipToBounds = true }; g.Children.Add(new System.Windows.Shapes.Ellipse { Width = 560, Height = 460, VerticalAlignment = VerticalAlignment.Bottom, Fill = new RadialGradientBrush(C(0x90000000 | t.Color & 0xFFFFFF), Colors.Transparent) }); g.Children.Add(big); if (!dead) g.Children.Add(Embers(700, 460, t.Color, 26));
         var name = new Border { Background = B(0xB00C0A12), VerticalAlignment = VerticalAlignment.Top, Padding = new Thickness(16, 6, 16, 11), Child = V(T(t.Place.Name, 27, col, true), T(dead ? "Heute besiegt. Morgen kommt der Nächste." : $"Heute auf der Leiste, Stufe {(S.WorldLvl > 0 ? S.WorldLvl : Math.Max(Titans.From, S.MaxStage))}", 14, Txt)) }; g.Children.Add(name);
         // Leben mit den vier Beutemarken

@@ -2,7 +2,7 @@
 
 Es gibt 8 Welten mit je 10 Stufen. Auf Stufe 5 und 10 wartet jeweils ein Boss. Danach beginnt alles in der nächsten Schwierigkeit: Normal, Schwer, Albtraum, Hölle, Kosmos, und dann endlos weiter.
 
-Jede Bossfähigkeit kündigt sich an. Wird der Boss dabei betäubt, bricht er ab.
+Jeder Boss tritt mit Gebrüll auf. Trefft ihr euch kurz darauf wieder, fällt der Auftritt kürzer aus. Jede Bossfähigkeit kündigt sich an. Wird der Boss dabei betäubt, bricht er ab.
 
 ## 1. Wiesen des Desktops
 

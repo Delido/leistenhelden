@@ -11,10 +11,10 @@ namespace Leistenhelden;
 /// <summary>Bühne über dem ganzen Menü. Alles folgt allein aus der Zeit T, deshalb lässt sich jeder Moment auch als Standbild prüfen.</summary>
 sealed class Stage : FrameworkElement
 {
-    Action<DrawingContext, double>? _paint; double _end, _last; bool _on; public double T { get; private set; } public bool Busy => _paint != null; public double End => _end;
+    Action<DrawingContext, double>? _paint; double _end, _last; bool _on; public double T { get; private set; } public bool Busy => _paint != null; public double End => _end; public event Action? Ended;
     public Stage() { IsHitTestVisible = false; }
     public void Run(double end, Action<DrawingContext, double> paint) { _paint = paint; _end = end; T = 0; _last = -1; if (!_on) { _on = true; CompositionTarget.Rendering += Step; } InvalidateVisual(); }
-    void Step(object? s, EventArgs e) { double now = ((RenderingEventArgs)e).RenderingTime.TotalSeconds; if (_last >= 0) T += Math.Min(.05, now - _last); _last = now; if (T >= _end) Stop(); else InvalidateVisual(); }
+    void Step(object? s, EventArgs e) { double now = ((RenderingEventArgs)e).RenderingTime.TotalSeconds; if (_last >= 0) T += Math.Min(.05, now - _last); _last = now; if (T >= _end) { Stop(); Ended?.Invoke(); } else InvalidateVisual(); }
     public void Stop() { _paint = null; if (_on) { _on = false; CompositionTarget.Rendering -= Step; } InvalidateVisual(); }
     /// <summary>Ein Klick blendet gleich aus, ohne den Klick zu schlucken</summary>
     public void Skip() { if (Busy) T = Math.Max(T, _end - .25); }
@@ -31,7 +31,7 @@ sealed partial class Panel
     static double Hash(int i, int k) { uint h = (uint)(i * 374761393 + k * 668265263); h = (h ^ h >> 13) * 1274126177; return ((h ^ h >> 16) & 0xFFFF) / 65536.0; }
     static readonly Dictionary<Sprite, BitmapSource> Whites = new();
     /// <summary>Umriss eines Bildes ganz in Weiß, für Blitz und Glut</summary>
-    static BitmapSource White(Sprite s) { if (Whites.TryGetValue(s, out var b)) return b; var p = s.Px.Select(c => c >> 24 > 60 ? 0xFFFFFFFF : 0).ToArray(); b = BitmapSource.Create(s.GW, p.Length / s.GW, 96, 96, PixelFormats.Pbgra32, null, p, s.GW * 4); b.Freeze(); return Whites[s] = b; }
+    static BitmapSource White(Sprite s) { if (Whites.TryGetValue(s, out var b)) return b; bool low = s.Px.Length > 0; int w = low ? s.GW : s.W; var p = (low ? s.Px : s.Hi(1)!).Select(c => c >> 24 > 60 ? 0xFFFFFFFF : 0).ToArray(); b = BitmapSource.Create(w, p.Length / w, 96, 96, PixelFormats.Pbgra32, null, p, w * 4); b.Freeze(); return Whites[s] = b; }
     static void Icn(DrawingContext d, Sprite s, double cx, double cy, double k, double white = 0, uint tint = 0xFFFFFFFF, double opacity = 1)
     {
         double w = s.W * k, h = s.H * k; if (w < 1) return; var r = new Rect(cx - w / 2, cy - h / 2, w, h); d.PushOpacity(opacity); d.DrawImage(Bmp(s, Math.Clamp((int)Math.Ceiling(k), 2, 8)), r);

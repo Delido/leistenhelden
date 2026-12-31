@@ -16,7 +16,7 @@ sealed partial class Panel
     /// <summary>Unsichtbare Klickfläche über einem Ding in der Szene, Angaben in Kunst-Pixeln. Fährt man darüber, wird es dort heller.</summary>
     Button Hot(string key, string name, int x, int y, int w, int h, Action go, bool open, object? tip)
     {
-        var b = new Button { Style = (Style)Resources["spot"], Width = w * 4, Height = h * 4, IsEnabled = open, ToolTip = tip }; ToolTipService.SetShowOnDisabled(b, true); ToolTipService.SetInitialShowDelay(b, 150); AutomationProperties.SetName(b, "Lager: " + name); b.Click += (_, _) => go(); void To(string k) { if (_hot == k) return; _hot = k; if (_tab == Ui.Camp) Scene.Camp(_wb, S, _frame * .14, _hot); }
+        var b = new Button { Style = (Style)Resources["spot"], Width = w * 4, Height = h * 4, IsEnabled = open, ToolTip = tip }; ToolTipService.SetShowOnDisabled(b, true); ToolTipService.SetInitialShowDelay(b, 150); AutomationProperties.SetName(b, "Lager: " + name); b.Click += (_, _) => go(); void To(string k) { if (_hot == k) return; _hot = k; if (_tab == Ui.Camp) Scene.Camp(_wb, S, _clock, _hot); }
         b.MouseEnter += (_, _) => To(key); b.MouseLeave += (_, _) => To(""); b.GotKeyboardFocus += (_, _) => To(key); b.LostKeyboardFocus += (_, _) => To(""); Place(_field, b, x * 4, y * 4); return b;
     }
     /// <summary>Ein Ort mit Holzschild. lx, ly = Mitte und Oberkante des Schilds</summary>
@@ -28,8 +28,8 @@ sealed partial class Panel
     }
     FrameworkElement? CampPage()
     {
-        Site("Schmiede", 4, 46, 94, 108, 52, 143, 12); Site("Sternwarte", 292, 32, 60, 96, 319, 117, 11); Site("Training", 130, 92, 36, 60, 148, 141, 7); Site("Abenteuer", 240, 98, 46, 61, 264, 148, 2); Site("Aufträge", 288, 129, 68, 68, 322, 186, 4); Site("Beute", 24, 154, 58, 56, 52, 199, 1);
-        if (S.ShopLeft > 0) Hot("Händler", "Händler", 190, 108, 36, 36, () => ShowTab(4), true, $"Fahrender Händler\nZieht in {Math.Max(1, (int)Math.Ceiling(S.ShopLeft / 60))} Minuten weiter. Klick zeigt seine Waren."); if (S.Pet >= 0) Hot("Tier", "Tier", 252, 172, 32, 32, () => ShowTab(6), true, $"{Data.Pets[S.Pet].Name}, Stufe {S.Pets[S.Pet]}\nKlick zeigt alle Tiere.");
+        Site("Schmiede", 4, 46, 94, 108, 52, 143, 12); Site("Sternwarte", 292, 32, 60, 96, 319, 117, 11); Site("Training", 128, 90, 48, 52, 148, 141, 7); Site("Abenteuer", 244, 94, 40, 66, 266, 150, 2); Site("Aufträge", 288, 129, 68, 68, 322, 186, 4); Site("Beute", 24, 154, 58, 56, 52, 199, 1);
+        if (S.ShopLeft > 0) Hot("Händler", "Händler", 214, 112, 30, 37, () => ShowTab(4), true, $"Fahrender Händler\nZieht in {Math.Max(1, (int)Math.Ceiling(S.ShopLeft / 60))} Minuten weiter. Klick zeigt seine Waren."); if (S.Pet >= 0) Hot("Tier", "Tier", 252, 172, 32, 32, () => ShowTab(6), true, $"{Data.Pets[S.Pet].Name}, Stufe {S.Pets[S.Pet]}\nKlick zeigt alle Tiere.");
         for (int i = S.Party.Count - 1; i >= 0; i--)
         {
             if (i >= Scene.Seats.Length) continue; int c = S.Party[i], n = TodoN(c); var (x, y, _) = Scene.Seats[i]; var h = S.Heroes[c]; string name = h.Path > 0 ? $"{Ways.Name(c, h.Path)} ({Data.Classes[c].Name})" : Data.Classes[c].Name; var mine = _todo.Where(t => t.Cls == c).Select(t => "•  " + t.Text[(t.Text.IndexOf(':') + 2)..]);

@@ -70,7 +70,7 @@ static class Bosses
     /// <param name="frame">0-7 Ruhe, 8-11 Angriff</param>
     public static uint[] Draw(string id, double hue, double sat, double light, int frame)
     {
-        var b = new Brush4(W, H) { Floor = 54, Ox = Ox, Oy = Oy }; bool hit = frame >= 8; double t = hit ? .25 : frame / 8.0, s = Math.Round(Math.Sin(t * Math.Tau) * 1.4), c = Math.Round(Math.Cos(t * Math.Tau) * 1.4), A = hit ? new[] { -.6, 1, 1, .4 }[frame - 8] : 0; var m = R(hue, sat, light);
+        var b = new Brush4(W, H) { Floor = 54, Ox = Ox, Oy = Oy }; (frame, double part, bool fine) = Fluent.Read(frame); double Rd(double v) => fine ? v : Math.Round(v); bool hit = frame >= 8; double t = hit ? .25 : (frame + part) / 8.0, s = Rd(Math.Sin(t * Math.Tau) * 1.4), c = Rd(Math.Cos(t * Math.Tau) * 1.4), A = hit ? Fluent.Strike(frame - 8, part, fine) : 0; var m = R(hue, sat, light);
         switch (id) { case "horse": Horse(b, s, A); break; case "slime": Slime(b, m, s, A); break; case "ghost": Weaver(b, m, s, c, A); break; case "golem": Freeze(b, m, s, A); break; case "mimic": Mimic(b, m, s, A); break; case "lich": Lich(b, m, s, c, A); break; case "imp": Demon(b, m, s, c, A); break; case "dragon": Dragon(b, m, s, c, A); break;
             case "krabbe": Crab(b, m, s, A); break; case "kraken": Kraken(b, m, s, c, A); break; case "drohne": Drone(b, m, s, frame, A); break; case "ritter": Knight(b, m, s, c, A); break; case "pflanze": Plant(b, m, s, c, A); break; case "spinne": Spider(b, m, s, c, A); break; case "kristall": Heart(b, m, s, c, frame, A); break; default: Titan(b, m, s, A); break; }
         return b.Px;

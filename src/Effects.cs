@@ -131,6 +131,52 @@ static class Effects
                     for (int yy = -(int)r; yy <= r; yy++) for (int xx = -(int)r; xx <= r; xx++) { double d = Math.Sqrt(xx * xx + yy * yy); if (d > r) continue; bool dark = Math.Sqrt((xx - cx) * (xx - cx) + yy * yy) < r - .5; Dot(xx, cy + yy, dark ? 0xFF1A1440 : d > r - 1.5 ? 0xFFFFFFFF : (xx * 7 + yy * 5) % 11 is 0 or 1 ? Sprites.Mix(e.Color, 0xFF7078B0, .4) : Sprites.Mix(e.Color, 0xFFFFFFFF, .45), a * (dark ? .85 : 1)); }
                     break;
                 }
+            case Vfx.Dome:   // Schutzkuppel aus Waben, die sich von unten schließt
+                {
+                    double a = Math.Min(1, fade * 2.5), up = Math.Min(1, q * 5); double top = Math.Min(46, r * 1.3); c.Glow(x, y - (int)(top * .4) * s, r * 1.1, top * .8, s, e.Color, .3 * a); for (int yy = 0; yy <= (int)(top * up); yy++) { double f = yy / top; int ww = (int)(r * Math.Sqrt(Math.Max(0, 1 - f * f))); for (int xx = -ww; xx <= ww; xx++) { bool rim = Math.Abs(xx) >= ww - 1 || f > .97, cell = (yy % 6 == 0) || (xx + 60 + (yy / 6 % 2) * 4) % 8 == 0; if (rim || cell) Dot(xx, -yy, rim ? Sprites.Mix(e.Color, 0xFFFFFFFF, .5) : e.Color, a * (rim ? .85 : .14 + .6 * Math.Max(0, 1 - Math.Abs(f - q * 1.6) * 5))); } } break;
+                }
+            case Vfx.Skull:   // Totenkopf steigt als Geist auf
+                {
+                    double a = Math.Min(1, q * 6) * Math.Min(1, fade * 2.2), z = Math.Max(1, r / 4.5); string[] g = [".11111.", "1111111", "1kk1kk1", "1kk1kk1", "111k111", ".11111.", ".1k1k1."]; double ox = Math.Sin(q * 8 + e.Seed) * 3, oy = -8 - q * 26; c.Glow(x + (int)ox * s, y + (int)oy * s, r * 2.2, r * 2.2, s, e.Color, .55 * a);
+                    for (int yy = 0; yy < 7 * z; yy++) for (int xx = 0; xx < 7 * z; xx++) { char ch = g[(int)(yy / z)][(int)(xx / z)]; if (ch != '.') Dot(ox + xx - 3.5 * z, oy + yy - 3.5 * z, ch == 'k' ? 0xFF0C1410 : Sprites.Mix(e.Color, 0xFFFFFFFF, yy < 3 * z ? .7 : .4), a); } for (int i = 0; i < 12; i++) Dot(ox * (1 - i / 12.0) + (Rnd(e.Seed, i) - .5) * 5, oy + 4 * z + i, e.Color, a * (1 - i / 12.0) * .7, 2); break;
+                }
+            case Vfx.Spear:   // Speer fliegt von X nach X2 und zieht Licht hinter sich her
+                {
+                    double dx = e.X2 - e.X, dy = -(e.Y2 - e.Y), f = Math.Min(1, q * 1.15); for (int i = 0; i < 44; i++) { double k = f - i / Math.Max(20.0, Math.Abs(dx)); if (k < 0) break; bool head = i < r; double w = head ? Math.Min(2, i * .6) : Math.Max(0, 1.6 * (1 - i / 44.0)); Dot(dx * k, dy * k - w, i < 3 ? 0xFFFFFFFF : head ? e.Color : Sprites.Mix(e.Color, 0xFFFFFFFF, .3), head ? 1 : .6 * (1 - i / 44.0), 1, (int)(w * 2) + 1); } c.Glow(x + (int)(dx * f) * s, y + (int)(dy * f) * s, 13, 11, s, e.Color, .7); break;
+                }
+            case Vfx.Bomb:   // Bombe im hohen Bogen, die Lunte sprüht
+                {
+                    double dx = e.X2 - e.X, dy = -(e.Y2 - e.Y), px = dx * q, py = dy * q - Math.Sin(q * Math.PI) * 24; for (int yy = -3; yy <= 3; yy++) { int ww = (int)Math.Sqrt(10 - yy * yy); Dot(px - ww, py + yy, yy < -1 ? 0xFF5A6078 : 0xFF23202E, 1, 2 * ww + 1); } Dot(px - 1, py - 1, 0xFFB8C0D8, 1); double an = q * 14; Dot(px + Math.Cos(an) * 5, py + Math.Sin(an) * 5, 0xFFFFF0A0, 1, 2, 2); c.Glow(x + (int)(px + Math.Cos(an) * 5) * s, y + (int)(py + Math.Sin(an) * 5) * s, 7, 7, s, 0xFFFFB040, .8);
+                    for (int i = 1; i < 9; i++) { double k = Math.Max(0, q - i * .035); Dot(dx * k, dy * k - Math.Sin(k * Math.PI) * 24, i % 2 == 0 ? 0xFFFFC860 : 0xFF8A8090, 1 - i / 9.0); } break;
+                }
+            case Vfx.Thorn:   // Ranken schießen aus dem Boden und krümmen sich über die Gegner
+                for (int i = 0; i < 9; i++)
+                {
+                    double dx = (i - 4) / 4.0 * r + (Rnd(e.Seed, i) - .5) * 6, grow = Math.Clamp(q * 5 - Math.Abs(i - 4) * .2, 0, 1) * Math.Clamp(fade * 4, 0, 1); int gy = SurfaceShift(e, t, dx, s), len = (int)((20 + 14 * Rnd(e.Seed, i + 20)) * grow), side = i % 2 == 0 ? 1 : -1;
+                    for (int k = 0; k < len; k++) { double f = k / 34.0, sx = dx + side * (Math.Sin(f * 4.2) * 7 + f * f * 5), sy = gy - k * (1 - f * .35); int ww = k < len * .5 ? 3 : 2; Dot(sx - 1, sy, 0xFF1C3A1C, 1, ww + 2); Dot(sx, sy, k % 5 < 3 ? 0xFF4E9A38 : e.Color, 1, ww); if (k % 6 == 3) { Dot(sx + (k % 12 == 3 ? 3 : -2), sy - 1, 0xFFF0F0C0, 1, 2); } } if (grow > .9) { Dot(dx + side * 9, gy - len * .72, 0xFFFF7AB0, 1, 3, 3); Dot(dx + side * 9 + 1, gy - len * .72 + 1, 0xFFFFE27A, 1); }
+                }
+                break;
+            case Vfx.Cross:   // Lichtkreuz über dem Kopf
+                {
+                    double a = Math.Min(1, q * 6) * Math.Min(1, fade * 2.4), z = r * (q < .2 ? 1.5 - q * 2.5 : 1); int cy = -(int)(34 + 6 * Math.Sin(Math.Min(1, q * 2) * 1.57)); c.Glow(x, y + cy * s, z * 2, z * 2, s, e.Color, .7 * a); for (int k = -(int)z; k <= (int)(z * 1.4); k++) Dot(-1, cy + k, k % 2 == 0 ? 0xFFFFFFFF : 0xFFFFF8D8, a, 3); for (int k = -(int)(z * .8); k <= (int)(z * .8); k++) Dot(k, cy - z * .25 - 1, 0xFFFFFFFF, a, 1, 3);
+                    for (int i = 0; i < 8; i++) { double an = i * Math.PI / 4 + q * 1.5; for (double k = z; k < z * 2.2; k++) c.Light(x + (int)(Math.Cos(an) * k) * s, y + (int)(cy + Math.Sin(an) * k) * s, s, s, e.Color, a * (1 - (k - z) / (z * 1.2))); } for (int i = 0; i < 10; i++) Dot((Rnd(e.Seed, i) - .5) * 22, -((q * 1.1 + Rnd(e.Seed, i + 9)) % 1) * 34, i % 2 == 0 ? 0xFFFFFFFF : e.Color, a); break;
+                }
+            case Vfx.Fireball:   // rollender Feuerball mit Schweif
+                {
+                    double dx = e.X2 - e.X, dy = -(e.Y2 - e.Y); for (int i = 22; i >= 0; i--) { double k = q - i * .022; if (k < 0) continue; double br = Math.Max(1, r * (1.25 - i / 20.0)), j = (Rnd(e.Seed + i, (int)(q * 30)) - .5) * i * .5; uint col = i < 3 ? 0xFFFFFFE8 : i < 7 ? 0xFFFFE070 : i < 14 ? e.Color : 0xFFB02A20; for (int yy = -(int)br; yy <= br; yy++) { int ww = (int)Math.Sqrt(br * br - yy * yy); Dot(dx * k - ww, dy * k - Math.Sin(k * Math.PI) * 9 + j + yy, col, 1 - i / 24.0, 2 * ww + 1); } } c.Glow(x + (int)(dx * q) * s, y + (int)(dy * q - Math.Sin(q * Math.PI) * 9) * s, 24, 22, s, e.Color, .8); break;
+                }
+            case Vfx.Fan:   // Messer fliegen im Fächer davon
+                for (int i = 0; i < 11; i++) { double an = -2.6 + i * .2 + (i > 5 ? .2 : 0); an = i < 5 ? Math.PI + (i - 2) * .22 : (i - 8) * .2; double d = r * Math.Pow(q, .7), px = Math.Cos(an) * d, py = Math.Sin(an) * d * .8, a = Math.Min(1, fade * 3); for (int k = 0; k < 7; k++) Dot(px - Math.Cos(an) * k, py - Math.Sin(an) * k * .8, k < 5 ? k < 2 ? 0xFFFFFFFF : 0xFFC8D4E8 : 0xFF6A3A40, a, 1, k is 1 or 2 or 3 ? 2 : 1); for (int k = 8; k < 20; k++) c.Light(x + (int)(px - Math.Cos(an) * k) * s, y + (int)(py - Math.Sin(an) * k * .8) * s, s, s, e.Color, a * .6 * (1 - (k - 8) / 12.0)); }
+                break;
+            case Vfx.Gear:   // Zahnräder greifen ineinander, Funken sprühen
+                {
+                    double a = Math.Min(1, q * 6) * Math.Min(1, fade * 3); c.Glow(x, y, r * 2.4, r * 2, s, e.Color, .5 * a); void Wheel(double ox, double oy, double rr, double turn, uint col) { ox = Math.Floor(ox); oy = Math.Floor(oy); for (int yy = -(int)rr - 2; yy <= rr + 2; yy++) for (int xx = -(int)rr - 2; xx <= rr + 2; xx++) { double d = Math.Sqrt(xx * xx + yy * yy), w = Math.Atan2(yy, xx) + turn, edge = rr - 1 + (Math.Sin(w * 8) > 0 ? 2 : 0); if (d > edge || d < rr * .35) continue; Dot(ox + xx, oy + yy, d > edge - 1.2 ? 0xFF3A2A20 : d < rr * .6 ? Sprites.Mix(col, 0xFF000000, .35) : xx + yy < 0 ? Sprites.Mix(col, 0xFFFFFFFF, .4) : col, a); } }
+                    Wheel(-r * .5, 0, r, q * 9, e.Color); Wheel(r * 1.05, -r * .35, r * .62, -q * 14, 0xFFC8D0E0); for (int i = 0; i < 7; i++) { double k = (q * 4 + Rnd(e.Seed, i)) % 1; Dot(r * .45 + (Rnd(e.Seed, i + 5) - .3) * 12 * k, -k * 5 + k * k * 14, 0xFFFFE27A, a * (1 - k)); } break;
+                }
+            case Vfx.Leaf:   // Blätter wirbeln um die Figur nach oben
+                {
+                    double a = Math.Min(1, q * 6) * Math.Min(1, fade * 2.5); for (int i = 0; i < 16; i++) { double f = (q * .9 + i / 16.0) % 1, an = f * 9 + i * 2.4, rr = r * (1.1 - f * .5); double px = Math.Cos(an) * rr, py = -f * 36 + Math.Sin(an) * rr * .25; uint col = i % 4 == 0 ? 0xFFFFFFFF : i % 2 == 0 ? e.Color : Sprites.Mix(e.Color, 0xFF1A3A18, .35); Dot(px, py, col, a * Math.Sin(f * Math.PI), Math.Cos(an) > 0 ? 3 : 2, 1); Dot(px + 1, py - 1, col, a * Math.Sin(f * Math.PI), 1); } c.Glow(x, y - 12 * s, r * 1.4, 17, s, e.Color, .22 * a); break;
+                }
             case Vfx.Aura:   // Ring am Boden und aufsteigendes Licht
                 {
                     double a = Math.Min(1, fade * 2) * Math.Min(1, q * 6); for (int i = 0; i < 40; i++) { double an = i * .157 + q * 3; if (i % 5 == 4) continue; Dot(Math.Cos(an) * r, Math.Sin(an) * r * .26, Hot(e.Color, .5), a * .55); }

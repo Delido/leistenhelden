@@ -29,7 +29,7 @@ static class Ui
     /// <summary>Wird gerade auf Pergament geschrieben? Dann sind Schrift und Flächen umgekehrt: dunkle Tinte auf hellem Grund.</summary>
     public static bool Paper;
     /// <summary>Für die Dauer eines Blocks auf Pergament oder auf dunklem Grund arbeiten</summary>
-    public readonly struct Mode : IDisposable { readonly bool _was; public Mode(bool paper) { _was = Paper; Paper = paper; } public void Dispose() => Paper = _was; }
+    public readonly struct Mode : IDisposable { readonly bool _was, _tip; public Mode(bool paper, bool tip = false) { _was = Paper; _tip = Tip; Paper = paper; Tip = tip; } public void Dispose() { Paper = _was; Tip = _tip; } }
     public static readonly Area[] Areas =
     [
         new("Gruppe", "", 2, [0, 1]), new("Abenteuer", "", 0, [2, 3, 14, 13, 8]), new("Stärker werden", "", 3, [7, 11, 12, 6, 5]), new("Aufträge", "", 7, [4, 9]), new("Optionen", "", 1, [10]), new("Lager", "", 0, [Camp]),
@@ -48,7 +48,7 @@ static class Ui
     static uint M(uint c, double t) => Sprites.Mix(Base, c, t); static uint Brown(double t) => Sprites.Mix(Base, 0xFF6A4630, t);
     public const uint Ink = 0xFF17101F;
     public static uint Card => Base; public static uint Row => Paper ? Brown(.13) : M(Ink, .38); public static uint Deep => Paper ? Brown(.2) : M(Ink, .5); public static uint Pit => Paper ? Brown(.32) : M(Ink, .72); public static uint Edge => Paper ? Brown(.45) : M(0xFFFFFFFF, .14); public static uint Edge2 => Paper ? Brown(.6) : M(0xFFFFFFFF, .26);
-    public static uint Accent => Paper ? 0xFFA8382E : Gold; public static uint Dim => Paper ? 0xFF6A4628 : M(0xFFFFEAD0, .72);
+    public static bool Tip; public static uint Accent => Paper ? 0xFFA8382E : Gold; public static uint Dim => Paper ? 0xFF6A4628 : M(0xFFFFEAD0, .72);
     /// <summary>Eine Farbe so aufhellen (oder auf Pergament abdunkeln), dass man sie als Schrift lesen kann</summary>
     public static uint Lit(uint c, double t = .35) => Paper ? Sprites.Mix(c, 0xFF2A1408, .5) : Sprites.Mix(c, 0xFFFFFFFF, t);
 }

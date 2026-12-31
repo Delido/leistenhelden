@@ -7,7 +7,7 @@ using System.Windows.Media.Imaging;
 namespace Leistenhelden;
 
 /// <summary>Die Orte des Menüs: 360×225 Kunst-Pixel, auf dem Schirm vierfach vergrößert. Dazu Rahmen, Pergament und Holz für Tafeln.</summary>
-static unsafe class Scene
+static unsafe partial class Scene
 {
     public const int W = 360, H = 225, Z = 4;
     static readonly uint[] L = GC.AllocateArray<uint>(W * H, true); static readonly Canvas C = new((IntPtr)System.Runtime.CompilerServices.Unsafe.AsPointer(ref L[0]), W, H); static double T;
@@ -84,50 +84,8 @@ static unsafe class Scene
         for (int i = 0, k = 0; i < L.Length; i++, k += 3) { uint c = L[i]; L[i] = 0xFF000000 | Math.Min(255, (c >> 16 & 255) * m[k] / 100) << 16 | Math.Min(255, (c >> 8 & 255) * m[k + 1] / 100) << 8 | Math.Min(255, (c & 255) * m[k + 2] / 100); }
     }
     static void Show(WriteableBitmap to) => to.WritePixels(new System.Windows.Int32Rect(0, 0, W, H), L, W * 4, 0);
-    static Sprite Hero(Save s, int c, int fr) { var h = s.Heroes[c]; var g = h.Gear[0]; return Sprites.Hero(c, fr, h.Look, g?.Mat ?? 1, g is { Rarity: >= 3 } ? Data.RarityColor[g.Rarity] : 0); }
+    static Sprite Hero(Save s, int c, int fr) => Wear.Hero(s, c, fr);
 
-    /// <summary>Wo jeder Held am Feuer steht (Fußpunkt)</summary>
-    public static readonly (int X, int Y, bool Flip)[] Seats = [(118, 180, false), (230, 180, true), (146, 201, false), (214, 201, true), (180, 164, false)];
-    /// <summary>Das Heldenlager. hot = Ort unter der Maus oder ""</summary>
-    public static void Camp(WriteableBitmap to, Save S, double time, string hot)
-    {
-        T = time; int fr = (int)(T * 5) % 8;
-        Once("lager", () =>
-        {
-        const int hor = 104; Sky(0xFF141238, 0xFF5A4488, hor, false); Hills(hor); Ground(hor);
-            var b = new Brush4(W, H);
-            // Sternwarte auf dem Hügel, rechts hinten
-            b.Poly(Leaf, -.3, 278, 126, 288, 108, 304, 100, 336, 100, 352, 110, 372, 128); b.Poly(Stone, .1, 302, 66, 336, 66, 339, 114, 299, 114); for (int i = 0; i < 26; i++) { int x = 303 + (int)(R(i, 11) * 32), y = 70 + (int)(R(i, 12) * 42); b.Dot(x, y, Stone[2], 4, 1); }
-            b.Poly(DWood, 0, 315, 98, 325, 98, 325, 114, 315, 114); b.Dot(322, 106, Gold[1], 1, 2); b.Ell(319, 64, 19, 17, Blue); for (int x = 299; x <= 339; x++) b.Dot(x, 65, x % 4 == 0 ? Gold[0] : Gold[1], 1, 3); b.Poly([0xFF17101F, 0xFF17101F, 0xFF17101F, 0xFF17101F], 0, 311, 50, 318, 47, 324, 62, 317, 63); b.Limb(318, 58, 3.2, 303, 36, 4.2, Gold); b.Limb(303, 36, 4.4, 301, 33, 4.6, Iron);
-            foreach (int x in new[] { 308, 330 }) { b.Dot(x - 2, 78, 0xFF17101F, 6, 9); b.Dot(x - 1, 79, 0xFFFFD070, 4, 7); b.Dot(x + 1, 79, 0xFF17101F, 1, 7); }
-            // Schmiede links hinten
-            foreach (int x in new[] { 14, 88 }) b.Limb(x, 90, 2.4, x, 136, 2.4, DWood); b.Poly(Stone, 0, 20, 92, 46, 92, 46, 132, 20, 132); b.Poly([0xFF17101F, 0xFF17101F, 0xFF17101F, 0xFF17101F], 0, 26, 112, 41, 112, 41, 130, 26, 130); for (int i = 0; i < 12; i++) b.Dot(21 + (int)(R(i, 21) * 22), 95 + (int)(R(i, 22) * 16), Stone[2], 4, 1);
-            b.Poly(Stone, .1, 26, 48, 40, 48, 41, 76, 25, 76); b.Poly(Roof, .15, 4, 94, 22, 68, 82, 68, 100, 94); for (int k = 0; k < 4; k++) for (int x = 10 - k * 0; x < 96; x += 7) { int y = 74 + k * 5; double l = 4 + (94 - y) * .69 + 2, r = 100 - (94 - y) * .69 - 3; int xx = x + k % 2 * 3; if (xx > l && xx + 4 < r) { b.Dot(xx, y, Roof[3], 5, 1); b.Dot(xx, y + 1, Roof[0], 3, 1); } }
-            // Brett mit Zetteln, rechts vorne
-            b.Limb(300, 138, 2, 300, 182, 2.2, DWood); b.Limb(344, 138, 2, 344, 182, 2.2, DWood); b.Poly(Roof, .1, 290, 140, 300, 130, 344, 130, 354, 140);
-            // Wegweiser
-            b.Limb(262, 100, 1.8, 262, 146, 2, DWood); b.Poly(Wood, 0, 246, 103, 274, 103, 280, 107.5, 274, 112, 246, 112); b.Poly(Wood, 0, 278, 116, 250, 116, 244, 120.5, 250, 125, 278, 125); for (int i = 0; i < 5; i++) { b.Dot(250 + i * 5, 107, DWood[2], 3, 1); b.Dot(254 + i * 5, 120, DWood[2], 3, 1); }
-            // Übungspuppe
-            b.Limb(148, 104, 1.6, 148, 138, 1.8, DWood); b.Limb(137, 112, 1.7, 159, 112, 1.7, Wood); b.Ell(148, 116, 7, 8.5, Cloth); b.Ell(148, 100, 5.5, 5.5, Cloth); b.Dot(144, 116, 0xFFE04A55, 8, 1); b.Dot(146, 113, 0xFFE04A55, 4, 7); b.Dot(146, 99, 0xFF17101F, 1, 2); b.Dot(150, 99, 0xFF17101F, 1, 2);
-            // Sitzstämme und Feuerstelle
-            b.Limb(118, 184, 4, 142, 192, 4, DWood); b.Limb(218, 192, 4, 242, 184, 4, DWood);
-            Shadow(180, 189, 20, 6); Shadow(56, 137, 50, 6); Shadow(322, 184, 32, 5); Shadow(148, 139, 11, 3); Shadow(262, 147, 9, 3); Shadow(52, 195, 34, 7); Put(b);
-            // Zettel
-            Planks(302, 143, 41, 30, Wood, 10, 9); (int, int, int, int)[] zt = [(306, 146, 11, 13), (320, 145, 10, 11), (332, 148, 8, 12), (308, 161, 10, 9), (321, 158, 9, 12)]; foreach (var (x, y, w, h) in zt) { for (int yy = 0; yy < h; yy++) for (int xx = 0; xx < w; xx++) P(x + xx, y + yy, yy == h - 1 || xx == w - 1 ? Paper[2] : yy > 2 && yy % 2 == 1 && xx > 1 && xx < w - 2 ? Paper[3] : Paper[0]); P(x + w / 2, y, 0xFFE04A55); P(x + w / 2, y + 1, 0xFFE04A55); }
-    });
-        // Schmied, Händler, Tier und Kiste
-        Spr(Sprites.Mob("schmied", 0, .6, .5, fr), 72, 140); for (int y = 0; y < 15; y++) for (int x = 0; x < 12; x++) if (y > 7 + R(x, (int)(T * 8)) * 5) P(28 + x, 114 + y, y > 11 ? 0xFFFFE080 : 0xFFFF8A30);
-        if (S.ShopLeft > 0) { Shadow(208, 141, 15, 3); Spr(Sprites.Mob("haendler", 0, .6, .5, fr), 208, 142); }
-        int[] pt = S.Party.ToArray(); void Sit(int i) { var (x, y, f) = Seats[i]; Shadow(x, y, 14, 3); Spr(Hero(S, pt[i], (int)(T * 5 + i * 3) % 8), x, y, 1, f); } if (pt.Length > 4) Sit(4); for (int i = 0; i < pt.Length && i < 2; i++) Sit(i);
-        var fb = new Brush4(W, H); for (int i = 0; i < 7; i++) { double a = Math.PI * (i + .5) / 7; fb.Ell(180 + Math.Cos(a) * 15, 186 + Math.Sin(a) * 5, 3, 2.4, Stone); } fb.Limb(170, 187, 2, 189, 181, 2, DWood); fb.Limb(171, 181, 2, 190, 187, 2, Wood); Put(fb); Flame(180, 184, 1.15);
-        for (int i = 2; i < pt.Length && i < 4; i++) Sit(i); if (S.Pet >= 0) { var q = Data.Pets[S.Pet]; Shadow(270, 200, 12, 3); Spr(Sprites.Mob(q.Sprite, q.Hue, q.Sat, q.Light, fr), 268, 200, 1, true); } Chest(52, 196);
-        (double, double, double, uint, double)? spot = hot switch { "Schmiede" => (56, 118, 62, 0xFFFFC880, .8), "Beute" => (52, 180, 46, 0xFFFFE090, .7), "Sternwarte" => (319, 80, 56, 0xFFA8C8FF, .9), "Aufträge" => (322, 158, 48, 0xFFFFE0A0, .8), "Abenteuer" => (262, 122, 40, 0xFFFFE0A0, .9), "Training" => (148, 118, 40, 0xFFFFE0A0, .9), "Tier" => (268, 186, 30, 0xFFFFE0A0, .5), "Händler" => (208, 126, 34, 0xFFFFE0A0, .8), _ => null };
-        if (hot.StartsWith("Held") && int.TryParse(hot[4..], out int hi) && hi < Seats.Length) spot = (Seats[hi].X, Seats[hi].Y - 18, 30, 0xFFFFF0C0, .55); var li = new List<(double, double, double, uint, double)> { (180, 178, 130, 0xFFFFA860, .95), (34, 122, 52, 0xFFFF7A30, .8), (52, 180, 46, 0xFFFFD050, .5), (319, 84, 34, 0xFFFFC870, .45), (322, 158, 34, 0xFFFFD890, .3) }; if (spot is { } s) li.Add(s); Night("lager" + hot, 0xFF8088B8, li.ToArray()); Moon(); for (int i = 0; i < 90; i += 3) { int x = (int)(R(i, 1) * W), y = (int)(R(i, 2) * 78); if (x is > 105 and < 290 && Math.Abs(x - 196) > 17 && Math.Sin(T * 1.6 + i) > .5) P(x, y, 0xFFFFFFFF, .8); }
-        for (int k = 0; k < 60; k++) for (int d = -k / 6 - 1; d <= k / 6 + 1; d++) { int x = 300 - (int)(k * .68) + d, y = 31 - (int)(k * .75); if (By(x, y) > .35 + k / 80.0) P(x, y, 0xFFC8DCFF, .5); }
-        for (int i = 0; i < 6; i++) { double f = (T * .25 + i / 6.0) % 1; int x = 33 + (int)(Math.Sin(f * 5 + i) * 4 + f * 10), y = 46 - (int)(f * 40); for (int yy = -2; yy <= 2; yy++) for (int xx = -2; xx <= 2; xx++) if (xx * xx + yy * yy < 3 + f * 3) P(x + xx, y + yy, 0xFFB0A8C8, .35 * (1 - f)); }
-        if (hot == "Beute" || S.Bag.Any(i => i.New)) for (int i = 0; i < 9; i++) { double f = (T * .6 + R(i, 55)) % 1; int x = 32 + (int)(R(i, 56) * 40), y = 176 - (int)(f * 26); P(x, y, 0xFFFFF0A0, 1 - f); foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) }) P(x + dx, y + dy, 0xFFFFD050, 1 - f); }
-        Show(to);
-    }
     /// <summary>Ein Held groß auf seinem Podest vor dem Zelt. open = schon freigeschaltet</summary>
     public static void Stand(WriteableBitmap to, Save S, int cls, double time, bool open)
     {
@@ -139,8 +97,10 @@ static unsafe class Scene
             Night("podest", 0xFF6068A0, (cx, 112, 110, 0xFFFFC080, 1.05), (20, 180, 80, 0xFFFFC080, .4), (330, 190, 90, 0xFFFFC080, .4));
         });
         for (int i = 0; i < 14; i++) { double f = (T * .18 + R(i, 90)) % 1; int x = 40 + (int)(R(i, 91) * 150 + Math.Sin(T + i) * 4), y = foot - (int)(f * 120); P(x, y, 0xFFFFD070, .8 * (1 - f)); }
-        var sp = Hero(S, cls, (int)(T * 5) % 8); Shadow(cx, foot - 1, 36, 6); C.Sprite(sp, cx - sp.W * 3 / 2, foot + 1 - (sp.H - 1) * 3, 3, false, open ? 1 : .25); Show(to);
+        var sp = Hero(S, cls, Fluent.Loop(T * 5, 8, S.Set.Smooth, 2)); Shadow(cx, foot - 1, 36, 6); C.Sprite(sp, cx - sp.W * 3 / 2, foot + 1 - (sp.H - 1) * 3, 3, false, open ? 1 : .25); Show(to);
     }
+    /// <summary>Vergisst alle fertigen Hintergründe und Tafeln, sie entstehen beim nächsten Öffnen neu</summary>
+    public static void Forget() { Rooms.Clear(); Frames.Clear(); Kept.Clear(); Lights.Clear(); }
     static readonly Dictionary<string, BitmapSource> Rooms = new();
     /// <summary>Hintergrund der übrigen Seiten: holz, stein, zelt, himmel, wiese</summary>
     public static BitmapSource Room(string kind)

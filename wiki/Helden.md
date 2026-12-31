@@ -4,6 +4,8 @@
 
 Jedes Level gibt einen Punkt für die vier Fähigkeiten und einen für den Skillbaum. Den ersten Fähigkeitspunkt hat jeder Held von Anfang an verteilt.
 
+Jede Klasse kämpft auf ihre eigene Art, und jede Fähigkeit hat eine eigene Bewegung. Was ein Held trägt, siehst du an seiner Figur. Beides gilt auf der Leiste und im Menü.
+
 | Klasse | Rolle | Dabei ab |
 |---|---|---|
 | [Ritter](#ritter) | Schild der Gruppe | Beginn |

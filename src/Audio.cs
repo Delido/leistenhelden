@@ -12,7 +12,7 @@ static class Audio
     static readonly Dictionary<Sfx, (double sec, double[] hz)> Notes = new()
     {
         [Sfx.Level] = (.08, [523, 659, 784]), [Sfx.Chest] = (.06, [880, 1175]), [Sfx.Rare] = (.10, [659, 784, 988, 1319]), [Sfx.Boss] = (.18, [147, 139, 110]),
-        [Sfx.Wipe] = (.16, [330, 262, 196]), [Sfx.Focus] = (.20, [523, 659, 784, 1047]), [Sfx.Pet] = (.09, [784, 1047, 784, 1319]),
+        [Sfx.Roar] = (.13, [110, 82, 98, 65, 55, 49]), [Sfx.Unlock] = (.09, [523, 659, 784, 1047, 1319, 1568]), [Sfx.Wipe] = (.16, [330, 262, 196]), [Sfx.Focus] = (.20, [523, 659, 784, 1047]), [Sfx.Pet] = (.09, [784, 1047, 784, 1319]),
     };
     /// <param name="mode">0 aus, 1 nur Wichtiges, 2 alles</param>
     public static void Play(Sfx s, int mode)
