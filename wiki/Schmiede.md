@@ -1,5 +1,7 @@
 # Schmiede
 
+![Die Schmiede zeigt, wer was trägt und was sich lohnt](../bilder/schmiede.png)
+
 Ab Stufe 1-3 schmiedest du unter **Lager → Schmiede** eigene Teile. Die Seite zeigt deine ganze Gruppe mit allem, was sie trägt, und schlägt die drei Verbesserungen vor, die gerade am meisten bringen.
 
 Klick auf ein Teil, und du siehst, was damit geht: etwas Besseres aus dem Beutel anlegen, auffrischen oder neu schmieden. Beim Schmieden sind Seltenheit und Wunschwert schon passend gewählt, du kannst beides ändern. Der Rest ist Glück. Der Wunschwert entscheidet, welches Material du brauchst.

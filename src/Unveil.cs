@@ -42,7 +42,7 @@ sealed class Sparks : FrameworkElement
     public Sparks() { IsHitTestVisible = false; }
     public void Add(double end, Action<DrawingContext, double> paint) { if (_all.Count > 11) _all.RemoveAt(0); _all.Add((_now, end, paint)); if (!_on) { _on = true; _last = -1; CompositionTarget.Rendering += Step; } InvalidateVisual(); }
     void Step(object? s, EventArgs e) { double now = ((RenderingEventArgs)e).RenderingTime.TotalSeconds; if (_last >= 0) _now += Math.Min(.05, now - _last); _last = now; _all.RemoveAll(x => _now - x.At >= x.End); if (_all.Count == 0) Stop(); InvalidateVisual(); }
-    public void Stop() { _all.Clear(); if (_on) { _on = false; CompositionTarget.Rendering -= Step; } }
+    public void Stop() { _all.Clear(); if (_on) { _on = false; CompositionTarget.Rendering -= Step; } InvalidateVisual(); }
     public void At(double t) { _now = t; InvalidateVisual(); }
     protected override void OnRender(DrawingContext d) { foreach (var (at, end, paint) in _all) if (_now - at < end) paint(d, _now - at); }
 }
