@@ -4,7 +4,7 @@
 
 Ab Stufe 2-1 stampft jeden Tag ein anderer Riese über die Leiste. Du findest ihn unter **Abenteuer → Weltboss**.
 
-- **5 Anläufe am Tag**, jeder dauert höchstens 50 Sekunden.
+- **5 Anläufe am Tag**, jeder dauert höchstens 75 Sekunden.
 - **Dein Schaden bleibt** bis Mitternacht bestehen. Zwischen den Anläufen stärker zu werden lohnt sich also.
 - **Beute bei 75, 50 und 25 %:** Material, 2 Bossherzen, 1 Schlüssel, Gold und Staub.
 - **Beim Sieg** gibt es dazu die Trophäe, ein Teil von mindestens epischer Seltenheit, 3 Edelsteine und 3 Ruhm.

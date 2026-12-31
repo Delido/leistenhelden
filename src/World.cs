@@ -15,7 +15,9 @@ sealed record Titan(DungeonDef Place, MonsterDef Boss, string Relic, string Grid
 /// <summary>Jeder Wochentag hat seinen eigenen Weltboss. Reihenfolge wie DayOfWeek: Sonntag zuerst</summary>
 static class Titans
 {
-    public const int From = 10, Tries = 5; public const double Seconds = 50;
+    public const int From = 10, Tries = 5; public const double Seconds = 75;
+    /// <summary>Weltbosse haben so viel Leben, dass ihre Heilung sonst den halben Anlauf zunichtemacht</summary>
+    public const double Mending = .2;
     static Titan M(string name, string sprite, double hue, double sat, double light, int theme, uint col, string relic, string grid, Stat st, double per, float range) =>
         new(new DungeonDef(name, "", "", From, theme, col), new MonsterDef(name, sprite, hue, sat, light, 18, 2.2, 20, range), relic, grid, col, st, per);
     public static readonly Titan[] All =
@@ -93,7 +95,7 @@ sealed partial class Panel
         var foot = new Border { Background = B(0xC80C0A12), VerticalAlignment = VerticalAlignment.Bottom, Padding = new Thickness(14, 12, 14, 12), Child = V(bar, Pad(H(go, tr), 0, 0, 11)) }; big.Margin = new Thickness(0, 0, 0, 122); g.Children.Add(foot);
         var left = new Plate { Child = g, Padding = new Thickness(7), Metal = C(t.Color), Fill = Vista(740, 690, t.Place.Theme, null, 31 + S.WorldKind, .3) };
         // Rechts: Beute und Trophäen
-        var loot = V(T("Beute", 18, null, true), T("Der Schaden bleibt den ganzen Tag. Jeder Anlauf dauert knapp eine Minute.", 13, Dim, false, 1)); string[] steps = ["75 %", "50 %", "25 %", "Sieg"]; for (int i = 0; i < 4; i++) { bool got = S.WorldPaid > i; var r = Cols(9, (Px(48), T(steps[i], 14, got ? Good : Txt, true)), (Star(), T((i < 3 ? "Material, 2 Bossherzen, Schlüssel, Gold, Staub" : $"{t.Relic}, seltenes Teil, 3 Edelsteine, 3 Ruhm und alles davor") + (got ? "  (erhalten)" : ""), 13, got ? Dim : Txt))); r.Margin = new Thickness(0, 7, 0, 0); loot.Children.Add(r); }
+        var loot = V(T("Beute", 18, null, true), T("Der Schaden bleibt den ganzen Tag. Jeder Anlauf dauert höchstens " + $"{Titans.Seconds:0} Sekunden.", 13, Dim, false, 1)); string[] steps = ["75 %", "50 %", "25 %", "Sieg"]; for (int i = 0; i < 4; i++) { bool got = S.WorldPaid > i; var r = Cols(9, (Px(48), T(steps[i], 14, got ? Good : Txt, true)), (Star(), T((i < 3 ? "Material, 2 Bossherzen, Schlüssel, Gold, Staub" : $"{t.Relic}, seltenes Teil, 3 Edelsteine, 3 Ruhm und alles davor") + (got ? "  (erhalten)" : ""), 13, got ? Dim : Txt))); r.Margin = new Thickness(0, 7, 0, 0); loot.Children.Add(r); }
         var rel = V(T("Trophäen", 18, null, true), T("Gibt es nur hier. Jeder Sieg hebt sie um eine Stufe, sie wirken für alle und für immer.", 13, Dim, false, 1)); string[] days = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
         foreach (int i in new[] { 1, 2, 3, 4, 5, 6, 0 }) { var q = Titans.All[i]; int lv = S.Relics[i]; var r = new Border { Background = B(i == S.WorldKind ? Sprites.Mix(Ui.Row, q.Color, .22) : Ui.Row), Padding = new Thickness(8, 5, 8, 5), Margin = new Thickness(0, 6, 0, 0), Child = Cols(10, (Px(40), Pic(Sprites.Small(q.Grid, q.Color), 3, lv > 0 ? 1 : .22)), (Star(), V(T(q.Relic, 14, lv > 0 ? B(q.Color) : Dim, true), T(lv > 0 ? $"+{Num(q.Per * lv)} % {Data.Stats[(int)q.Stat].Name}" : $"{days[i]}: {q.Place.Name}", 12, lv > 0 ? Txt : Dim))), (GridLength.Auto, T(lv > 0 ? $"Stufe {lv}" : "", 13, Txt, true))) }; rel.Children.Add(r); }
         var side = V(Box(loot, 11), Box(rel, 11)); ((FrameworkElement)side.Children[1]).Margin = new Thickness(0, 10, 0, 0); return Cols(10, (Px(740), left), (Star(), Scroll(side)));
