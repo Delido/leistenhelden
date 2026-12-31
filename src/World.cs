@@ -65,7 +65,7 @@ sealed partial class Game
         {
             S.WorldPaid++; int lv = S.WorldLvl, mat = Math.Min(7, lv % 80 / 10), n = 12 + lv / 4; S.Mats[mat] += n; S.Mats[Smithy.Heart] += 2; S.Keys++; double dust = 20 * (1 + lv * .12), gold = 200 * Data.Scale(lv); S.Dust += dust; AddGold(gold);
             if (S.WorldPaid < 4) { Say($"Weltboss auf {100 - 25 * S.WorldPaid} %: {n} {Smithy.All[mat].Name}, 2 Bossherzen, 1 Schlüssel", 0xFFFFE27A); Shake = Math.Max(Shake, .5); if (Giant is { } g) { Burst(g.X, g.Y + 30, Run!.World!.Color, 40); Text(g, $"NOCH {100 - 25 * S.WorldPaid} %", 0xFFFFE27A, 2); } Rev++; continue; }
-            var t = Titans.Of(S); S.Relics[S.WorldKind]++; S.WorldKills++; S.Fame += 3; var it = RollItem(lv, 2, 60, Math.Clamp(3 + lv / 25, 3, 7)); S.ItemsFound++; S.BestRarity = Math.Max(S.BestRarity, it.Rarity); S.Bag.Add(it); for (int i = 0; i < 3; i++) GainGem(1 + lv / 30);
+            var t = Titans.Of(S); S.Relics[S.WorldKind]++; S.WorldKills++; S.Fame += 3; var it = RollItem(lv, 2, 60, Lim(3 + lv / 25)); S.ItemsFound++; S.BestRarity = Math.Max(S.BestRarity, it.Rarity); S.Bag.Add(it); for (int i = 0; i < 3; i++) GainGem(1 + lv / 30);
             Say($"{t.Relic} Stufe {S.Relics[S.WorldKind]}: +{t.Per * S.Relics[S.WorldKind]:0.#} % {Data.Stats[(int)t.Stat].Name} für alle", t.Color); if (Visual) Play(Sfx.Rare); Changed();
         }
     }

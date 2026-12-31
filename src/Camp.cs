@@ -28,7 +28,7 @@ sealed partial class Panel
     }
     FrameworkElement? CampPage()
     {
-        Site("Schmiede", 4, 46, 94, 108, 52, 143, 12); Site("Sternwarte", 292, 32, 60, 96, 319, 117, 11); Site("Training", 128, 90, 48, 52, 148, 141, 7); Site("Abenteuer", 244, 94, 40, 66, 266, 150, 2); Site("Aufträge", 288, 129, 68, 68, 322, 186, 4); Site("Beute", 24, 154, 58, 56, 52, 199, 1);
+        Site("Schmiede", 4, 46, 94, 108, 52, 143, 12); Site("Sternwarte", 292, 32, 60, 96, 319, 117, 11); Site("Training", 128, 90, 48, 52, 148, 141, 7); Site("Abenteuer", 244, 94, 40, 66, 266, 150, 2, 16); Site("Aufträge", 288, 129, 68, 68, 322, 186, 4, 17); Site("Beute", 24, 154, 58, 56, 52, 199, 1);
         if (S.ShopLeft > 0) Hot("Händler", "Händler", 214, 112, 30, 37, () => ShowTab(4), true, $"Fahrender Händler\nZieht in {Math.Max(1, (int)Math.Ceiling(S.ShopLeft / 60))} Minuten weiter. Klick zeigt seine Waren."); if (S.Pet >= 0) Hot("Tier", "Tier", 252, 172, 32, 32, () => ShowTab(6), true, $"{Data.Pets[S.Pet].Name}, Stufe {S.Pets[S.Pet]}\nKlick zeigt alle Tiere.");
         for (int i = S.Party.Count - 1; i >= 0; i--)
         {

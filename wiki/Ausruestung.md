@@ -23,20 +23,20 @@ Zum Anlegen ziehst du ein Teil aus dem Beutel auf seinen Platz oder machst einen
 
 Teile ab der Seltenheit **Legendär** können eine besondere Kraft tragen.
 
-Je weiter du kommst, desto Selteneres fällt. Verschmelzen, Veredeln, Händler, Schatzkobold und Wanderschmied kommen höchstens eine Seltenheit darüber hinaus. Belohnungen und die Schmiede haben ihre eigenen Regeln.
+Je weiter du kommst, desto Selteneres gibt es. Schmieden, Verschmelzen, Veredeln, kaufen oder als Belohnung bekommen kannst du eine Seltenheit meist etwas früher, als sie von Gegnern fällt.
 
-| Seltenheit | Fällt ab Stufe | Fassungen |
-|---|---|---|
-| **Gewöhnlich** | Beginn | – |
-| **Ungewöhnlich** | Beginn | – |
-| **Selten** | Beginn | 1 |
-| **Episch** | 3-1 Normal | 1 |
-| **Legendär** | 5-1 Normal | 2 |
-| **Mythisch** | 7-1 Normal | 2 |
-| **Uralt** | 1-1 Schwer | 3 |
-| **Astral** | 3-6 Schwer | 3 |
-| **Göttlich** | 6-1 Schwer | 3 |
-| **Kosmisch** | 1-1 Albtraum | 3 |
+| Seltenheit | Herstellen ab Stufe | Fällt ab Stufe | Fassungen |
+|---|---|---|---|
+| **Gewöhnlich** | Beginn | Beginn | – |
+| **Ungewöhnlich** | Beginn | Beginn | – |
+| **Selten** | Beginn | 1-6 Normal | 1 |
+| **Episch** | 2-3 Normal | 3-5 Normal | 1 |
+| **Legendär** | 5-3 Normal | 6-3 Normal | 2 |
+| **Mythisch** | 7-5 Normal | 8-7 Normal | 2 |
+| **Uralt** | 2-1 Schwer | 3-6 Schwer | 3 |
+| **Astral** | 5-1 Schwer | 6-6 Schwer | 3 |
+| **Göttlich** | 8-1 Schwer | 1-6 Albtraum | 3 |
+| **Kosmisch** | 3-6 Albtraum | 5-1 Albtraum | 3 |
 
 ## Beutel
 
@@ -79,8 +79,8 @@ Set-Teile gibt es vor allem im Verlies der Archive. Die Wirkungen addieren sich.
 ## Zerlegen, Verschmelzen, Würfeln
 
 - **Zerlegen** macht aus einem Teil Staub. Ab „Selten“ kommt Schmiedematerial dazu.
-- **Verschmelzen** macht aus drei Teilen gleicher Seltenheit ein neues der nächsten Seltenheit.
-- **Würfel** (ab Stufe 1-5): Zusatzwerte neu auswürfeln, einen Wert hinzufügen oder die Seltenheit erhöhen. Das kostet Staub, und jeder neue Wurf am selben Teil kostet 25 % mehr als der vorige.
+- **Verschmelzen** macht aus mehreren Teilen gleicher Seltenheit ein neues der nächsten: 3 × Gewöhnlich, 3 × Ungewöhnlich, 4 × Selten, 6 × Episch, 8 × Legendär, 10 × Mythisch, darüber immer 10.
+- **Würfel** (ab Stufe 1-5): Zusatzwerte neu auswürfeln, einen Wert hinzufügen oder die Seltenheit erhöhen. Das kostet Staub, ab Legendär auch Bossherzen, und jeder neue Wurf am selben Teil kostet 25 % mehr als der vorige.
 - **Sperren** schützt ein Teil vor alldem. Gesperrte Teile überstehen auch einen Systemneustart.
 
 ## Training

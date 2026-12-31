@@ -22,7 +22,7 @@ static class Ui
     /// <summary>Nummer der Startseite in Panel.Tabs</summary>
     public const int Camp = 15;
     /// <summary>Hintergrund je Seite, gemalt in Scene</summary>
-    static readonly string[] Places = ["podest", "zelt", "holz", "stein", "holz", "holz", "wiese", "wiese", "holz", "holz", "holz", "himmel", "stein", "stein", "stein", "lager"];
+    static readonly string[] Places = ["podest", "zelt", "holz", "stein", "holz", "holz", "wiese", "wiese", "holz", "holz", "holz", "himmel", "stein", "stein", "stein", "lager", "holz", "holz"];
     public static string Place => Places[_page]; static int _page = Camp;
     /// <summary>Holz, Stein oder Nachthimmel: die Tafeln passen zum Ort. Bunt sind sonst nur Dinge, bei denen Farbe etwas bedeutet.</summary>
     static uint Base => Paper ? 0xFFEAD3A0 : Place switch { "stein" => 0xFF343240, "himmel" => 0xFF23224E, _ => 0xFF3C2A2E };
@@ -32,7 +32,7 @@ static class Ui
     public readonly struct Mode : IDisposable { readonly bool _was, _tip; public Mode(bool paper, bool tip = false) { _was = Paper; _tip = Tip; Paper = paper; Tip = tip; } public void Dispose() { Paper = _was; Tip = _tip; } }
     public static readonly Area[] Areas =
     [
-        new("Gruppe", "", 2, [0, 1]), new("Abenteuer", "", 0, [2, 3, 14, 13, 8]), new("Stärker werden", "", 3, [7, 11, 12, 6, 5]), new("Aufträge", "", 7, [4, 9]), new("Optionen", "", 1, [10]), new("Lager", "", 0, [Camp]),
+        new("Gruppe", "", 2, [0, 1]), new("Abenteuer", "", 0, [2, 3, 14, 13, 8, 16]), new("Stärker werden", "", 3, [7, 11, 12, 6, 5]), new("Aufträge", "", 7, [4, 17, 9]), new("Optionen", "", 1, [10]), new("Lager", "", 0, [Camp]),
     ];
     /// <summary>Name und ein Satz je Seite, in der Reihenfolge von Panel.Tabs</summary>
     static readonly (string Name, string Hint)[] Pages =
@@ -40,7 +40,7 @@ static class Ui
         ("Helden", "Wer kämpft, und wie? Wähle einen Helden aus der Reihe."), ("Ausrüstung", "Zieh ein Teil aus dem Beutel auf einen Platz, oder klick es an."), ("Weltkarte", "Wohin soll die Reise gehen?"), ("Dungeons", "Jeder Besuch kostet einen Schlüssel."),
         ("Ziele und Händler", "Hol dir Belohnungen ab und sieh nach, was der Händler dabeihat."), ("Ruhm", "Tausche Ruhm gegen Freischaltungen, die für immer bleiben."), ("Tiere", "Ein Tier begleitet euch und hilft der ganzen Gruppe."), ("Training", "Gib Gold aus und werde dauerhaft stärker."),
         ("Fokus", "Arbeite in Ruhe, deine Helden sind solange unterwegs."), ("Erfolge", "Jeder Erfolg gibt dauerhaft 1 % Angriff."), ("Optionen", "Stell das Spiel so ein, wie es dir passt."), ("Sterne", "Ein Himmel für alle Helden. Was hier leuchtet, bleibt für immer."),
-        ("Schmiede", "Aus Material wird Ausrüstung, und einen Wert bestimmst du selbst."), ("Weltboss", "Ein Riese pro Tag. Gemeinsam bringt ihr ihn zu Fall."), ("Wochenprüfung", "Jede Woche eine neue Regel. Wer passt diesmal in die Gruppe?"), ("Heldenlager", ""),
+        ("Schmiede", "Aus Material wird Ausrüstung, und einen Wert bestimmst du selbst."), ("Weltboss", "Ein Riese pro Tag. Gemeinsam bringt ihr ihn zu Fall."), ("Wochenprüfung", "Jede Woche eine neue Regel. Wer passt diesmal in die Gruppe?"), ("Heldenlager", ""), ("Kampfbericht", "Wer macht den Schaden, wer heilt, und wer steckt ein?"), ("Botengänge", "Helden von der Ersatzbank holen dir, was fehlt."),
     ];
     public static string Name(int page) => Pages[page].Name; public static string Hint(int page) => Pages[page].Hint;
     public static void Show(int page) { _page = page; Cur = Areas[Of(page)] with { Name = Pages[page].Name, Hint = Pages[page].Hint }; }
@@ -92,7 +92,7 @@ sealed partial class Panel
     // ---------- Rahmen: Schilder oben, Schnellzugriff unten, dahinter der Ort ----------
     readonly ContentControl _head = new() { Focusable = false, Height = 78 }, _foot = new() { Focusable = false, Height = 82 }; readonly TextBlock[] _purse = new TextBlock[4]; readonly Image _scene = new() { Stretch = Stretch.Fill }; readonly System.Windows.Controls.Canvas _field = new();
     readonly WriteableBitmap _wb = new(Scene.W, Scene.H, 96, 96, PixelFormats.Bgr32, null); readonly int[] _last = new int[6];   // zuletzt offene Seite je Bereich
-    static readonly (string Name, int[] Pages)[] Quick = [("Helden", [0]), ("Beute", [1]), ("Training", [7, 6, 5]), ("Sterne", [11]), ("Schmiede", [12]), ("Abenteuer", [2, 3, 14, 13, 8]), ("Aufträge", [4, 9]), ("Optionen", [10])];
+    static readonly (string Name, int[] Pages)[] Quick = [("Helden", [0]), ("Beute", [1]), ("Training", [7, 6, 5]), ("Sterne", [11]), ("Schmiede", [12]), ("Abenteuer", [2, 3, 14, 13, 8, 16]), ("Aufträge", [4, 17, 9]), ("Optionen", [10])];
     static string? LockTip(IEnumerable<int> pages) => Data.Features.Where(f => pages.Any(p => Tabs[p] == f.Tab)).OrderBy(f => f.Stage).FirstOrDefault() is { Tab: not null } lf ? $"Ab Stufe {Data.StageName(lf.Stage)}: {lf.Hint}" : null;
     void Shell()
     {
@@ -102,7 +102,7 @@ sealed partial class Panel
         else
         {
             var back = Btn("‹  Lager", () => ShowTab(Ui.Camp)); back.Height = 46; back.FontSize = 30; AutomationProperties.SetName(back, "Zurück ins Lager"); Left(back, 18); if (Ui.Cur.Pages.Length < 2) Left(Px10(Ui.Cur.Name, 36, B(0xFFFFE27A), true));
-            else foreach (int p in Ui.Cur.Pages) { int k = p; bool op = Data.Open(S, Tabs[p]); var b = Btn(Ui.Name(p), () => ShowTab(k), _tab == p, op); b.Height = 46; b.FontSize = 30; b.Padding = new Thickness(13, 0, 13, 2); b.ToolTip = op ? Ui.Hint(p) : LockTip([p]); ToolTipService.SetShowOnDisabled(b, true); AutomationProperties.SetName(b, "Seite: " + Ui.Name(p)); Left(Badge(b, _todo.Where(q => q.Page == p).Sum(q => q.N)), 7); }
+            else foreach (int p in Ui.Cur.Pages) { int k = p; bool op = Data.Open(S, Tabs[p]); var b = Btn(Ui.Name(p), () => ShowTab(k), _tab == p, op); bool tight = Ui.Cur.Pages.Length > 5; b.Height = 46; b.FontSize = tight ? 26 : 30; b.Padding = new Thickness(tight ? 8 : 13, 0, tight ? 8 : 13, 2); b.ToolTip = op ? Ui.Hint(p) : LockTip([p]); ToolTipService.SetShowOnDisabled(b, true); AutomationProperties.SetName(b, "Seite: " + Ui.Name(p)); Left(Badge(b, _todo.Where(q => q.Page == p).Sum(q => q.N)), 7); }
         }
         var purse = H(); (Sprite s, double k)[] ic = [(Sprites.Misc("coin"), 4), (Sprites.Misc("dust"), 2), (Sprites.Small(StarBig, 0xFFFFE27A), 3), (Sprites.GemIcon(3), 2)]; string[] tip = ["Gold: für Training und Händler", "Staub: zum Würfeln und Veredeln", "Ruhm: für dauerhafte Freischaltungen", "Kerne aus Neustarts"];
         for (int i = 0; i < 4; i++) { if (i == 2 && !Data.Open(S, "Ruhm") || i == 3 && S.Kernels <= 0) { _purse[i] = new TextBlock(); continue; } var x = _purse[i] = Px10("", 26, B(0xFFFFE9B8)); x.VerticalAlignment = VerticalAlignment.Center; x.Margin = new Thickness(7, 0, 0, 2); var c = H(Pic(ic[i].s, ic[i].k), x); c.Margin = new Thickness(i > 0 ? 20 : 0, 0, 0, 0); c.ToolTip = tip[i]; c.Background = Brushes.Transparent; purse.Children.Add(c); }

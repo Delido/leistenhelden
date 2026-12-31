@@ -29,9 +29,9 @@ static class Data
     public static readonly string[] Rarities = ["Gewöhnlich", "Ungewöhnlich", "Selten", "Episch", "Legendär", "Mythisch", "Uralt", "Astral", "Göttlich", "Kosmisch"];
     public static readonly uint[] RarityColor = [0xFFA9A6B8, 0xFF6FCF6A, 0xFF4FA4F7, 0xFFB57BF5, 0xFFF0A03C, 0xFFE8505B, 0xFF2FD3B5, 0xFF7DE8F2, 0xFFFFE27A, 0xFFFF7AD9];
     public static readonly double[] RarityMul = [1, 1.15, 1.32, 1.55, 1.85, 2.2, 2.6, 3.1, 3.7, 4.5];
-    /// <summary>Ab dieser Stufe fällt die Seltenheit. Verschmelzen, Veredeln, Wanderschmied und Händler kommen höchstens eine darüber hinaus.</summary>
-    public static readonly int[] RarityFrom = [0, 0, 0, 20, 40, 60, 80, 105, 130, 160];
-    public static int RarityCap(int stage) => RarityFrom.Count(f => stage >= f) - 1;
+    /// <summary>Ab dieser Stufe fällt die Seltenheit. Darüber: ab dann kann man sie herstellen oder als Belohnung bekommen.</summary>
+    public static readonly int[] RarityFrom = [0, 0, 5, 24, 52, 76, 105, 135, 165, 200], RarityMake = [0, 0, 0, 12, 42, 64, 90, 120, 150, 185], FuseNeed = [3, 3, 4, 6, 8, 10, 10, 10, 10];
+    public static int RarityCap(int stage) => RarityFrom.Count(f => stage >= f) - 1; public static int RarityTop(int stage) => RarityMake.Count(f => stage >= f) - 1;
     /// <summary>Fassungen in einem Teil. Ein Edelstein wirkt dort mit halber Kraft, dafür passt jede Art in jedes Teil einmal.</summary>
     public static int Sockets(int r) => r >= 6 ? 3 : r >= 4 ? 2 : r >= 2 ? 1 : 0;
     public static double InlayBonus(int gem) => GemBonus(gem / 100, gem % 100) * .5;

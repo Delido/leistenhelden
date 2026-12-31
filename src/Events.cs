@@ -47,7 +47,7 @@ sealed partial class Game
     {
         e.Used = true; var it = S.Party.SelectMany(c => S.Heroes[c].Gear).Where(i => i != null && i.Rarity < RarityMax).OrderBy(i => i!.Rarity).ThenByDescending(i => i!.Level).FirstOrDefault();
         if (it == null) { S.Dust += 20 * (1 + S.MaxStage * .1); Say("Der Schmied findet nichts zu verbessern und schenkt euch Staub", 0xFFFFB060); return; }
-        it.Rarity++; if (it.Rarity >= 4 && it.Power < 0) it.Power = R.Next(Data.Powers.Length); if (it.Affixes.Count < Data.MaxAffixes(it.Rarity)) AddAffix(it); S.BestRarity = Math.Max(S.BestRarity, it.Rarity);
+        it.Rarity++; it.By = "Wanderschmied"; if (it.Rarity >= 4 && it.Power < 0) it.Power = R.Next(Data.Powers.Length); if (it.Affixes.Count < Data.MaxAffixes(it.Rarity)) AddAffix(it); S.BestRarity = Math.Max(S.BestRarity, it.Rarity);
         Burst(e.X - 8, T.At(e.X) + 10, 0xFFFFC040, 30); Add(Vfx.Pillar, e.X, T.At(e.X), Data.RarityColor[it.Rarity], .9, 7); Say($"Geschmiedet: {Data.ItemName(it)} ist jetzt {Data.Rarities[it.Rarity]}", Data.RarityColor[it.Rarity]); Play(Sfx.Rare); Changed();
     }
     /// <summary>Trifft der Zeiger etwas Anklickbares? Nur Händler, unbenutzter Schrein und Kobold.</summary>

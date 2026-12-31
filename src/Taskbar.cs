@@ -8,7 +8,7 @@ namespace Leistenhelden;
 record Gate(float X, string Name);
 
 /// <summary>Das Gelände: Höhe (in Kunst-Pixeln) über dem Boden je Spalte, abgeleitet aus der echten Leiste.</summary>
-sealed class Terrain
+sealed partial class Terrain
 {
     public float[] H = new float[853];
     public List<Gate> Gates = new();
@@ -23,7 +23,7 @@ sealed class Terrain
     public float[]? Drop; public float DropAt(int x) => Drop == null || (uint)x >= Drop.Length ? 0 : Drop[x];
     public float At(float x) => H[Math.Clamp((int)x, 0, H.Length - 1)];
     public bool SameLayout(Terrain o) => Left == o.Left && Top == o.Top && Width == o.Width && Height == o.Height && Scale == o.Scale
-        && HudX == o.HudX && HudY == o.HudY && H.AsSpan().SequenceEqual(o.H) && Gates.SequenceEqual(o.Gates);
+        && FreeX == o.FreeX && FreeW == o.FreeW && Edge == o.Edge && HudX == o.HudX && HudY == o.HudY && H.AsSpan().SequenceEqual(o.H) && Gates.SequenceEqual(o.Gates);
 }
 
 static class TaskbarScanner
@@ -117,6 +117,8 @@ static class TaskbarScanner
             t.HudX = leftSide ? f.r - t.HudW - 10 : f.l + 10;
         }
         if (fit.Count == 0 || flat && scr.Bottom - barTop < 30) { t.HudX = hudRight ? scr.Width - t.HudW - 10 : 10; t.HudY = over - islandH - 62; }   // kein Platz oder Leiste ausgeblendet: darüber schweben
+        t.Edge = Math.Clamp(screens[Math.Clamp(monitor, 0, screens.Length - 1)].WorkingArea.Bottom - t.Top, over - 30, over + 8); if (!flat || scr.Bottom - barTop >= 30)
+            foreach (var (l, r) in free.SelectMany(f => fit.Count == 0 || t.HudX + t.HudW <= f.l || t.HudX >= f.r ? [f] : new[] { (f.l, t.HudX), (t.HudX + t.HudW, f.r) })) if (r - l - 20 > t.FreeW) { t.FreeX = l + 10; t.FreeW = r - l - 20; }
         if (fit.Count > 0) rects.Add(new Native.RECT { L = t.HudX, R = t.HudX + t.HudW, T = islandTop, B = islandTop + islandH });
 
         int n = scr.Width / scale;

@@ -28,6 +28,10 @@ Jeder Held hat drei Pfade, je einen für seine drei aktiven Fähigkeiten. Jeder 
 
 Ab **Level 50** wählt jeder Held einen von zwei Wegen. Er bekommt ein neues Aussehen, feste Werte und eine Superfähigkeit, die sich im Kampf auflädt. Sie wird alle 25 Level um 15 % stärker.
 
+Ist sie voll, löst sie von selbst aus. Ab 70 % kannst du den Helden auf der Leiste auch anklicken: Dann kommt sie sofort, aber mit entsprechend weniger Kraft. Unter **Optionen → Superfähigkeiten** stellst du ein, ob sie auf dich warten soll.
+
+Wer in deiner Gruppe den Schaden macht, wer heilt und wer einsteckt, zeigt **Abenteuer → Kampfbericht**. Hängt ihr an einer Stufe fest, steht dort auch, was jetzt am meisten hilft.
+
 ## Verbindungen
 
 Jeder Held hat zwei Partner. Stehen beide auf dem Feld, haben sie zusammen einen zusätzlichen Vorteil. Fällt einer von ihnen, setzt die Wirkung aus. Eine Ausnahme ist die Totenwache: Sie greift gerade dann, wenn der Ritter fällt.

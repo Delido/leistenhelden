@@ -2,7 +2,7 @@
 
 ![Die Schmiede zeigt, wer was trägt und was sich lohnt](../bilder/schmiede.png)
 
-Ab Stufe 1-3 schmiedest du unter **Lager → Schmiede** eigene Teile. Die Seite zeigt deine ganze Gruppe mit allem, was sie trägt, und schlägt die drei Verbesserungen vor, die gerade am meisten bringen.
+Ab Stufe 1-3 schmiedest du unter **Lager → Schmiede** eigene Teile. Die Seite zeigt deine ganze Gruppe mit allem, was sie trägt, und schlägt die Verbesserungen vor, die gerade am meisten bringen.
 
 Klick auf ein Teil, und du siehst, was damit geht: etwas Besseres aus dem Beutel anlegen, auffrischen oder neu schmieden. Beim Schmieden sind Seltenheit und Wunschwert schon passend gewählt, du kannst beides ändern. Der Rest ist Glück. Der Wunschwert entscheidet, welches Material du brauchst.
 
@@ -28,16 +28,25 @@ Dazu kommt Gold, das mit deiner höchsten Stufe steigt.
 |---|---|---|---|
 | **Ungewöhnlich** | 1 | 10 | – |
 | **Selten** | 2 | 18 | – |
-| **Episch** | 4 | 34 | 1 |
-| **Legendär** | 7 | 60 | 2 |
-| **Mythisch** | 11 | 100 | 4 |
-| **Uralt** | 16 | 160 | 7 |
-| **Astral** | 22 | 240 | 11 |
-| **Göttlich** | 30 | 340 | 16 |
-| **Kosmisch** | 40 | 480 | 24 |
+| **Episch** | 5 | 34 | 1 |
+| **Legendär** | 9 | 60 | 2 |
+| **Mythisch** | 13 | 100 | 4 |
+| **Uralt** | 18 | 160 | 7 |
+| **Astral** | 24 | 240 | 11 |
+| **Göttlich** | 32 | 340 | 16 |
+| **Kosmisch** | 42 | 480 | 24 |
 
 Jedes geschmiedete Teil bringt Erfahrung für deinen Schmiederang.
 
 ## Auffrischen
 
-Ein altes Lieblingsteil hebst du damit auf deine höchste Stufe. Seltenheit, Werte und Kraft bleiben genau so, wie sie sind.
+Ein altes Lieblingsteil hebst du damit auf deine höchste Stufe. Seltenheit, Werte und Kraft bleiben genau so, wie sie sind. Es kostet halb so viel Material und Gold wie ein neues Teil.
+
+## Gruppe ausrüsten
+
+Ein Knopf für alles: Er legt der ganzen Gruppe das Beste aus dem Beutel an und frischt veraltete Teile auf, solange das Material reicht. Preis und Zuwachs stehen vorher da. Gesperrte Teile bleiben, wo sie sind, und neu geschmiedet wird nichts.
+
+## Tauschen und holen lassen
+
+- **Tauschen:** Klick links auf ein Material, das dir fehlt. Der Schmied nimmt dafür 5 Stück von etwas anderem. Bossherzen tauscht er nicht.
+- **Botengänge** (**Aufträge → Botengänge**): Bis zu 2 Helden von der Ersatzbank holen dir ein Material deiner Wahl, 2, 4, 8 Stunden lang und auch dann, wenn das Spiel aus ist. Je höher ihr Level, desto mehr bringen sie mit. Solange sie weg sind, können sie nicht mitkämpfen.

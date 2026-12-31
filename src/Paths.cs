@@ -48,22 +48,28 @@ sealed partial class Game
     public bool PickPath(HeroSave h, int path) { if (!Ways.CanPick(h) || path is < 1 or > 2 || h.Path == path) return false; h.Path = path; Charge[h.Cls] = 0; Changed(); if (Heroes.FirstOrDefault(x => x.Cls == h.Cls) is { } u) { uint c = Ways.Of(h.Cls, path).Color; Text(u, Ways.Name(h.Cls, path).ToUpperInvariant(), c, 2); Add(Vfx.Pillar, u.X, u.Y, c, 1, 11); Add(Vfx.Ring, u.X, u.Y + 1, c, .8, 50); Burst(u.X, u.Y + 8, c, 30); Play(Sfx.Rare); } return true; }
     void TickPaths(List<Unit> team, List<Unit> foes, double dt)
     {
-        _ultLock -= dt; Eclipse -= dt; foreach (var h in team) { h.Big = Math.Max(0, h.Big - dt); h.Veil = Math.Max(0, h.Veil - dt); }
+        _ultLock -= dt; Eclipse -= dt; if ((_callT -= dt) <= 0) _call = -1; foreach (var h in team) { h.Big = Math.Max(0, h.Big - dt); h.Veil = Math.Max(0, h.Veil - dt); }
         var live = foes.Where(m => m.Alive && m.Spawn <= 0).ToList();
         foreach (var h in team)
         {
-            if (h.Save!.Path == 0) continue; ref double c = ref Charge[h.Cls]; c = Math.Min(100, c + dt * 3.4 * (1 + h.St.Cdr / 200)); if (c < 100 || _ultLock > 0 || h.Stun > 0 || live.Count == 0) continue;
-            bool worth = live.Count > 1 || live[0].Boss || live[0].Elite || _fightT > 5; if (h.Cls == 3 && h.Save.Path == 1) worth = Heroes.Any(x => !x.Alive) || team.Any(x => x.Hp < x.MaxHp * .5) || live[0].Boss && _fightT > 6; if (!worth) continue;
-            c = 0; _ultLock = 1.4; Ultimate(h, live, team); return;
+            if (h.Save!.Path == 0) continue; ref double c = ref Charge[h.Cls]; c = Math.Min(100, c + dt * 3.4 * (1 + h.St.Cdr / 200)); bool call = _call == h.Cls && c >= UltReady; if (!call && (c < 100 || S.Set.UltMode == 1) || _ultLock > 0 || h.Stun > 0 || live.Count == 0) continue;
+            bool worth = live.Count > 1 || live[0].Boss || live[0].Elite || _fightT > 5; if (h.Cls == 3 && h.Save.Path == 1) worth = Heroes.Any(x => !x.Alive) || team.Any(x => x.Hp < x.MaxHp * .5) || live[0].Boss && _fightT > 6; if (!worth && !call) continue; double full = c / 100;
+            c = 0; _ultLock = 1.4; if (call) { _call = -1; UltClicks++; } Ultimate(h, live, team, full); return;
         }
     }
-    void Ultimate(Unit h, List<Unit> foes, List<Unit> team)
+    /// <summary>Ab dieser Ladung hört ein Held auf den Klick. Wer früher auslöst, trifft entsprechend schwächer.</summary>
+    public const double UltReady = 70; int _call = -1; double _callT; public int UltClicks;
+    public bool Ready(Unit h) => S.Set.UltMode != 2 && Phase == Phase.Fight && h.Alive && !h.Ghost && h.Save is { Path: > 0 } && Charge[h.Cls] >= UltReady && Mobs.Any(m => m.Alive && m.Spawn <= 0 && !m.Goblin);
+    public Unit? ReadyAt(float x, float y) => Heroes.Where(h => Ready(h) && Math.Abs(h.X - x) < 9 && y > h.Y - 1 && y < h.Y + 22).MinBy(h => Math.Abs(h.X - x));
+    /// <summary>Klick auf einen geladenen Helden: gleich oder sobald der nächste Schlag frei ist</summary>
+    public bool Call(Unit h) { if (!Ready(h)) return false; _call = h.Cls; _callT = 3; return true; }
+    void Ultimate(Unit h, List<Unit> foes, List<Unit> team, double full = 1)
     {
-        int path = h.Save!.Path, id = h.Cls * 2 + path - 1; var w = Ways.Of(h.Cls, path); double p = Ways.Power(h.Save); uint col = w.Color; UltsUsed.Add($"{h.Cls}.{path}");
+        int path = h.Save!.Path, id = h.Cls * 2 + path - 1; var w = Ways.Of(h.Cls, path); double p = Ways.Power(h.Save) * full; uint col = w.Color; UltsUsed.Add($"{h.Cls}.{path}");
         h.Lash(.6); Perform(h, 3, foes.MaxBy(m => m.Hp)!.X); Add(Vfx.Ring, h.X, h.Y + 1, col, .8, 60); Add(Vfx.Aura, h.X, h.Y, col, 1, 12); Shake = Math.Max(Shake, .35);
         void Strike(Unit m, double mult, uint c, bool crit = false) { if (!m.Alive) return; double d = Roll(h, m, mult * p, out bool k); if (crit && !k) { d *= 1 + h.St.CritDmg / 100; k = true; } Hit(h, m, d, k, c, 2, false); }
         void All(double mult) { foreach (var m in foes) Strike(m, mult, col); }
-        void Heal(double part) { foreach (var x in team) if (x.Alive) { Mend(x, x.MaxHp * part, "Super"); Text(x, "+" + Fmt.N(x.MaxHp * part), 0xFF7ED957); Add(Vfx.Aura, x.X, x.Y, col, 1, 11); } }
+        void Heal(double part) { part *= full; foreach (var x in team) if (x.Alive) { Mend(x, x.MaxHp * part, "Super", h); Text(x, "+" + Fmt.N(x.MaxHp * part), 0xFF7ED957); Add(Vfx.Aura, x.X, x.Y, col, 1, 11); } }
         void Freeze(double sec) { foreach (var m in foes) if (m.Alive) { m.Stun = Math.Max(m.Stun, m.Boss ? sec * .4 : sec); Interrupt(m); } }
         void Later(double t, Action a) => _later.Add((Time + t, () => { if (Mobs.Any(m => m.Alive)) a(); }));
         Unit? Any() { var l = Mobs.Where(m => m.Alive && m.Spawn <= 0).ToList(); return l.Count == 0 ? null : l[R.Next(l.Count)]; }

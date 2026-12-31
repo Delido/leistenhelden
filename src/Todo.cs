@@ -19,6 +19,8 @@ sealed partial class Panel
     List<Todo> Todos()
     {
         var l = new List<Todo>(); var used = new HashSet<Item>(); void At(int cls, int sub) { if (_hero != cls) _node = -1; _hero = cls; _sub = sub; ShowTab(0); }
+        if (G.Stuck) l.Add(new(16, -1, -1, 0, $"Ihr hängt an {Data.StageName(S.WallStage).Split(' ')[0]} fest: So geht es weiter", () => ShowTab(16)));
+        foreach (var t in S.Trips.Where(G.Back)) l.Add(new(17, -1, -1, 1, $"{Data.Classes[t.Cls].Name} bringt {t.Amount} {Smithy.All[t.Mat].Name}", () => ShowTab(17)));
         foreach (int c in S.Party)
         {
             int k = c; var h = S.Heroes[k]; string n = Data.Classes[k].Name;
@@ -34,6 +36,7 @@ sealed partial class Panel
         if (G.TrialOpen && S.TrialWeek > 0 && S.TrialBest == 0 && G.Run == null) l.Add(new(14, -1, -1, 0, $"Wochenprüfung: {Trials.Of(S).Name}", () => ShowTab(14)));
         int quests = S.Quests.Count(q => G.QuestProgress(q) >= q.Goal) + Guide.Now(S).Count(a => Guide.Done(S, a)); if (quests > 0) l.Add(new(4, -1, -1, quests, Count(quests, "Belohnung", "Belohnungen") + " abholen", () => ShowTab(4)));
         if (Data.Open(S, "Sterne") && S.StarPoints > 0) l.Add(new(11, -1, -1, S.StarPoints, Count(S.StarPoints, "Stern", "Sterne") + " verteilen", () => ShowTab(11)));
+        if (Data.Open(S, "Schmiede") && S.Trips.Count < Game.TripMax && G.Bench.Any(c => G.TripOf(c) == null)) l.Add(new(17, -1, -1, 0, "Jemanden Material holen lassen", () => ShowTab(17)));
         if (Up?.State == UpState.Found) l.Add(new(10, -1, -1, 1, $"Version {Up.New!.Version} ist da", () => ShowTab(10)));
         return l;
     }

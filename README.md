@@ -59,7 +59,9 @@ Zwei Welten verraten wir hier nicht. [Im Wiki](https://github.com/Delido/leisten
 
 - **Zehn Seltenheiten**, besondere Kräfte und acht Sets. Je seltener ein Teil, desto mehr funkelt es
 - **Sichtbare Ausrüstung:** Helm, Rüstung, Handschuhe, Stiefel und Waffe trägt dein Held wirklich, auch auf der Leiste
-- **Schmiede:** Sie zeigt dir, was jeder trägt und was sich gerade am meisten lohnt. Seltenheit und Wunschwert bestimmst du selbst
+- **Schmiede:** Sie zeigt dir, was jeder trägt und was sich gerade am meisten lohnt. Ein Knopf rüstet die ganze Gruppe aus, oder du bestimmst Seltenheit und Wunschwert selbst
+- **Botengänge:** Wer nicht mitkämpft, holt dir das Material, das gerade fehlt
+- **Kampfbericht:** Wer macht den Schaden, wer heilt, wer steckt ein? Und wenn ihr festhängt, was hilft?
 - **Edelsteine, Haustiere und eine Sternenkarte** für die ganze Gruppe
 - **Wochenprüfung:** jede Woche eine andere Regel, eine eigene Gruppe und Beute für jede dritte Etage
 - **Verbindungen:** Jeder Held hat zwei Partner, mit denen er mehr kann
@@ -69,7 +71,8 @@ Zwei Welten verraten wir hier nicht. [Im Wiki](https://github.com/Delido/leisten
 
 ## Fühlt sich an wie ein Teil von Windows
 
-- Das Spiel läuft auf der Taskleiste. Klicks gehen hindurch, außer auf Truhen, die Spielpille und Begegnungen am Weg.
+- Das Spiel läuft auf der Taskleiste. Klicks gehen hindurch, außer auf Truhen, die Spielpille, Begegnungen am Weg und Helden, deren Superfähigkeit bereit ist.
+- Ist ein Fenster maximiert, zieht die Gruppe auf eine kleine Bühne in einer freien Lücke der Leiste um und verdeckt nichts. In den Optionen kannst du sie stattdessen ausblenden, durchsichtig machen oder groß lassen.
 - Bei Vollbildspielen und Filmen blendet es sich aus und läuft unsichtbar weiter.
 - **System-Puls:** Rechnet dein PC gerade schwer, überhitzen die Dungeons und geben mehr Gold. Nachts ist das Beuteglück höher.
 - **Fokus-Expedition:** Stell einen Countdown, arbeite in Ruhe und hol dir danach sichere Beute ab.

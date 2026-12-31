@@ -19,7 +19,9 @@ static class Program
     {
         if (a.Length > 0 && a[0] == "--sim") return Dev.Sim(a);
         if (a.Length > 1 && a[0] == "--speicher") return Measure.Memory(a[1]);
+        if (a.Length > 1 && a[0] == "--klein") return Measure.Little(a[1]);
         if (a.Length > 3 && a[0] == "--seite") return Measure.Page(a[1], int.Parse(a[2]), a[3]);
+        if (a.Length > 1 && a[0] == "--weiter") return Measure.Onward(a);
         if (a.Length > 1 && a[0] == "--kampf") return Measure.Run(a);
         if (a.Length > 0 && a[0] == "--shot") return Dev.Shot(a[1]);
         if (a.Length > 1 && a[0] == "--sprites") return Dev.Export(a[1]);
@@ -51,7 +53,7 @@ sealed class Host : IDisposable
     Welcome? _welcome;
     public Host(System.Windows.Application app, bool updated = false)
     {
-        _app = app; G = new Game(Save.Load()); var set = G.S.Set; try { G.T = TaskbarScanner.Scan(set.Monitor, set.Scale, set.HudRight); } catch (Exception e) { Program.Log("Scan: " + e.Message); }
+        _app = app; G = new Game(Save.Load()); var set = G.S.Set; try { G.T = _full = TaskbarScanner.Scan(set.Monitor, set.Scale, set.HudRight); } catch (Exception e) { Program.Log("Scan: " + e.Message); }
         Up = new Updater(() => G.S.Set, () => G.S.Write(), Quit); _strip = new Strip(G); _panel = new Panel(this); _strip.HudClick += TogglePanel; _strip.ShopClick += () => { OpenPanel(); _panel.ShowTab(4); }; G.Sound += s => { if (s == Sfx.Focus || G.S.Set.Visible && !_fullscreen) Audio.Play(s, G.S.Set.Sound); };
         G.StartStage(); _welcome = G.Offline(); if (_welcome != null) _strip.R.Notify("Willkommen zurück!", 0xFF7ED957); else if (G.S.PlaySeconds < 5) _strip.R.Notify("Klicke auf diese Pille, um deine Helden zu verwalten", 0xFFB57BF5);
         if (Environment.GetEnvironmentVariable("TD_DEMO") == "1") { G.S.Pets[0] = 1; G.ChoosePet(0); G.Drops.Add(new Drop { Chest = true, X = 60, Y = 40, Life = 60, Quality = 1 }); }
@@ -75,20 +77,34 @@ sealed class Host : IDisposable
         while (!_stop.IsCancellationRequested)
         {
             for (int i = 0; i < 10 && !_rescan; i++) await Task.Delay(200); _rescan = false; var s = G.S.Set; if (_strip.Popup) continue;
-            try { var t = TaskbarScanner.Scan(s.Monitor, s.Scale, s.HudRight); if (t.Gates.Count == 0 && G.T.Gates.Count > 0 && ++empty < 4) continue; empty = 0; if (!_strip.Popup && !Strip.PopupOpen(t) && (!t.SameLayout(G.T) || t.Bar != G.T.Bar)) _ = _app.Dispatcher.BeginInvoke(() => Apply(t)); } catch (Exception e) { Program.Log("Scan: " + e.Message); }
+            try { var t = TaskbarScanner.Scan(s.Monitor, s.Scale, s.HudRight); if (t.Gates.Count == 0 && G.T.Gates.Count > 0 && ++empty < 4) continue; empty = 0; if (!_strip.Popup && !Strip.PopupOpen(t) && (!t.SameLayout(_full) || t.Bar != _full.Bar)) _ = _app.Dispatcher.BeginInvoke(() => Apply(t)); } catch (Exception e) { Program.Log("Scan: " + e.Message); }
         }
     }
     void Apply(Terrain t)
     {
-        float f = t.W / G.T.W; G.T = t; if (Math.Abs(f - 1) < .001f) return;
+        _full = t; float f = t.W / G.T.W; G.T = Fit(); if (Math.Abs(f - 1) < .001f) return;
         G.Lead *= f; foreach (var u in G.Heroes.Concat(G.Mobs)) u.X *= f; foreach (var d in G.Drops) d.X *= f;
+    }
+    volatile Terrain _full = new(); Cover _cover = Cover.Stay; bool _big;
+    /// <summary>Das Gelände, wie es gerade gezeigt wird: normal, als kleine Bühne oder nur mit Pille</summary>
+    Terrain Fit() => _cover switch { Cover.Small => _full.Small(true), Cover.Hide => _full.Small(false), _ => _full };
+    /// <summary>Weicht aus, sobald ein maximiertes Fenster hinter den Figuren liegt, und kommt zurück, wenn es weg ist. Zwei gleiche Blicke hintereinander, damit nichts flackert.</summary>
+    void Yield()
+    {
+        bool big = Maximized(), sure = big == _big; _big = big; if (!sure) return; var want = big ? G.S.Set.Covered : Cover.Stay;
+        _strip.R.Clear = want == Cover.Clear; if (want == _cover || _strip.Popup) return; _cover = want; G.T = Fit();
+    }
+    bool Maximized()
+    {
+        for (int i = 1; i <= 7; i++) { var h = Native.GetAncestor(Native.WindowFromPoint(new Native.POINT { X = _full.Left + _full.Width * i / 8, Y = _full.Top + _full.Edge - 14 * _full.Scale }), 2); if (h != IntPtr.Zero && h != _panel.Hwnd && h != _strip.Handle && Native.IsZoomed(h)) return true; }
+        return false;
     }
     int _pace = 30;
     void Frame()
     {
         double now = _sw.Elapsed.TotalSeconds, dt = Math.Min(now - _last, 300); _last = now;   // nach Standby höchstens 5 Minuten nachholen
         bool vis = G.S.Set.Visible && !_fullscreen; G.Visual = vis || dt < .5; _acc += dt; if (dt > 1) G.Visual = false; const double st = 1 / 30.0; while (_acc >= st) { if (_acc < 2 * st) G.Mark(); G.Tick(st); _acc -= st; }
-        G.Visual = true; if ((_fs -= dt) <= 0) { _fs = .5; _fullscreen = G.S.Set.HideFullscreen && IsFullscreen(); _strip.R.Behind = WindowBehind(); }
+        G.Visual = true; if ((_fs -= dt) <= 0) { _fs = .5; _fullscreen = G.S.Set.HideFullscreen && IsFullscreen(); _strip.R.Behind = WindowBehind(); if (!_fullscreen) Yield(); }
         if ((_save += dt) > 30) { _save = 0; G.S.Write(); }
         if (_welcome is { } w && now > 1.5 && !_fullscreen) { _welcome = null; if (w.Away.TotalMinutes >= 10) _panel.Greet(w); }   // im Vollbild wartet die Karte
         _strip.R.PanelOpen = _panel.IsVisible; _strip.Panel = _panel.IsVisible ? _panel.Hwnd : IntPtr.Zero; bool smooth = G.S.Set.Smooth; if (vis && smooth) G.Glide(_acc / st, st, () => _strip.Frame(dt, true)); else if (vis) G.Between(_acc / st, () => _strip.Frame(dt, true)); else _strip.Frame(dt, false); _panel.Live(dt);

@@ -26,6 +26,8 @@ Du arbeitest konzentriert, deine Helden gehen solange auf Expedition. Der Countd
 | 25 Minuten | 3 Teile, eines mindestens Episch |
 | 50 Minuten | 4 Teile, eines mindestens Legendär |
 
+
+Seltener als das, was du auf deiner Stufe herstellen kannst, wird es dabei nie.
 ## System-Puls
 
 Dein PC beeinflusst das Spiel. Alles wird nur auf deinem PC gelesen.

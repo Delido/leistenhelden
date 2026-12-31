@@ -30,13 +30,13 @@ static class Smithy
     ];
     public static Sprite Pic(int m) => Sprites.Small(All[m].Grid, All[m].Color);
     public static int For(Stat s) => Array.FindIndex(All, a => a.Gives.Contains(s));
-    static readonly int[] Mats = [6, 10, 18, 34, 60, 100, 160, 240, 340, 480], Hearts = [0, 0, 0, 1, 2, 4, 7, 11, 16, 24], RankFor = [1, 1, 2, 4, 7, 11, 16, 22, 30, 40];
+    static readonly int[] Mats = [6, 10, 18, 34, 60, 100, 160, 240, 340, 480], Hearts = [0, 0, 0, 1, 2, 4, 7, 11, 16, 24], RankFor = [1, 1, 2, 5, 9, 13, 18, 24, 32, 42];
     public static int Need(int rarity) => Mats[rarity]; public static int HeartsFor(int rarity) => Hearts[rarity]; public static int RankOf(int rarity) => RankFor[rarity];
     public static double XpFor(int rank) => Math.Round(20 * Math.Pow(rank, 1.7));
     public static double Gold(Save s, int rarity) => Math.Ceiling(50 * Data.Scale(s.MaxStage) * (1 + rarity));
     /// <summary>Auffrischen hebt ein Teil auf die eigene höchste Stufe, alles andere daran bleibt</summary>
     public static int RefreshStuff(Item i) => i.Affixes.Count > 0 ? For(i.Affixes[0].Stat) : 0;
-    public static int RefreshNeed(Item i) => (int)Math.Ceiling(Need(i.Rarity) * .4); public static int RefreshHearts(Item i) => Hearts[i.Rarity] / 2;
+    public static int RefreshNeed(Item i) => (int)Math.Ceiling(Need(i.Rarity) * .5); public static int RefreshHearts(Item i) => Hearts[i.Rarity] / 2;
 }
 
 sealed partial class Game
@@ -50,7 +50,7 @@ sealed partial class Game
     }
     bool PayForge(int mat, int n, int hearts, double gold) { if (S.Mats[mat] < n || S.Mats[Smithy.Heart] < hearts || S.Gold < gold) return false; S.Mats[mat] -= n; S.Mats[Smithy.Heart] -= hearts; S.Gold -= gold; ForgeXp(n + hearts * 5); return true; }
     void ForgeXp(double x) { S.ForgeXp += x; while (S.ForgeXp >= Smithy.XpFor(S.ForgeRank)) { S.ForgeXp -= Smithy.XpFor(S.ForgeRank); S.ForgeRank++; Say($"Schmiederang {S.ForgeRank}", 0xFFFFB050); if (Visual) Play(Sfx.Rare); } }
-    public bool CanForge(Stat wish, int rarity) => rarity is >= 1 and <= 9 && S.ForgeRank >= Smithy.RankOf(rarity) && S.Mats[Smithy.For(wish)] >= Smithy.Need(rarity) && S.Mats[Smithy.Heart] >= Smithy.HeartsFor(rarity) && S.Gold >= Smithy.Gold(S, rarity);
+    public bool CanForge(Stat wish, int rarity) => rarity is >= 1 and <= 9 && rarity <= RarityBest && S.ForgeRank >= Smithy.RankOf(rarity) && S.Mats[Smithy.For(wish)] >= Smithy.Need(rarity) && S.Mats[Smithy.Heart] >= Smithy.HeartsFor(rarity) && S.Gold >= Smithy.Gold(S, rarity);
     /// <summary>Ein neues Teil: Platz, Seltenheit und ein Wert sind gewählt, der Rest ist Glück</summary>
     public Item? Craft(Slot slot, int cls, Stat wish, int rarity)
     {
@@ -75,7 +75,9 @@ sealed partial class Panel
     /// <summary>Ein Vorschlag, wie ein Platz sofort besser wird</summary>
     readonly record struct Advice(int Cls, Slot Slot, Way3 How, double Gain, Item It);
     static bool Known(Save s, int stat) { int m = Smithy.For((Stat)stat); return s.BestStage >= m * 10; }
-    int TopRarity => Enumerable.Range(1, 9).Last(r => Smithy.RankOf(r) <= S.ForgeRank);
+    int TopRarity => Enumerable.Range(1, 9).Last(r => Smithy.RankOf(r) <= S.ForgeRank && (r == 1 || r <= G.RarityBest));
+    /// <summary>Was fehlt noch für diese Seltenheit?</summary>
+    string ForgeNeeds(int r) => $"{Data.Rarities[r]} schmieden: " + string.Join(" und ", new[] { Smithy.RankOf(r) > S.ForgeRank ? $"Rang {Smithy.RankOf(r)}" : "", r > G.RarityBest ? $"Stufe {Data.StageName(Data.RarityMake[r]).Split(' ')[0]}" : "" }.Where(x => x != ""));
     /// <summary>Die beste Mischung aus Wert und Seltenheit, die das Material hergibt. Reicht es für nichts, dann die beste, für die noch etwas fehlt.</summary>
     (Stat Wish, int Rar, double Gain, bool Can) BestForge(HeroSave h, Slot slot, int stat, int rar)
     {
@@ -94,19 +96,22 @@ sealed partial class Panel
         var f = BestForge(h, slot, -1, 0); if (f.Can) l.Add(new(h.Cls, slot, Way3.Neu, f.Gain, G.Sure(slot, h.Cls, f.Wish, f.Rar))); return l.Where(x => x.Gain > .01).OrderByDescending(x => x.Gain).Cast<Advice?>().FirstOrDefault();
     }
     static string Pct(double g) => (g < 0 ? "−" : "+") + (Math.Abs(g) * 100).ToString(Math.Abs(g) < .1 ? "0.#" : "0", Fmt.De) + " %";
+    public void Choose_(int cls, Slot slot) => Choose(cls, slot);
     void Choose(int cls, Slot slot) { _hero = cls; _fSlot = (int)slot; _fStat = -1; _fRar = 0; _fPick = false; _made = null; }
     FrameworkElement ForgePage()
     {
         // Links: Schmied, Rang und Vorrat
-        var smith = Pic(Sprites.Mob("schmied", 0, .6, .5, 0), 4); smith.Height = 120; _anim.Add(f => smith.Source = Bmp(Sprites.Mob("schmied", 0, .6, .5, f % 8), 4)); int next = Enumerable.Range(1, 9).Where(r => Smithy.RankOf(r) > S.ForgeRank).DefaultIfEmpty(0).First();
-        var rank = V(smith, Center(T($"Schmiederang {S.ForgeRank}", 19, null, true, 6)), Progress(S.ForgeXp / Smithy.XpFor(S.ForgeRank), Accent), Center(T(next > 0 ? $"Rang {Smithy.RankOf(next)}: {Data.Rarities[next]} schmieden" : "Du kannst alles schmieden.", 12, Dim, false, 5)));
+        var smith = Pic(Sprites.Mob("schmied", 0, .6, .5, 0), 4); smith.Height = 120; _anim.Add(f => smith.Source = Bmp(Sprites.Mob("schmied", 0, .6, .5, f % 8), 4)); int next = TopRarity < 9 ? TopRarity + 1 : 0;
+        if (_swap >= 0) smith.Visibility = Visibility.Collapsed;   // Platz für den Tausch
+        var rank = V(smith, Center(T($"Schmiederang {S.ForgeRank}", 19, null, true, 6)), Progress(S.ForgeXp / Smithy.XpFor(S.ForgeRank), Accent), Center(T(next > 0 ? ForgeNeeds(next) : "Du kannst alles schmieden.", 12, Dim, false, 5)));
         var store = new UniformGrid { Columns = 3, Margin = new Thickness(0, 6, 0, 0) }; for (int m = 0; m < 9; m++)
         {
             var q = Smithy.All[m]; bool known = m == Smithy.Heart || S.BestStage >= m * 10; int k = m; var n = T(Fmt.N(S.Mats[m]), 15, S.Mats[m] > 0 ? Txt : Dim, true); _live.Add(() => n.Text = Fmt.N(S.Mats[k]));
-            var cell = new Border { Child = V(Center2(Pic(Smithy.Pic(m), 4, known ? 1 : .15)), Center(n), Center(T(known ? q.Name : "???", 11, Dim))), Background = B(known ? Sprites.Mix(Ui.Ink, q.Color, .18) : Ui.Deep), Padding = new Thickness(2, 7, 2, 5), Margin = new Thickness(0, 0, 5, 5) };
-            cell.ToolTip = m == Smithy.Heart ? "Bossherz: jeder Boss lässt eins fallen. Nötig ab Episch." : $"{(known ? q.Name : "Noch unbekannt")}: fällt in „{Data.Acts[m].Name}“ (Stufen {m + 1}-1 bis {m + 1}-10)\nBringt: {string.Join(" oder ", q.Gives.Select(s => Data.Stats[(int)s].Name))}"; store.Children.Add(cell);
+            var cell = new Border { Child = V(Center2(Pic(Smithy.Pic(m), 4, known ? 1 : .15)), Center(n), Center(T(known ? q.Name : "???", 11, Dim))), Background = B(known ? Sprites.Mix(Ui.Ink, q.Color, .18) : Ui.Deep), Padding = new Thickness(2, 7, 2, 5), Margin = new Thickness(0, 0, 5, 5) }; if (_swap == m) { cell.BorderBrush = Accent; cell.BorderThickness = new Thickness(2); cell.Padding = new Thickness(0, 5, 0, 3); }
+            cell.ToolTip = m == Smithy.Heart ? "Bossherz: jeder Boss lässt eins fallen. Nötig ab Episch." : $"{(known ? q.Name : "Noch unbekannt")}: fällt in „{Data.Acts[m].Name}“ (Stufen {m + 1}-1 bis {m + 1}-10)\nBringt: {string.Join(" oder ", q.Gives.Select(s => Data.Stats[(int)s].Name))}" + (G.Knows(m) ? "\nKlick: gegen anderes Material eintauschen" : ""); if (!G.Knows(m)) { store.Children.Add(cell); continue; }
+            var pick = new Button { Style = (Style)Resources["spot"], Content = cell, HorizontalContentAlignment = HorizontalAlignment.Stretch, ToolTip = cell.ToolTip }; cell.ToolTip = null; pick.Click += (_, _) => Do(() => { _swap = _swap == k ? -1 : k; _from = -1; }); AutomationProperties.SetName(pick, "Material: " + q.Name); store.Children.Add(pick);
         }
-        var left = V(Box(rank, 10), Box(V(T("Dein Material", 16, null, true), T("Jedes Gebiet hat sein eigenes. Fahr drüber und lies, wo es fällt.", 12, Dim), store), 10)); ((FrameworkElement)((StackPanel)left).Children[1]).Margin = new Thickness(0, 10, 0, 0);
+        var left = V(Box(rank, 10), Box(V(T("Dein Material", 16, null, true), T("Fehlt etwas? Klick darauf und tausche es ein.", 12, Dim), store, _swap >= 0 ? TradeBox() : new Border()), 10)); ((FrameworkElement)((StackPanel)left).Children[1]).Margin = new Thickness(0, 10, 0, 0);
         return Cols(10, (Px(294), left), (Star(), Box(Worn(), 11)), (Px(362), Box(Detail(), 11)));
     }
     /// <summary>Mitte: die ganze Gruppe mit allem, was sie trägt, und darunter die besten Vorschläge</summary>
@@ -125,9 +130,9 @@ sealed partial class Panel
             }
         }
         p.Children.Add(g); if (_fPick) { p.Children.Add(Wishes()); return p; }
-        p.Children.Add(T("Das lohnt sich am meisten", 16, null, true, 12)); var taken = new HashSet<Item>(); var show = new List<Advice>(); foreach (var a in tips.OrderByDescending(x => x.Gain))
+        p.Children.Add(OutfitBox()); p.Children.Add(T("Einzeln lohnt sich am meisten", 16, null, true, 10)); var taken = new HashSet<Item>(); var show = new List<Advice>(); foreach (var a in tips.OrderByDescending(x => x.Gain))
         {
-            if (show.Count == 3) break; var x = a; if (a.How == Way3.Beutel && !taken.Add(a.It)) { if (Best(S.Heroes[a.Cls], a.Slot, taken) is not { How: not Way3.Beutel } other) continue; x = other; } show.Add(x);
+            if (show.Count == (who.Count > 4 ? 2 : 3)) break; var x = a; if (a.How == Way3.Beutel && !taken.Add(a.It)) { if (Best(S.Heroes[a.Cls], a.Slot, taken) is not { How: not Way3.Beutel } other) continue; x = other; } show.Add(x);
         }
         if (show.Count == 0) p.Children.Add(T("Gerade geht nichts besser. Sammle Material oder erreiche die nächste Stufe.", 13, Dim, false, 4));
         foreach (var x in show.OrderByDescending(x => x.Gain))
@@ -170,7 +175,7 @@ sealed partial class Panel
         else if (it != null) { var b = Part("Auffrischen", Gain(h, G.Renewed(it))); b.Children.Add(T($"Stufe {it.Level} → {S.MaxStage}. Alles andere bleibt, wie es ist.", 12, Dim)); b.Children.Add(Price(Smithy.RefreshStuff(it), Smithy.RefreshNeed(it), Smithy.RefreshHearts(it), Smithy.Gold(S, it.Rarity) / 2)); b.Children.Add(Go("Auffrischen", "Jetzt auffrischen", () => Do(() => { if (G.Refresh(it)) Strike(it, $"JETZT STUFE {it.Level}"); }), () => G.CanRefresh(it))); }
         // Neu schmieden: Seltenheit und Wert sind schon passend gewählt
         var f = BestForge(h, slot, _fStat, _fRar); int rar = f.Rar, top = TopRarity, free = Data.MaxAffixes(rar) - 1; var n = Part("Neu schmieden", f.Gain, f.Gain > 0 ? "mind. " : ""); void Step(int d) => Do(() => { _fRar = Math.Clamp(rar + d, 1, top); });
-        Button Small(string c, string auto, Action a, bool on) { var b = Btn(c, a, false, on); b.Padding = new Thickness(11, 2, 11, 3); AutomationProperties.SetName(b, auto); return b; } var rn = Center(T(Data.Rarities[rar], 15, B(Data.RarityColor[rar]), true)); rn.VerticalAlignment = VerticalAlignment.Center; var more = Small("+", "Seltener", () => Step(1), rar < top); more.ToolTip = rar < top ? "Seltener, braucht mehr Material" : top < 9 ? $"{Data.Rarities[top + 1]} gibt es ab Schmiederang {Smithy.RankOf(top + 1)}" : "Seltener geht es nicht"; ToolTipService.SetShowOnDisabled(more, true);
+        Button Small(string c, string auto, Action a, bool on) { var b = Btn(c, a, false, on); b.Padding = new Thickness(11, 2, 11, 3); AutomationProperties.SetName(b, auto); return b; } var rn = Center(T(Data.Rarities[rar], 15, B(Data.RarityColor[rar]), true)); rn.VerticalAlignment = VerticalAlignment.Center; var more = Small("+", "Seltener", () => Step(1), rar < top); more.ToolTip = rar < top ? "Seltener, braucht mehr Material" : top < 9 ? ForgeNeeds(top + 1) : "Seltener geht es nicht"; ToolTipService.SetShowOnDisabled(more, true);
         n.Children.Add(Pad(Cols(6, (GridLength.Auto, Small("−", "Häufiger", () => Step(-1), rar > 1)), (Star(), rn), (GridLength.Auto, more)), 0, 0, 6)); var wn = T($"Sicher drauf: {Data.Stats[(int)f.Wish].Name}", 13, Txt, true); wn.VerticalAlignment = VerticalAlignment.Center; n.Children.Add(Pad(Cols(6, (Star(), wn), (GridLength.Auto, Small(_fPick ? "Zurück" : "Ändern", "Wunsch ändern", () => Do(() => _fPick = !_fPick), true))), 0, 0, 6));
         n.Children.Add(T((free > 0 ? $"Dazu {(free == 1 ? "1 zufälliger Wert" : $"{free} zufällige Werte")}" : "Keine weiteren Werte") + (rar >= 4 ? " und eine zufällige Kraft" : "") + (f.Gain <= 0 ? ". Ohne Glück schwächer als dein jetziges Teil." : ""), 12, Dim, false, 3)); n.Children.Add(Price(Smithy.For(f.Wish), Smithy.Need(rar), Smithy.HeartsFor(rar), Smithy.Gold(S, rar)));
         n.Children.Add(Go("Schmieden", "Schmieden", () => Do(() => { _made = G.Craft(slot, _hero, f.Wish, rar); if (_made != null) Strike(_made, "GESCHMIEDET"); }), () => G.CanForge(f.Wish, rar))); return p;

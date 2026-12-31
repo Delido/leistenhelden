@@ -26,7 +26,7 @@ sealed class Strip : NativeWindow, IDisposable
         if (visible != _shown) { _shown = visible; Native.ShowWindow(Handle, visible ? 8 : 0); }
         R.Tick(dt); if (!visible) return;
         var t = G.T; Alloc(t.Width, t.Height); Pointer(t); R.Draw(_c!);
-        var pos = new Native.POINT { X = t.Left, Y = t.Top }; if (G.Shake > 0) pos.Y += (int)(Math.Sin(G.Time * 70) * G.Shake * 5);
+        var pos = new Native.POINT { X = t.Left, Y = t.Top }; if (G.Shake > 0 && t.Stage == null) pos.Y += (int)(Math.Sin(G.Time * 70) * G.Shake * 5);
         var size = new Native.SIZE { W = _w, H = _h }; var src = new Native.POINT(); var bl = new Native.BLEND { Alpha = 255, Format = 1 };
         Native.UpdateLayeredWindow(Handle, IntPtr.Zero, ref pos, ref size, _dc, ref src, 0, ref bl, 2);
         bool open = PopupOpen(t); if (open) _calm = .8; else _calm -= dt; Popup = _calm > 0;
@@ -60,9 +60,11 @@ sealed class Strip : NativeWindow, IDisposable
     void Pointer(Terrain t)
     {
         Native.GetCursorPos(out var p); int x = p.X - t.Left, y = p.Y - t.Top; bool inside = x >= 0 && y >= 0 && x < t.Width && y < t.Height;
-        R.HudHover = inside && OverHud(t, x, y); R.HoverChest = inside && !R.HudHover ? G.ChestAt(x / (float)t.Scale, (t.GroundY - y) / (float)t.Scale) : null;
-        R.HoverEvent = inside && !R.HudHover && R.HoverChest == null && G.EventAt(x / (float)t.Scale, (t.GroundY - y) / (float)t.Scale);
-        bool through = !(R.HudHover || R.HoverChest != null || R.HoverEvent); if (through == _through) return; _through = through;
+        float ax = x / (float)t.Scale, ay = (t.GroundY - y) / (float)t.Scale; if (t.Stage is { } st) { bool on = t.Show && x >= t.StageX && x < t.StageX + t.StageW && y >= t.StageY && y < t.StageY + st.Height; ax = on ? x - t.StageX + R.Cam : -999; ay = on ? st.GroundY - (y - t.StageY) : -999; }
+        R.HudHover = inside && OverHud(t, x, y); R.HoverChest = inside && !R.HudHover ? G.ChestAt(ax, ay) : null;
+        R.HoverEvent = inside && !R.HudHover && R.HoverChest == null && G.EventAt(ax, ay);
+        R.HoverHero = inside && !R.HudHover && R.HoverChest == null && !R.HoverEvent ? G.ReadyAt(ax, ay) : null;
+        bool through = !(R.HudHover || R.HoverChest != null || R.HoverEvent || R.HoverHero != null); if (through == _through) return; _through = through;
         long ex = Native.GetWindowLongPtr(Handle, -20); Native.SetWindowLongPtr(Handle, -20, (IntPtr)(through ? ex | Native.EX_TRANSPARENT : ex & ~Native.EX_TRANSPARENT));
     }
     protected override void WndProc(ref Message m)
@@ -71,7 +73,7 @@ sealed class Strip : NativeWindow, IDisposable
         {
             case 0x21: m.Result = 3; return;                                   // WM_MOUSEACTIVATE: nie den Fokus stehlen
             case 0x20: Cursor.Current = Cursors.Hand; m.Result = 1; return;
-            case 0x201: if (R.HudHover) HudClick?.Invoke(); else if (R.HoverChest is { } d) G.OpenChest(d, true); else if (R.HoverEvent && G.ClickEvent()) ShopClick?.Invoke(); return;
+            case 0x201: if (R.HudHover) HudClick?.Invoke(); else if (R.HoverChest is { } d) G.OpenChest(d, true); else if (R.HoverEvent) { if (G.ClickEvent()) ShopClick?.Invoke(); } else if (R.HoverHero is { } hero) G.Call(hero); return;
             case 0x205: if (R.HudHover) HudMenu?.Invoke(); return;
         }
         base.WndProc(ref m);

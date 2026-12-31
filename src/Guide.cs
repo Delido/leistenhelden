@@ -47,7 +47,7 @@ static class Guide
 sealed partial class Game
 {
     double AimGold(Aim a) => a.Amount * 40 * Data.Scale(S.BestStage); double AimDust(Aim a) => a.Amount * 3 * (1 + S.BestStage * .12);
-    public string AimReward(Aim a) => a.Pay switch { Prize.Gold => $"{Fmt.N(AimGold(a))} Gold", Prize.Dust => $"{Fmt.N(AimDust(a))} Staub", Prize.Key => $"{a.Amount} Schlüssel", Prize.Gem => a.Amount == 1 ? "1 Edelstein" : $"{a.Amount} Edelsteine", Prize.Fame => $"{a.Amount} Ruhm", _ => $"1 Teil, mindestens {Data.Rarities[a.Amount]}" };
+    public string AimReward(Aim a) => a.Pay switch { Prize.Gold => $"{Fmt.N(AimGold(a))} Gold", Prize.Dust => $"{Fmt.N(AimDust(a))} Staub", Prize.Key => $"{a.Amount} Schlüssel", Prize.Gem => a.Amount == 1 ? "1 Edelstein" : $"{a.Amount} Edelsteine", Prize.Fame => $"{a.Amount} Ruhm", _ => $"1 Teil, mindestens {Data.Rarities[Math.Min(a.Amount, RarityBest)]}" };
     public bool ClaimAim(Aim a)
     {
         if (!Guide.Now(S).Contains(a) || !Guide.Done(S, a)) return false; S.Aims.Add(a.Id);
@@ -55,7 +55,7 @@ sealed partial class Game
         {
             case Prize.Gold: AddGold(AimGold(a)); break; case Prize.Dust: S.Dust += AimDust(a); break; case Prize.Key: S.Keys += a.Amount; break; case Prize.Fame: S.Fame += a.Amount; break; case Prize.Gem: for (int i = 0; i < a.Amount; i++) GainGem(1 + S.BestStage / 40); break;
             default:   // am liebsten ein Teil, das einem Helden der Gruppe noch fehlt
-                Item best = RollItem(S.BestStage, 1.2, 0, a.Amount); for (int i = 0; i < 40 && !S.Party.Any(c => S.Heroes[c].Gear[(int)best.Slot] == null && Fits(S.Heroes[c], best)); i++) { var n = RollItem(S.BestStage, 1.2, 0, a.Amount); if (S.Party.Any(c => Fits(S.Heroes[c], n))) best = n; }
+                Item best = RollItem(S.BestStage, 1.2, 0, Math.Min(a.Amount, RarityBest)); for (int i = 0; i < 40 && !S.Party.Any(c => S.Heroes[c].Gear[(int)best.Slot] == null && Fits(S.Heroes[c], best)); i++) { var n = RollItem(S.BestStage, 1.2, 0, Math.Min(a.Amount, RarityBest)); if (S.Party.Any(c => Fits(S.Heroes[c], n))) best = n; }
                 best.New = true; S.ItemsFound++; S.BestRarity = Math.Max(S.BestRarity, best.Rarity); S.Bag.Insert(S.Bag.Count, best); Say($"Belohnung: {Data.ItemName(best)}", Data.RarityColor[best.Rarity]); break;
         }
         if (Visual) Play(Sfx.Rare); Changed(); return true;

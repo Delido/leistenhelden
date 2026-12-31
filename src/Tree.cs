@@ -127,7 +127,7 @@ sealed partial class Game
         }
         foreach (var m in foes)
         {
-            m.Mark = Math.Max(0, m.Mark - dt); if (!m.Alive || m.BurnLeft <= 0) continue; m.BurnLeft -= dt; m.Suffer(9, dt); if (Visual && R.NextDouble() < dt * 14) Puff(m.X + R.Next(-5, 6), m.Y + R.Next(3, 14), m.BurnColor, -30); if (m.Hp <= 0) Kill(m, m.BurnBy);
+            m.Mark = Math.Max(0, m.Mark - dt); if (!m.Alive || m.BurnLeft <= 0) continue; m.BurnLeft -= dt; Drip(m, 9, dt); if (Visual && R.NextDouble() < dt * 14) Puff(m.X + R.Next(-5, 6), m.Y + R.Next(3, 14), m.BurnColor, -30); if (m.Hp <= 0) Kill(m, m.BurnBy);
         }
     }
     void SkillHit(Unit h, Unit m, double pw, SkillDef s, int k, double stun = 0)
@@ -135,7 +135,7 @@ sealed partial class Game
         if (!m.Alive) return; double d = Roll(h, m, pw, out bool c); if (m.Hp < m.MaxHp * .35 && Use(h, k, Mod.Slay)) d *= 2; if (Use(h, k, Mod.Crit) && !c) { d *= 1 + h.St.CritDmg / 100; c = true; }
         if (Use(h, k, Mod.Burn)) m.Sear(h, d * .4 / 4, 4, s.Color); if (Use(h, k, Mod.Drain)) Mend(h, h.MaxHp * .02, "Baum");
         if (Use(h, k, Mod.Stun)) stun += 1; if (stun > 0) { m.Stun = Math.Max(m.Stun, m.Boss ? s.Kind == Kind.Single ? 0 : stun * .3 : stun); Interrupt(m); }
-        if (h.Cls == 1 && k < 2) m.Weak = Data.WeakenFor; if (h.Cls == 2 && k == 2) m.Chill = 6; if (k == 0 && h.Cls is 2 or 7 && Use(Bonds.Fire)) m.Sear(h, d * .8 / 3, 3, s.Color); if (h.Cls == 6 && k == 0) foreach (var x in Heroes) if (x.Alive) Mend(x, x.MaxHp * Data.SoulHeal, "Seelen");
+        if (h.Cls == 1 && k < 2) m.Weak = Data.WeakenFor; if (h.Cls == 2 && k == 2) m.Chill = 6; if (k == 0 && h.Cls is 2 or 7 && Use(Bonds.Fire)) m.Sear(h, d * .8 / 3, 3, s.Color); if (h.Cls == 6 && k == 0) foreach (var x in Heroes) if (x.Alive) Mend(x, x.MaxHp * Data.SoulHeal, "Seelen", h);
         Hit(h, m, d, c, s.Color, 2); if (Use(h, k, Mod.Mark)) m.Mark = 6; if (!m.Alive && Use(h, k, Mod.Refund)) h.SkillCd[k] = Math.Min(h.SkillCd[k], s.Cd * .5);
     }
     /// <summary>Angriffsfähigkeit ausführen, samt allem, was der Skillbaum daran verändert</summary>
@@ -162,7 +162,7 @@ sealed partial class Game
     void Support(Unit h, SkillDef s, int k, List<Unit> team)
     {
         if (Use(h, k, Mod.TeamWard)) foreach (var x in team) Protect(x, .08, s.Color);
-        if (Use(h, k, Mod.TeamHeal)) foreach (var x in team) { Mend(x, x.MaxHp * .05, "Baum"); Text(x, "+" + Fmt.N(x.MaxHp * .05), 0xFF7ED957); }
+        if (Use(h, k, Mod.TeamHeal)) foreach (var x in team) { Mend(x, x.MaxHp * .05, "Baum", h); Text(x, "+" + Fmt.N(x.MaxHp * .05), 0xFF7ED957); }
         if (Use(h, k, Mod.Rush)) foreach (var x in team) if (x != h) for (int i = 0; i < 4; i++) x.SkillCd[i] = Math.Max(0, x.SkillCd[i] - 2);
         if (Use(h, k, Mod.Might)) { Might = 5; Aura(team, s.Color); }
         if (Use(h, k, Mod.Nova)) { foreach (var m in Mobs.ToList()) if (m.Alive) { Hit(h, m, Roll(h, m, 1 * (1 + h.St.Boost[k]), out bool c), c, s.Color, 2); Add(Vfx.Pillar, m.X, m.Y, s.Color, .5, 6); } Add(Vfx.Ring, h.X, h.Y + 2, s.Color, .7, 90); }
