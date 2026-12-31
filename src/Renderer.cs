@@ -37,7 +37,7 @@ sealed partial class Renderer
     {
         c.LightLevel = G.S.Set.FullFx ? 1 : .3; var t = G.T; int land = G.S.Set.Decor ? G.S.Set.Landscape : 0; ground.Load(c, t, G.Act, G.Run?.Def_, land, veil); int s = t.Scale;
         int PX(double x) => (int)Math.Round(x * s); int PY(double y) => t.GroundY - (int)Math.Round(y * s);
-        double ll = c.LightLevel; c.LightLevel *= .3 + .7 * veil; Landscape.Lights(c, t, G.Act, G.Run?.Def_, land, G.Time); c.LightLevel = ll; if (G.Run != null) Rooms(c, t, s);
+        double ll = c.LightLevel; c.LightLevel *= .3 + .7 * veil; Landscape.Lights(c, t, G.Act, G.Run?.Def_, land, G.Time); c.LightLevel = ll; if (G.Feast is { } feast && G.S.Set.Feasts && G.Run == null) Festive.Draw(c, t, feast, G.Now, G.Time, .25 + .75 * veil, G.S.Set.FullFx); if (G.Run != null) Rooms(c, t, s);
         if (G.Phase == Phase.Portal) Portal(c, PX(t.W - 12), PY(t.At(t.W - 12) + 10), s, Math.Clamp(G.PhaseT * 2, 0, 1));
         else if (G.Phase == Phase.Walk && G.Encounter == 0 && G.PhaseT < 1.4) Portal(c, PX(8), PY(t.At(8) + 10), s, Math.Clamp((1.4 - G.PhaseT) * 2, 0, 1));
 

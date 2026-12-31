@@ -27,7 +27,7 @@ sealed class HeroSave
 sealed class Quest { public int Type, Reward, Amount; public double Goal, Start; }
 sealed class Settings
 {
-    public int Scale = 3, Monitor = 0, SalvageBelow = 0; public bool AutoEquip, AutoGem = true, HudRight = false, Decor = true, HideFullscreen = true, DamageNumbers = true, Visible = true, AutoSkill = true; public int Sound = 1; public bool FullFx = true, Icons = true, ShowGear = true, Smooth = true; public int Landscape = 2; public int? MenuX, MenuY; public bool AutoShrine, AutoUpdate = true; public Cover Covered; public int UltMode;   // 0 = von selbst und per Klick, 1 = nur per Klick, 2 = nur von selbst
+    public int Scale = 3, Monitor = 0, SalvageBelow = 0; public bool AutoEquip, AutoGem = true, HudRight = false, Decor = true, HideFullscreen = true, DamageNumbers = true, Visible = true, AutoSkill = true; public int Sound = 1; public bool FullFx = true, Icons = true, ShowGear = true, Smooth = true; public int Landscape = 2; public int? MenuX, MenuY; public bool AutoShrine, AutoUpdate = true; public bool Feasts = true; public Cover Covered; public int UltMode;   // 0 = von selbst und per Klick, 1 = nur per Klick, 2 = nur von selbst
 }
 sealed class Save
 {
@@ -39,7 +39,7 @@ sealed class Save
     public int[] Stars = new int[Leistenhelden.Stars.Count]; public int StarTotal => BestStage + BestStage / 5 + Achieved.Count + Tower / 2; public int StarPoints => Math.Max(0, StarTotal - Stars.Sum()); public double Fame; public int FameStage; public HashSet<string> Owned = new(); public bool Has(string u) => Owned.Contains(u); public int BagTree => Math.Min(140, Heroes.Sum(Leistenhelden.Tree.BagOf)); public int BagFame => (Has("bag1") ? 50 : 0) + (Has("bag2") ? 100 : 0); public int BagSize => 60 + BagTree + BagFame;
     /// <summary>Wurde der Beutel kleiner als sein Inhalt, bleibt der Inhalt trotzdem liegen, bis er von selbst weniger wird</summary>
     public int BagKeep; public void KeepBag() { if (Bag.Count > BagSize) BagKeep = Bag.Count; } public int KeyMax => Has("keys") ? 20 : 10;
-    public int TrialWeek, TrialLvl, TrialBest, TrialPaid, TrialRecord, Seals; public List<int> TrialTeam = new(); public int WorldDay, WorldKind, WorldTries, WorldPaid, WorldLvl; public double WorldHp; public long WorldKills; public int[] Relics = new int[7]; public int[] Mats = new int[9]; public int ForgeRank = 1; public double ForgeXp; public long Crafted; public List<string> Fresh = new(); public int WallStage = -1, WallFalls, WallSlow; public List<Trip> Trips = new(); public long StagesCleared, DungeonsDone, Elites, QuestsDone;
+    public int TrialWeek, TrialLvl, TrialBest, TrialPaid, TrialRecord, Seals; public List<int> TrialTeam = new(); public int WorldDay, WorldKind, WorldTries, WorldPaid, WorldLvl; public double WorldHp; public long WorldKills; public int[] Relics = new int[7]; public int[] Mats = new int[9]; public int ForgeRank = 1; public double ForgeXp; public long Crafted; public List<string> Fresh = new(); public int WallStage = -1, WallFalls, WallSlow; public List<Trip> Trips = new(); public List<string> Gifts = new(); public int FeastDay; public long StagesCleared, DungeonsDone, Elites, QuestsDone;
     public double EventIn = 120, ShopLeft; public List<Offer> Shop = new(); public long Events, Goblins, CursesBeaten, Bought;
     public Dictionary<string, long> Bestiary = new(); public HashSet<string> Achieved = new(), Aims = new(); public DateTime LastSeen = DateTime.UtcNow; public Settings Set = new();
 

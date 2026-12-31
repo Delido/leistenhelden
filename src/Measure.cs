@@ -48,6 +48,27 @@ static class Measure
         return 0;
     }
     /// <summary>Eine Menüseite mit einem echten Spielstand als Bild: --seite save.json Nummer bild.png</summary>
+    /// <summary>Bilder aller Feste: Leiste über dunklem Fenster, kleine Bühne und die Auftragsseite vor und nach dem Auspacken</summary>
+    public static unsafe int Party(string dir)
+    {
+        Directory.CreateDirectory(dir); var days = new (string Name, DateTime At)[] { ("silvester", new(2026, 12, 31, 21, 0, 0)), ("mitternacht", new(2027, 1, 1, 0, 3, 0)), ("valentin", new(2027, 2, 14, 12, 0, 0)), ("ostern", new(2027, 3, 28, 12, 0, 0)), ("sommer", new(2027, 6, 21, 12, 0, 0)), ("halloween", new(2027, 10, 31, 20, 0, 0)), ("weihnachten", new(2027, 12, 5, 18, 0, 0)) };
+        foreach (var (name, at) in days) foreach (bool small in new[] { false, true })
+        {
+            const int W = 1920, over = 172, H = over + 48; var full = new Terrain { Width = W, Height = H, BarTop = over, GroundY = over, Edge = over, HudX = 560, HudY = over + 3, HudH = 42, H = new float[W / 3], FreeX = 10, FreeW = 540, Source = "Demo" }; var g = new Game(Save.New(), 7) { Calendar = () => at }; var s = g.S; s.Set.Sound = 0; s.BestStage = 90; s.MaxStage = s.Stage = 3; s.Party = [0, 4, 3, 1, 2]; s.EventIn = 1e9; foreach (var h in s.Heroes) h.Level = 40; g.T = small ? full.Small(true) : full; g.StartStage(); var r = new Renderer(g); var px = new uint[W * H];
+            fixed (uint* p = px)
+            {
+                var c = new Canvas((IntPtr)p, W, H); double draw = 0; int n = 0; for (int i = 0; i < 380; i++) { foreach (var h in g.Heroes) { h.MaxHp = 1e9; h.Hp = 7e8; h.Atk = 60; } g.Tick(1 / 30.0); r.Tick(1 / 30.0); if (i < 330) continue; var w = System.Diagnostics.Stopwatch.StartNew(); r.Draw(c); if (i >= 350) { draw += w.Elapsed.TotalMilliseconds; n++; } }
+                Console.WriteLine($"{name}{(small ? " klein" : "")}: {draw / n:0.0} ms je Bild"); for (int i = 0; i < px.Length; i++) { uint v = px[i], back = i / W >= over ? 0xFF20232B : 0xFF1E2232, ia = 255 - (v >> 24); uint C(int sh) => Math.Min(255, (v >> sh & 255) + (back >> sh & 255) * ia / 255) << sh; px[i] = 0xFF000000 | C(16) | C(8) | C(0); }
+                using var b = new System.Drawing.Bitmap(W, H, W * 4, System.Drawing.Imaging.PixelFormat.Format32bppArgb, (IntPtr)p); b.Save(Path.Combine(dir, name + (small ? "-klein" : "") + ".png")); if (name == "mitternacht") for (int k = 0; k < 4; k++) { for (int i = 0; i < 22; i++) { g.Tick(1 / 30.0); r.Tick(1 / 30.0); } r.Draw(c); for (int i = 0; i < px.Length; i++) if (px[i] >> 24 < 255) { uint v = px[i], ia = 255 - (v >> 24); uint C(int sh) => Math.Min(255, (v >> sh & 255) + ((0xFF1E2232 >> sh) & 255) * ia / 255) << sh; px[i] = 0xFF000000 | C(16) | C(8) | C(0); } b.Save(Path.Combine(dir, $"mitternacht{(small ? "-klein" : "")}{k}.png")); }
+            }
+            if (small) continue; var pg = new Panel(null, g); g.Visual = false; pg.ShowTab(4); Snap(pg, Path.Combine(dir, name + "-menue.png")); if (name != "weihnachten") continue; static System.Windows.Controls.Button? Find(System.Windows.DependencyObject o) { if (o is System.Windows.Controls.Button q && System.Windows.Automation.AutomationProperties.GetName(q) == "Geschenk auspacken") return q; for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(o); i++) if (Find(System.Windows.Media.VisualTreeHelper.GetChild(o, i)) is { } r) return r; return null; } var go = Find((System.Windows.DependencyObject)pg.Content); go?.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); Console.WriteLine($"{(go != null && s.Gifts.Count == 1 && g.GiftNow == null ? "OK    " : "FEHLER")} Geschenk per Klick ausgepackt"); Snap(pg, Path.Combine(dir, name + "-offen.png"));
+        }
+        return 0;
+    }
+    static void Snap(Panel p, string to)
+    {
+        var root = (System.Windows.FrameworkElement)p.Content; root.Measure(new(p.Width, p.Height)); root.Arrange(new(0, 0, p.Width, p.Height)); root.UpdateLayout(); var b = new System.Windows.Media.Imaging.RenderTargetBitmap((int)p.Width, (int)p.Height, 96, 96, System.Windows.Media.PixelFormats.Pbgra32); b.Render(root); var e = new System.Windows.Media.Imaging.PngBitmapEncoder(); e.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(b)); using var f = File.Create(to); e.Save(f);
+    }
     public static int Page(string file, int tab, string to)
     {
         if (Save.FromJson(File.ReadAllText(file)) is not { } s) return 1; var g = new Game(s, 5) { Visual = false }; g.StartStage(); var p = new Panel(null, g); var w = System.Diagnostics.Stopwatch.StartNew(); p.ShowTab(tab); double first = w.Elapsed.TotalMilliseconds; w.Restart(); p.ShowTab(tab); Console.WriteLine($"Seite {tab}: {first:0} ms, danach {w.Elapsed.TotalMilliseconds:0} ms");

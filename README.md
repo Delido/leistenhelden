@@ -62,6 +62,7 @@ Zwei Welten verraten wir hier nicht. [Im Wiki](https://github.com/Delido/leisten
 - **Schmiede:** Sie zeigt dir, was jeder trägt und was sich gerade am meisten lohnt. Ein Knopf rüstet die ganze Gruppe aus, oder du bestimmst Seltenheit und Wunschwert selbst
 - **Botengänge:** Wer nicht mitkämpft, holt dir das Material, das gerade fehlt
 - **Kampfbericht:** Wer macht den Schaden, wer heilt, wer steckt ein? Und wenn ihr festhängt, was hilft?
+- **Feste im Jahreslauf:** Feuerwerk an Silvester, Kürbisse an Halloween, Türchen im Advent, und immer liegt ein Geschenk bereit
 - **Edelsteine, Haustiere und eine Sternenkarte** für die ganze Gruppe
 - **Wochenprüfung:** jede Woche eine andere Regel, eine eigene Gruppe und Beute für jede dritte Etage
 - **Verbindungen:** Jeder Held hat zwei Partner, mit denen er mehr kann

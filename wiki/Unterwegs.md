@@ -28,6 +28,22 @@ Du arbeitest konzentriert, deine Helden gehen solange auf Expedition. Der Countd
 
 
 Seltener als das, was du auf deiner Stufe herstellen kannst, wird es dabei nie.
+## Feste
+
+An manchen Tagen feiert die Leiste mit. Das Geschenk holst du unter **Aufträge** ab. Den Schmuck kannst du in den Optionen abschalten.
+
+| Fest | Wann | Auf der Leiste | Bonus |
+|---|---|---|---|
+| **Jahreswechsel** | 31.12. bis 3.1. | Feuerwerk über der Leiste, am dichtesten um Mitternacht | +25 % Gold |
+| **Valentinstag** | 12.2. bis 15.2. | Herzen und Rosen | +25 % Erfahrung |
+| **Ostern** | Karfreitag bis Ostermontag | Bunte Eier am Wegrand | +25 % Beuteglück |
+| **Sommerfest** | 20.6. bis 24.6. | Lampions und Glühwürmchen | +25 % Gold |
+| **Halloween** | 25.10. bis 1.11. | Kürbisse und Fledermäuse | +25 % Beuteglück |
+| **Weihnachten** | 1.12. bis 26.12. | Schnee, Lichterketten und Tannen | +15 % Erfahrung |
+
+- **Weihnachten:** Bis zum 23. Dezember öffnest du jeden Tag ein Türchen, ab dem 24. das große Geschenk.
+- **Jahreswechsel:** An Silvester gibt es eine kleine Tüte, ab Neujahr die Neujahrstruhe.
+
 ## System-Puls
 
 Dein PC beeinflusst das Spiel. Alles wird nur auf deinem PC gelesen.

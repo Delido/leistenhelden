@@ -19,6 +19,7 @@ sealed partial class Panel
     List<Todo> Todos()
     {
         var l = new List<Todo>(); var used = new HashSet<Item>(); void At(int cls, int sub) { if (_hero != cls) _node = -1; _hero = cls; _sub = sub; ShowTab(0); }
+        if (G.GiftNow is { } gift) l.Add(new(4, -1, -1, 1, $"{gift.Name} auspacken", () => ShowTab(4)));
         if (G.Stuck) l.Add(new(16, -1, -1, 0, $"Ihr hängt an {Data.StageName(S.WallStage).Split(' ')[0]} fest: So geht es weiter", () => ShowTab(16)));
         foreach (var t in S.Trips.Where(G.Back)) l.Add(new(17, -1, -1, 1, $"{Data.Classes[t.Cls].Name} bringt {t.Amount} {Smithy.All[t.Mat].Name}", () => ShowTab(17)));
         foreach (int c in S.Party)

@@ -94,7 +94,7 @@ sealed partial class Game
     public void Tick(double dt)
     {
         Time += dt; S.PlaySeconds += dt; PhaseT += dt; Shake = Math.Max(0, Shake - dt);
-        if ((_pulseT -= dt) <= 0) { _pulseT = 1; FillQuests(); if (Visual) Pulse.Sample(); CheckAchievements(); TellAims(); WorldDay(); TrialWeek(); TellTrips(); }
+        if ((_pulseT -= dt) <= 0) { _pulseT = 1; FillQuests(); if (Visual) Pulse.Sample(); CheckAchievements(); TellAims(); WorldDay(); TrialWeek(); TellTrips(); FeastDay(); }
         if ((_rateT += dt) >= 60) { S.GoldRate += (_goldAcc / _rateT - S.GoldRate) * (S.GoldRate == 0 ? 1 : .25); S.XpRate += (_xpAcc / _rateT - S.XpRate) * (S.XpRate == 0 ? 1 : .25); _goldAcc = _xpAcc = _rateT = 0; }
         if (S.FocusLeft > 0 && (S.FocusLeft -= dt) <= 0) FinishFocus();
         if (S.Keys < S.KeyMax && Data.Open(S, "Dungeons") && (S.KeyTime += dt) >= 1800) { S.KeyTime = 0; S.Keys++; Rev++; }
@@ -422,11 +422,11 @@ sealed partial class Game
         if (!m.Goblin) S.Bestiary[m.Name] = S.Bestiary.GetValueOrDefault(m.Name) + 1; var hero = by?.Hero == true ? by : Heroes[0];
         double val = m.Boss ? 14 : m.Elite ? 4 : 1, sc = Data.Scale(Lvl), goldB = 0, xpB = 0, mf = S.Upgrades[4] * 3;
         foreach (var h in Heroes) { goldB = Math.Max(goldB, h.St.Gold); xpB = Math.Max(xpB, h.St.Xp); mf = Math.Max(mf, h.St.Magic + S.Upgrades[4] * 3); }
-        double gold = 5 * val * sc * (1 + goldB / 100) * (1 + S.Upgrades[3] * .03) * (1 + S.Kernels * .03) * (Pulse.Hot ? 1.5 : 1) * (Cursed ? 2 : 1) * (.8 + R.NextDouble() * .4);
+        double gold = 5 * val * sc * (1 + goldB / 100) * (1 + S.Upgrades[3] * .03) * (1 + S.Kernels * .03) * (Pulse.Hot ? 1.5 : 1) * (Feast?.Gold ?? 1) * (Cursed ? 2 : 1) * (.8 + R.NextDouble() * .4);
         if (Star(2) && S.Kills % 30 == 0) { gold *= 15; StarsUsed.Add(2); Text(m, "GOLDADER", 0xFFFFE27A, 2); Burst(m.X, m.Y + 7, 0xFFFFD75E, 30); }
         if (Star(5)) { StarsUsed.Add(5); foreach (var h in Heroes) if (h.Alive) Mend(h, h.MaxHp * .02, "Sternbild"); }
-        AddGold(gold); GainXp(6 * val * Math.Pow(1.10, Lvl) * (1 + xpB / 100) * (1 + S.Upgrades[5] * .03) * (Pulse.Away ? 1.25 : 1) * (Rested > 0 ? RestXp : 1)); if (m.Boss && Encounter == Encounters - 1 && Run?.World == null) _cheer = true;
-        if (Pulse.Night) mf += 20;
+        AddGold(gold); GainXp(6 * val * Math.Pow(1.10, Lvl) * (1 + xpB / 100) * (1 + S.Upgrades[5] * .03) * (Pulse.Away ? 1.25 : 1) * (Feast?.Xp ?? 1) * (Rested > 0 ? RestXp : 1)); if (m.Boss && Encounter == Encounters - 1 && Run?.World == null) _cheer = true;
+        if (Pulse.Night) mf += 20; mf += Feast?.Luck ?? 0;
         if (Visual)
         {
             Shatter(m); int coins = m.Boss ? 16 : m.Elite ? 7 : 3; for (int i = 0; i < coins; i++) { double l = 1.5 + R.NextDouble() * .6; Fx.Add(new Particle { Coin = true, X = m.X, Y = m.Y + 6, Vx = R.Next(-38, 39), Vy = R.Next(45, 105), G = 200, Life = l + 1.6, Max = l + 1.6, Color = 0xFFFFD75E, Size = 2 }); }
