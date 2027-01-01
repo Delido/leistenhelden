@@ -100,17 +100,17 @@ sealed class Host : IDisposable
         for (int i = 1; i <= 7; i++) { var h = Native.GetAncestor(Native.WindowFromPoint(new Native.POINT { X = _full.Left + _full.Width * i / 8, Y = _full.Top + _full.Edge - 14 * _full.Scale }), 2); if (h != IntPtr.Zero && h != _panel.Hwnd && h != _strip.Handle && Native.IsZoomed(h)) return true; }
         return false;
     }
-    int _pace = 30;
+    int _pace = 30; bool _thrift; public static bool Thrifty(Saver s, bool battery) => s == Saver.On || s == Saver.Battery && battery;
     void Frame()
     {
         double now = _sw.Elapsed.TotalSeconds, dt = Math.Min(now - _last, 300); _last = now;   // nach Standby höchstens 5 Minuten nachholen
         bool vis = G.S.Set.Visible && !_fullscreen; G.Visual = vis || dt < .5; _acc += dt; if (dt > 1) G.Visual = false; const double st = 1 / 30.0; while (_acc >= st) { if (_acc < 2 * st) G.Mark(); G.Tick(st); _acc -= st; }
-        G.Visual = true; if ((_fs -= dt) <= 0) { _fs = .5; _fullscreen = G.S.Set.HideFullscreen && IsFullscreen(); _strip.R.Behind = WindowBehind(); if (!_fullscreen) Yield(); }
+        G.Visual = true; if ((_fs -= dt) <= 0) { _fs = .5; _fullscreen = G.S.Set.HideFullscreen && IsFullscreen(); _strip.R.Behind = WindowBehind(); _thrift = Thrifty(G.S.Set.Saver, Forms.SystemInformation.PowerStatus.PowerLineStatus == Forms.PowerLineStatus.Offline); if (!_fullscreen) Yield(); }
         if ((_save += dt) > 30) { _save = 0; G.S.Write(); }
         if (_welcome is { } w && now > 1.5 && !_fullscreen) { _welcome = null; if (w.Away.TotalMinutes >= 10) _panel.Greet(w); }   // im Vollbild wartet die Karte
         _strip.R.PanelOpen = _panel.IsVisible; _strip.Panel = _panel.IsVisible ? _panel.Hwnd : IntPtr.Zero; bool smooth = G.S.Set.Smooth; if (vis && smooth) G.Glide(_acc / st, st, () => _strip.Frame(dt, true)); else if (vis) G.Between(_acc / st, () => _strip.Frame(dt, true)); else _strip.Frame(dt, false); _panel.Live(dt);
-        int pace = vis && (smooth ? G.Lively : G.Busy) ? 15 : 30; if (_pace != pace) { _pace = pace; _timer.Interval = TimeSpan.FromMilliseconds(pace); }   // doppelt so viele Bilder, solange sich etwas bewegt
-        if (Perf) { _pf += _sw.Elapsed.TotalSeconds - now; if (++_pn == 300) { Program.Log($"Leistung: {_pf / 300 * 1000:0.00} ms je Bild, {300 / (now - _p0):0} Bilder/s"); _pn = 0; _pf = 0; _p0 = now; } }
+        int pace = vis && !_thrift && (smooth ? G.Lively : G.Busy) ? 15 : 30; if (_pace != pace) { _pace = pace; _timer.Interval = TimeSpan.FromMilliseconds(pace); }   // doppelt so viele Bilder, solange sich etwas bewegt
+        if (Perf) { _pf += _sw.Elapsed.TotalSeconds - now; if (++_pn == 300) { Program.Log($"Leistung: {_pf / 300 * 1000:0.00} ms je Bild, {300 / (now - _p0):0} Bilder/s, übertragen {_strip.Sent / 3:0} %"); _strip.Sent = 0; _pn = 0; _pf = 0; _p0 = now; } }
     }
     /// <summary>Ist auf dem Spielbildschirm gerade ein Vollbildfenster zu sehen? Der Fokus darf dabei auf einem anderen Bildschirm liegen.</summary>
     /// <summary>Ist direkt über der Leiste etwas anderes als der Desktop zu sehen?</summary>

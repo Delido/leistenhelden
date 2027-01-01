@@ -5,9 +5,9 @@ using System.Windows.Forms;
 namespace Leistenhelden;
 
 /// <summary>Transparentes Overlay über der Leiste. Klicks gehen durch, außer über HUD-Pille und Truhen.</summary>
-sealed class Strip : NativeWindow, IDisposable
+sealed unsafe class Strip : NativeWindow, IDisposable
 {
-    readonly Game G; public readonly Renderer R; IntPtr _dc, _bmp, _old; Canvas? _c; int _w, _h; bool _through = true, _shown; double _z;
+    readonly Game G; public readonly Renderer R; IntPtr _dc, _bmp, _old; Canvas? _c; int _w, _h; bool _through = true, _shown; double _z; uint[] _was = []; bool _whole = true; Native.POINT _at; public static readonly bool Partly = Environment.GetEnvironmentVariable("TD_TEIL") != "0"; public double Sent;   // Sent: übertragener Anteil, für Messungen
     public event Action? HudClick, HudMenu, ShopClick; public IntPtr Panel;
     public Strip(Game g)
     {
@@ -17,18 +17,23 @@ sealed class Strip : NativeWindow, IDisposable
     void Alloc(int w, int h)
     {
         if (w == _w && h == _h) return; Free(); _w = w; _h = h; _dc = Native.CreateCompatibleDC(IntPtr.Zero);
-        var bi = new Native.BITMAPINFO { Size = 40, Width = w, Height = -h, Planes = 1, BitCount = 32 }; _bmp = Native.CreateDIBSection(_dc, ref bi, 0, out var bits, IntPtr.Zero, 0); _old = Native.SelectObject(_dc, _bmp); _c = new Canvas(bits, w, h);
+        var bi = new Native.BITMAPINFO { Size = 40, Width = w, Height = -h, Planes = 1, BitCount = 32 }; _bmp = Native.CreateDIBSection(_dc, ref bi, 0, out var bits, IntPtr.Zero, 0); _old = Native.SelectObject(_dc, _bmp); _c = new Canvas(bits, w, h); _was = new uint[w * h]; _whole = true;
     }
     void Free() { if (_dc == IntPtr.Zero) return; Native.SelectObject(_dc, _old); Native.DeleteObject(_bmp); Native.DeleteDC(_dc); _dc = IntPtr.Zero; _c = null; _w = _h = 0; }
 
     public void Frame(double dt, bool visible)
     {
-        if (visible != _shown) { _shown = visible; Native.ShowWindow(Handle, visible ? 8 : 0); }
+        if (visible != _shown) { _shown = visible; _whole = true; Native.ShowWindow(Handle, visible ? 8 : 0); }
         R.Tick(dt); if (!visible) return;
         var t = G.T; Alloc(t.Width, t.Height); Pointer(t); R.Draw(_c!);
         var pos = new Native.POINT { X = t.Left, Y = t.Top }; if (G.Shake > 0 && t.Stage == null) pos.Y += (int)(Math.Sin(G.Time * 70) * G.Shake * 5);
         var size = new Native.SIZE { W = _w, H = _h }; var src = new Native.POINT(); var bl = new Native.BLEND { Alpha = 255, Format = 1 };
-        Native.UpdateLayeredWindow(Handle, IntPtr.Zero, ref pos, ref size, _dc, ref src, 0, ref bl, 2);
+        var dirty = _c!.Changed(_was); if (_whole || !Partly) dirty = new() { R = _w, B = _h }; bool moved = pos.X != _at.X || pos.Y != _at.Y; Sent += dirty.W * (double)dirty.H / (_w * _h);
+        if (dirty.W > 0 || moved)   // nur was sich geändert hat, das spart dem Desktop Arbeit; steht alles still, gibt es nichts zu tun
+        {
+            var info = new Native.LAYERINFO { Size = sizeof(Native.LAYERINFO), Pos = &pos, Area = &size, Src = _dc, SrcPos = &src, Blend = &bl, Flags = 2, Dirty = &dirty };
+            if (Native.UpdateLayeredWindowIndirect(Handle, &info) || Native.UpdateLayeredWindow(Handle, IntPtr.Zero, ref pos, ref size, _dc, ref src, 0, ref bl, 2)) { _whole = false; _at = pos; } else _whole = true;
+        }
         bool open = PopupOpen(t); if (open) _calm = .8; else _calm -= dt; Popup = _calm > 0;
         if (open != _under) { _under = open; _z = 0; } if ((_z -= dt) <= 0) { _z = open ? .1 : .3; if (open) GoUnder(t); else KeepOnTop(t); }
     }

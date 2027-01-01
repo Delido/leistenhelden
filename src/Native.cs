@@ -36,6 +36,9 @@ static class Native
     [DllImport("user32.dll")] public static extern bool GetCursorPos(out POINT p);
     [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int k);
     [DllImport("user32.dll")] public static extern bool UpdateLayeredWindow(IntPtr h, IntPtr dst, ref POINT pos, ref SIZE size, IntPtr src, ref POINT srcPos, int key, ref BLEND blend, int flags);
+    /// <summary>Wie UpdateLayeredWindow, sagt Windows aber, welcher Teil des Bildes neu ist</summary>
+    [StructLayout(LayoutKind.Sequential)] public unsafe struct LAYERINFO { public int Size; public IntPtr Dst; public POINT* Pos; public SIZE* Area; public IntPtr Src; public POINT* SrcPos; public int Key; public BLEND* Blend; public int Flags; public RECT* Dirty; }
+    [DllImport("user32.dll")] public static extern unsafe bool UpdateLayeredWindowIndirect(IntPtr h, LAYERINFO* info);
     [DllImport("user32.dll")] public static extern IntPtr GetDC(IntPtr h);
     [DllImport("user32.dll")] public static extern int ReleaseDC(IntPtr h, IntPtr dc);
     [DllImport("user32.dll")] public static extern bool GetLastInputInfo(ref LASTINPUT i);

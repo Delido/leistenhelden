@@ -9,6 +9,17 @@ sealed unsafe partial class Canvas
     public readonly int W, H; public readonly uint* _p;
     public Canvas(IntPtr bits, int w, int h) { _p = (uint*)bits; W = w; H = h; }
     public double LightLevel = 1;
+    /// <summary>Der Bereich, der sich gegenüber dem vorigen Bild geändert hat; merkt sich dabei das neue. Leer, wenn alles gleich blieb</summary>
+    public Native.RECT Changed(uint[] old)
+    {
+        int l = W, t = -1, r = 0, b = 0; var now = new Span<uint>(_p, W * H);
+        for (int y = 0; y < H; y++)
+        {
+            var n = now.Slice(y * W, W); var o = old.AsSpan(y * W, W); int a = n.CommonPrefixLength(o); if (a == W) continue;
+            int z = W; while (n[z - 1] == o[z - 1]) z--; n[a..z].CopyTo(o[a..z]); if (t < 0) t = y; b = y + 1; l = Math.Min(l, a); r = Math.Max(r, z);
+        }
+        return t < 0 ? default : new Native.RECT { L = l, T = t, R = r, B = b };
+    }
     public void Clear() => new Span<uint>(_p, W * H).Clear();
 
     public static uint Premul(uint argb, double a = 1)

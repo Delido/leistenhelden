@@ -25,9 +25,11 @@ sealed class HeroSave
     public int Points => Math.Max(0, Level - Skills.Sum());
 }
 sealed class Quest { public int Type, Reward, Amount; public double Goal, Start; }
+/// <summary>Wann das Spiel mit 30 statt 60 Bildern je Sekunde läuft</summary>
+enum Saver { Battery, On, Off }
 sealed class Settings
 {
-    public int Scale = 3, Monitor = 0, SalvageBelow = 0; public bool AutoEquip, AutoGem = true, HudRight = false, Decor = true, HideFullscreen = true, DamageNumbers = true, Visible = true, AutoSkill = true; public int Sound = 1; public bool FullFx = true, Icons = true, ShowGear = true, Smooth = true; public int Landscape = 2; public int? MenuX, MenuY; public bool AutoShrine, AutoUpdate = true; public bool Feasts = true; public Cover Covered; public int UltMode;   // 0 = von selbst und per Klick, 1 = nur per Klick, 2 = nur von selbst
+    public int Scale = 3, Monitor = 0, SalvageBelow = 0; public bool AutoEquip, AutoGem = true, HudRight = false, Decor = true, HideFullscreen = true, DamageNumbers = true, Visible = true, AutoSkill = true; public int Sound = 1; public bool FullFx = true, Icons = true, ShowGear = true, Smooth = true; public int Landscape = 2; public int? MenuX, MenuY; public bool AutoShrine, AutoUpdate = true; public bool Feasts = true; public Cover Covered; public Saver Saver; public int UltMode;   // 0 = von selbst und per Klick, 1 = nur per Klick, 2 = nur von selbst
 }
 sealed class Save
 {
