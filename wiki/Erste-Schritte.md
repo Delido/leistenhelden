@@ -46,6 +46,7 @@ Eine rote Zahl heißt: Hier kannst du gerade etwas tun. Es gibt sie für freie P
 | 1-7 | **Dungeons** | Der erste Dungeon ist offen |
 | 1-8 | **Sterne** | Dein Ruhm leuchtet am Himmel: verteile Sterne für die ganze Gruppe |
 | 1-10 | **Tiere** | Bosse können Haustiere hinterlassen |
+| 2-1 | **Edelsteine** | Steine in Helden und Ausrüstung setzen, verschmelzen und schleifen |
 | 2-2 | **Schmiede** | Schmiede dir Ausrüstung aus Material |
 | 2-4 | **Ruhm** | Schalte Komfort und Aussehen frei |
 | 2-7 | **Würfel** | Verändere deine Ausrüstung im Beutel |

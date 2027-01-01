@@ -157,7 +157,7 @@ static class Loot
     /// <summary>Jeder Edelstein hat seinen eigenen Schliff</summary>
     public static uint[] Gem(int type, uint col)
     {
-        var b = new Brush4(GemN, GemN); var r = Tone(col); double[] p = type switch { 0 => [7, 1.5, 12, 5, 12, 9, 7, 12.5, 2, 9, 2, 5], 1 => [4, 2, 10, 2, 12.5, 5.5, 7, 12.5, 1.5, 5.5], 2 => [4, 1.5, 10, 1.5, 11.5, 3, 11.5, 11, 10, 12.5, 4, 12.5, 2.5, 11, 2.5, 3], 3 => [7, 1, 10, 5, 12, 11, 9, 12.5, 4, 12.5, 2, 9, 4, 6], 4 => [7, 1, 11, 7, 10.5, 10.5, 7, 12.5, 3.5, 10.5, 3, 7], _ => [2, 2.5, 12, 2.5, 12, 11.5, 2, 11.5] };
+        var b = new Brush4(GemN, GemN); var r = Tone(col); double[] p = type switch { 0 => [7, 1.5, 12, 5, 12, 9, 7, 12.5, 2, 9, 2, 5], 1 => [4, 2, 10, 2, 12.5, 5.5, 7, 12.5, 1.5, 5.5], 2 => [4, 1.5, 10, 1.5, 11.5, 3, 11.5, 11, 10, 12.5, 4, 12.5, 2.5, 11, 2.5, 3], 3 => [7, 1, 10, 5, 12, 11, 9, 12.5, 4, 12.5, 2, 9, 4, 6], >= 6 => [7, .8, 9.2, 4.8, 13.2, 7, 9.2, 9.2, 7, 13.2, 4.8, 9.2, .8, 7, 4.8, 4.8], 4 => [7, 1, 11, 7, 10.5, 10.5, 7, 12.5, 3.5, 10.5, 3, 7], _ => [2, 2.5, 12, 2.5, 12, 11.5, 2, 11.5] };
         b.Poly(r, .1, p); double cx = 7, cy = type == 1 ? 5.5 : 7; b.NoLine = true; var q = new double[p.Length]; for (int i = 0; i < p.Length; i += 2) { q[i] = cx + (p[i] - cx) * .5; q[i + 1] = cy + (p[i + 1] - cy) * .5; } b.Poly(Flat(r[0]), 0, q); b.NoLine = false; b.Dot(4, 4, Wh, 2); b.Dot(4, 5, Wh); b.Dot(9, 9, r[3]); return b.Px;
     }
     public const int ChestW = 26, ChestH = 21;

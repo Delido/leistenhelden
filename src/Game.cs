@@ -29,6 +29,8 @@ sealed class Unit
     readonly double[,] _dot = new double[18, 2]; void Dot(int c, double dps, double left) { _dot[c, 0] = _dot[c, 1] > 0 ? Math.Max(_dot[c, 0], dps) : dps; _dot[c, 1] = left; }
     public void Venom(Unit by, double dps, double left) { Poison = dps; PoisonLeft = Math.Max(PoisonLeft, left); PoisonBy = by; Dot(by.Cls, dps, left); }
     public void Sear(Unit by, double dps, double left, uint col) { Burn = dps; BurnLeft = Math.Max(BurnLeft, left); BurnBy = by; BurnColor = col; Dot(by.Cls + 9, dps, left); }
+    /// <summary>Brand aus einem Rubin in der Waffe. Ein stärkerer Brand desselben Helden bleibt.</summary>
+    public void Kindle(Unit by, double dps, double left, uint col) { if (_dot[by.Cls + 9, 1] <= 0 || _dot[by.Cls + 9, 0] <= dps) Sear(by, dps, left, col); }
     public void Suffer(int from, double dt, double[]? by = null) { for (int c = from; c < from + 9; c++) if (_dot[c, 1] > 0) { _dot[c, 1] -= dt; double d = _dot[c, 0] * dt * Taint; Hp -= d; if (by != null) by[c - from] += d; } }
 }
 sealed class Shot { public float X, Y, OldX = float.NaN, OldY; public Unit Target = null!, From = null!; public double Dmg; public bool Crit; public uint Color; public bool Arrow; }
@@ -203,7 +205,7 @@ sealed partial class Game
         switch (r.Id)
         {
             case 0: double g = 420 * Data.Scale(st) * q; AddGold(g); GainXp(260 * Data.Scale(st) * q); text = $"+{Fmt.N(g)} Gold und viel Erfahrung"; break;
-            case 1: int n = Math.Max(part < 1 ? 1 : 3, (int)((4 + r.Level * .4) * q)); for (int i = 0; i < n; i++) GainGem(1 + r.Level / 9); text = $"{n} Edelsteine"; break;
+            case 1: int n = Math.Max(part < 1 ? 1 : 3, (int)((4 + r.Level * .4) * q)); for (int i = 0; i < n; i++) GainGem(1 + r.Level / 9, true); text = $"{n} Edelsteine"; break;
             case 2: int m = part < 1 ? 0 : 1 + (R.NextDouble() < .3 * r.Loot ? 1 : 0); for (int i = 0; i < m; i++) { var it = RollItem(st, 1.6, 0, Lim(Math.Min(7, 2 + r.Level / 5))); it.Set = R.Next(Data.Sets.Length); Receive(it); } text = m > 0 ? $"{m} Set-{(m == 1 ? "Gegenstand" : "Gegenstände")}" : "leider nichts"; break;
             case 3: double d = 45 * (1 + st * .14) * q; S.Dust += d; text = $"+{Fmt.N(d)} Staub"; break;
             default: if (part >= 1) { FindPet(Heroes[0].X, Heroes[0].Y); if (R.NextDouble() < .25 * r.Loot) FindPet(Heroes[0].X, Heroes[0].Y); text = "Haustier gefunden"; } else text = "Die Tiere sind geflohen"; break;
@@ -230,31 +232,6 @@ sealed partial class Game
     readonly Dictionary<int, int> _failed = new();
 
     // ---------- Edelsteine, Talente, Aufträge, Ruhm ----------
-    public void GainGem(int level) { int t = R.Next(Data.Gems.Length), k = t * 100 + Math.Clamp(level, 1, Data.MaxGem); S.Gems[k] = S.Gems.GetValueOrDefault(k) + 1; S.BestGem = Math.Max(S.BestGem, k % 100); if (S.Set.AutoGem) AutoGems(); Rev++; }
-    void TakeGem(int k, int n = 1) { int c = S.Gems.GetValueOrDefault(k) - n; if (c <= 0) S.Gems.Remove(k); else S.Gems[k] = c; }
-    public int MergeGems() { int n = 0, need = S.Has("fuse") ? 2 : 3; foreach (int l in Enumerable.Range(1, Data.MaxGem - 1)) for (int t = 0; t < Data.Gems.Length; t++) { int k = t * 100 + l; while (S.Gems.GetValueOrDefault(k) >= need) { TakeGem(k, need); S.Gems[k + 1] = S.Gems.GetValueOrDefault(k + 1) + 1; S.BestGem = Math.Max(S.BestGem, l + 1); n++; } } if (n > 0) Changed(); return n; }
-    public void SetGem(HeroSave h, int slot, int k) { if (slot >= h.GemSlots || k > 0 && S.Gems.GetValueOrDefault(k) == 0) return; if (h.Gems[slot] > 0) S.Gems[h.Gems[slot]] = S.Gems.GetValueOrDefault(h.Gems[slot]) + 1; if (k > 0) TakeGem(k); h.Gems[slot] = k; Changed(); }
-    public void AutoGems()
-    {
-        MergeGems();
-        foreach (int c in S.Party) { var h = S.Heroes[c]; for (int s = 0; s < h.GemSlots; s++) { int cur = h.Gems[s]; int best = S.Gems.Keys.Where(k => k % 100 > cur % 100 && !h.Gems.Where((_, i) => i != s).Any(o => o > 0 && o / 100 == k / 100)).OrderByDescending(k => k % 100 * 10 - k / 100).FirstOrDefault(); if (best > 0) SetGem(h, s, best); } }
-        MergeGems();
-    }
-    /// <summary>Alle Edelsteine aus einem Teil zurück in den Vorrat</summary>
-    void TakeOut(Item i) { foreach (int k in i.Gems) S.Gems[k] = S.Gems.GetValueOrDefault(k) + 1; i.Gems.Clear(); }
-    /// <summary>Edelstein in ein Teil setzen; at = belegte Fassung zum Tauschen, sonst die nächste freie. Jede Art nur einmal je Teil.</summary>
-    public bool Inlay(Item i, int at, int k)
-    {
-        if (S.Gems.GetValueOrDefault(k) == 0 || at < 0 || at >= Data.Sockets(i.Rarity) || i.Gems.Where((_, n) => n != at).Any(g => g / 100 == k / 100)) return false;
-        TakeGem(k); if (at < i.Gems.Count) { int old = i.Gems[at]; i.Gems[at] = k; S.Gems[old] = S.Gems.GetValueOrDefault(old) + 1; } else i.Gems.Add(k); Changed(); return true;
-    }
-    public void Unlay(Item i, int at) { if (at < 0 || at >= i.Gems.Count) return; int k = i.Gems[at]; i.Gems.RemoveAt(at); S.Gems[k] = S.Gems.GetValueOrDefault(k) + 1; Changed(); }
-    /// <summary>Freie Fassungen füllen und schwächere Steine gegen stärkere tauschen</summary>
-    public int InlayBest(Item i)
-    {
-        int n = 0; for (int at = 0; at < Data.Sockets(i.Rarity); at++) { int cur = at < i.Gems.Count ? i.Gems[at] % 100 : 0; int best = S.Gems.Keys.Where(k => k % 100 > cur && !i.Gems.Where((_, q) => q != at).Any(g => g / 100 == k / 100)).OrderByDescending(k => k % 100 * 10 - k / 100).FirstOrDefault(); if (best > 0 && Inlay(i, at, best)) n++; }
-        return n;
-    }
     public int QuestSlots => S.Has("quest") ? 4 : 3;
     void FillQuests()
     {
@@ -279,7 +256,7 @@ sealed partial class Game
 
     void SpawnWave()
     {
-        foreach (var h in Heroes) h.Cap = 0; if (Run?.World != null) { SpawnGiant(); Phase = Phase.Fight; PhaseT = 0; _fightT = _limit = 0; StarStart(); return; }
+        foreach (var h in Heroes) h.Cap = 0; if (Run?.World != null) { SpawnGiant(); Phase = Phase.Fight; PhaseT = 0; _fightT = _limit = 0; StarStart(); GemStart(); return; }
         if (SpawnGoblin()) return; int g = Lvl; var act = Data.Acts[Act]; int st = Run != null ? 8 : g % 10; bool bossWave = Encounter == Encounters - 1 || Law == Law.Bosses; var room = Run?.Rooms[Encounter];
         var gates = T.Gates.Where(q => q.X > Lead + 34 && q.X < Lead + 190 && q.X < T.W - 16).OrderBy(_ => R.Next()).ToList();
         int pool = Math.Min(act.Mobs.Length, 5 + st);
@@ -298,7 +275,7 @@ sealed partial class Game
                 AddMob(act.Mobs[R.Next(pool)], gate != null ? gate.X + (i / Math.Max(1, gates.Count)) * 9 : Math.Min(T.W - 12, Lead + 85 + i * 23), false, room == Room.Elite && i == 0 || R.NextDouble() < (Pulse.Hot ? .16 : .07), gate?.Name ?? "");
             }
         }
-        Phase = Phase.Fight; PhaseT = 0; _fightT = _limit = 0; StarStart();
+        Phase = Phase.Fight; PhaseT = 0; _fightT = _limit = 0; StarStart(); GemStart();
     }
     /// <summary>Wachstum der Gegner. Ihr Leben folgt dieser Kurve ganz, ihr Schaden nur bis Akt 3: Danach steigt er etwa so schnell wie das Leben der Helden.</summary>
     public static double MobPower(int lv) => lv <= Bend ? Young(lv) : Young(Bend) * Later(lv, Tune.Far);
@@ -398,7 +375,7 @@ sealed partial class Game
     }
     void Hit(Unit h, Unit t, double d, bool crit, uint col, int size = 1, bool proc = true)
     {
-        if (!t.Alive) return; if (t.Giant && h.Hero) d *= Quirk(h, t, crit, size > 1); if (!t.Struck) { t.Struck = true; if (Star(0)) { d *= 2; StarsUsed.Add(0); } } if (t.Mark > 0) d *= 1.2; if (crit && Star(4)) { t.Mark = Math.Max(t.Mark, 3); StarsUsed.Add(4); } if (t.Affix == 4 && proc) h.Hp = Math.Max(1, h.Hp - h.MaxHp * .012); if (t.Goblin) GoblinHit(t); { double was = t.Hp; t.Hp -= Absorb(t, d); if (h.Hero) Count(Deed.Damage, h.Cls, was - Math.Max(0, t.Hp)); } t.Flash = 1; Number(t, d, crit ? 0xFFFFD75E : col == 0xFFFFFFFF ? 0xFFF8F5EE : col, crit);
+        if (!t.Alive) return; if (t.Giant && h.Hero) d *= Quirk(h, t, crit, size > 1); if (!t.Struck) { t.Struck = true; if (Star(0)) { d *= 2; StarsUsed.Add(0); } } if (t.Mark > 0) d *= 1.2; if (h.Hero && h.St.Own[1] > 0 && t.Hp < t.MaxHp * .4) d *= 1 + h.St.Own[1] / 100; if (crit && Star(4)) { t.Mark = Math.Max(t.Mark, 3); StarsUsed.Add(4); } if (t.Affix == 4 && proc) h.Hp = Math.Max(1, h.Hp - h.MaxHp * .012); if (t.Goblin) GoblinHit(t); { double was = t.Hp; t.Hp -= Absorb(t, d); if (h.Hero) Count(Deed.Damage, h.Cls, was - Math.Max(0, t.Hp)); } t.Flash = 1; Number(t, d, crit ? 0xFFFFD75E : col == 0xFFFFFFFF ? 0xFFF8F5EE : col, crit);
         if (h.St.Leech > 0) { double suck = Math.Min(d * h.St.Leech / 100, h.MaxHp * h.Thirst); h.Thirst -= suck / h.MaxHp; Mend(h, suck, "Lebensraub"); }
         if (!t.Boss) t.Push(Math.Sign(t.X - h.X) * (crit ? 2.2f : .7f)); t.X = Math.Clamp(t.X, 4, T.W - 6);
         if (Visual)
@@ -406,7 +383,7 @@ sealed partial class Game
             for (int i = 0; i < (crit ? 8 : 3); i++) Puff(t.X, t.Y + 7, col, crit ? 80 : 45); if (crit || Vfxs.Count(e => e.Kind == Vfx.Impact && Math.Abs(e.X - t.X) < 9) < 2) Add(Vfx.Impact, t.X + R.Next(-3, 4), t.Y + (t.Boss ? 16 : 7) + R.Next(-2, 3), crit ? 0xFFFFD75E : col, crit ? .28 : .16, crit ? 10 : 5);
         }
         if (proc && h.St.Powers.Contains(0) && R.NextDouble() < .2) foreach (var m in Mobs.Where(m => m.Alive && m != t).Take(3).ToList()) { Bolt(t, m, 0xFF7DE8F2); Hit(h, m, d * .6, false, 0xFF7DE8F2, 1, false); }
-        if (t.Hp <= 0) Kill(t, h, proc);
+        if (proc && h.Hero) Kindle(h, t); if (t.Hp <= 0) Kill(t, h, proc);
     }
     /// <summary>So viel vom Leben nimmt ein einzelner Treffer höchstens. Ein gesunder Held fällt also nie auf einen Schlag.</summary>
     public static readonly double LeechRate = Tune.Leech, HitCap = Tune.Cap, BossCap = Tune.BossCap;
@@ -416,10 +393,11 @@ sealed partial class Game
     public Action<Unit, string, double>? Meter;   // nur für Messungen: Held, Quelle, Anteil am Leben
     public void Hurt(Unit h, Unit from, double d)
     {
-        if (!h.Alive) return; if (h.Big > 0) d *= .5; if (h.Veil > 0 || R.NextDouble() * 100 < h.St.Dodge) { Text(h, "AUSWEICHEN", 0xFF9AA3B5); return; }
+        if (!h.Alive) return; if (h.Big > 0) d *= .5; if (h.St.Own[2] > 0 && h.Hp < h.MaxHp * .5) d *= 1 - Math.Min(50, h.St.Own[2]) / 100; if (h.Veil > 0 || R.NextDouble() * 100 < h.St.Dodge) { Text(h, "AUSWEICHEN", 0xFF9AA3B5); return; }
         double k = Tune.Armor * from.Atk, guard = Data.Guard(h.Cls); d *= Math.Max(.35, k / (k + h.Def)) * guard; if (BuffDef > 0) d *= 1 - BuffDefV; if (from.Weak > 0) d *= 1 - Data.Weaken; if (from.Giant && S.WorldKind == 4) d *= 1.5; if (Run != null) d *= LawHurt / Run.Def; if (h.Ward > 0) { double w = Math.Min(h.Ward, d); h.Ward -= w; Count(Deed.Block, h.Cls, w); Meter?.Invoke(h, "-Schild", w / h.MaxHp); d -= w; if (d <= 0) { h.Flash = .4; return; } }
         double top = h.MaxHp * (from.Boss ? BossCap : HitCap) * guard; d = top * (1 - Math.Exp(-d / top));   // weiche Obergrenze: Rüstung lohnt sich auch noch, wenn Gegner hart zuschlagen
         Meter?.Invoke(h, from.Boss ? "-Boss" : "-Treffer", d / h.MaxHp); Count(Deed.Taken, h.Cls, Math.Min(d, h.Hp)); h.Hp -= d; h.Flash = 1; if (S.Set.DamageNumbers) Number(h, d, 0xFFE04A55, false);
+        if (h.St.Own[4] > 0 && from.Alive) Hit(h, from, d * h.St.Own[4] / 100, false, 0xFFB57BF5, 1, false);
         if (h.St.Powers.Contains(5) && from.Alive) Hit(h, from, d * .6, false, 0xFFF58AC4, 1, false);
         if (h.Hp <= 0)
         {

@@ -22,13 +22,13 @@ sealed partial class Panel
         if (G.GiftNow is { } gift) l.Add(new(4, -1, -1, 1, $"{gift.Name} auspacken", () => ShowTab(4)));
         if (G.Stuck) l.Add(new(16, -1, -1, 0, $"Ihr hängt an {Data.StageName(S.WallStage).Split(' ')[0]} fest: So geht es weiter", () => ShowTab(16)));
         foreach (var t in S.Trips.Where(G.Back)) l.Add(new(17, -1, -1, 1, $"{Data.Classes[t.Cls].Name} bringt {t.Amount} {Smithy.All[t.Mat].Name}", () => ShowTab(17)));
-        foreach (int c in S.Party)
+        int stock = S.Gems.Values.Sum(); foreach (int c in S.Party)
         {
             int k = c; var h = S.Heroes[k]; string n = Data.Classes[k].Name;
             if (Ways.Waiting(h)) l.Add(new(0, k, 4, 1, $"{n}: Spezialisierung wählen", () => At(k, 4)));
             if (Enumerable.Range(0, Tree.Count).Any(q => Tree.Can(h, q))) l.Add(new(0, k, 1, h.TreePoints, $"{n}: {Count(h.TreePoints, "Punkt", "Punkte")} im Skillbaum", () => At(k, 1)));
             if (!S.Set.AutoSkill && h.Points > 0 && Enumerable.Range(0, 4).Any(q => h.Skills[q] < Data.SkillMax(Data.Classes[k].Skills[q].Kind))) l.Add(new(0, k, 0, h.Points, $"{n}: {Count(h.Points, "Punkt", "Punkte")} für Fähigkeiten", () => At(k, 0)));
-            int gems = Math.Min(Enumerable.Range(0, h.GemSlots).Count(q => h.Gems[q] == 0), S.Gems.Values.Sum()); if (gems > 0) l.Add(new(0, k, 2, gems, $"{n}: {Count(gems, "Edelstein", "Edelsteine")} einsetzen", () => At(k, 2)));
+            int gems = Data.Open(S, "Edelsteine") ? Math.Min(stock, Math.Min(Enumerable.Range(0, h.GemSlots).Count(q => h.Gems[q] == 0), S.Gems.Keys.Where(q => !Game.Clash(h.Gems, q)).Select(Jewel.Kind).Distinct().Count())) : 0; stock -= gems; if (gems > 0) l.Add(new(18, k, -1, gems, $"{n}: {Count(gems, "Edelstein", "Edelsteine")} einsetzen", () => { _gemHero = k; ShowTab(18); }));
             var free = Enum.GetValues<Slot>().Where(q => h.Gear[(int)q] == null && S.Bag.Any(i => i.Slot == q && Game.Fits(h, i))).ToArray(); foreach (var i in S.Bag) if (free.Contains(i.Slot) && Game.Fits(h, i)) used.Add(i);
             if (free.Length > 0) l.Add(new(1, k, -1, 0, free.Length == 1 ? $"{n}: {free[0]} fehlt noch" : $"{n}: {free.Length} leere Plätze", () => { Pick(h, free[0]); ShowTab(1); }));
         }

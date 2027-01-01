@@ -19,7 +19,7 @@ record PetDef(string Name, string Sprite, double Hue, double Sat, double Light, 
 record DungeonDef(string Name, string Desc, string Loot, int Unlock, int Theme, uint Color);
 record UnlockDef(string Id, string Name, string Desc, int Cost, int Stage, int Skin = -1);
 record SetDef(string Name, Stat S2, double V2, Stat S4, double V4, int Power);
-record GemDef(string Name, Stat Stat, double Base, uint Color);
+record GemDef(string Name, Stat Stat, uint Color);
 record UpgradeDef(string Name, string Desc, double Cost, double Growth);
 
 static class Data
@@ -32,9 +32,8 @@ static class Data
     /// <summary>Ab dieser Stufe fällt die Seltenheit. Darüber: ab dann kann man sie herstellen oder als Belohnung bekommen.</summary>
     public static readonly int[] RarityFrom = [0, 0, 5, 24, 52, 76, 105, 135, 165, 200], RarityMake = [0, 0, 0, 12, 42, 64, 90, 120, 150, 185], FuseNeed = [3, 3, 4, 6, 8, 10, 10, 10, 10];
     public static int RarityCap(int stage) => RarityFrom.Count(f => stage >= f) - 1; public static int RarityTop(int stage) => RarityMake.Count(f => stage >= f) - 1;
-    /// <summary>Fassungen in einem Teil. Ein Edelstein wirkt dort mit halber Kraft, dafür passt jede Art in jedes Teil einmal.</summary>
+    /// <summary>Fassungen in einem Teil. Jede Art passt in jedes Teil einmal.</summary>
     public static int Sockets(int r) => r >= 6 ? 3 : r >= 4 ? 2 : r >= 2 ? 1 : 0;
-    public static double InlayBonus(int gem) => GemBonus(gem / 100, gem % 100) * .5;
     public static int MaxAffixes(int r) => Math.Min(6, r == 0 ? 0 : 1 + (r + 1) / 2);
 
     public static readonly StatDef[] Stats =
@@ -199,9 +198,8 @@ static class Data
     public const int MaxGem = 15;
     public static readonly GemDef[] Gems =
     [
-        new("Rubin", Stat.Atk, 3, 0xFFE8505B), new("Diamant", Stat.Hp, 4, 0xFFE8F4FF), new("Smaragd", Stat.Crit, .9, 0xFF5CD88A), new("Amethyst", Stat.CritDmg, 4, 0xFFB57BF5), new("Saphir", Stat.Cdr, 1, 0xFF4FA4F7), new("Topas", Stat.Gold, 5, 0xFFFFD75E),
+        new("Rubin", Stat.Atk, 0xFFE8505B), new("Diamant", Stat.Hp, 0xFFE8F4FF), new("Smaragd", Stat.Crit, 0xFF5CD88A), new("Amethyst", Stat.CritDmg, 0xFFB57BF5), new("Saphir", Stat.Cdr, 0xFF4FA4F7), new("Topas", Stat.Gold, 0xFFFFD75E),
     ];
-    public static double GemBonus(int type, int level) => Gems[type].Base * level * (1 + .06 * level);
     public static readonly int[] GemSlots = [10, 30, 60, 100];
     public static readonly (string Text, Func<Save, double> Value, int Min, int Max, int MinStage)[] QuestTypes =
     [
@@ -232,11 +230,11 @@ static class Data
     /// <summary>Bereiche, die sich im Verlauf öffnen (Stufenindex)</summary>
     public static readonly (string Tab, int Stage, string Hint)[] Features =
     [
-        ("Training", 1, "Gib Gold für dauerhafte Stärke aus"), ("Ruhm", 13, "Schalte Komfort und Aussehen frei"), ("Sterne", 7, "Dein Ruhm leuchtet am Himmel: verteile Sterne für die ganze Gruppe"), ("Schmiede", 11, "Schmiede dir Ausrüstung aus Material"), ("Prüfung", Trials.From, "Jede Woche gilt eine andere Regel. Stell dafür deine eigene Gruppe zusammen"), ("Weltboss", Titans.From, "Jeden Tag stampft ein anderer Riese über die Leiste"), ("Würfel", 16, "Verändere deine Ausrüstung im Beutel"), ("Dungeons", 6, "Der erste Dungeon ist offen"), ("Tiere", 9, "Bosse können Haustiere hinterlassen"),
+        ("Training", 1, "Gib Gold für dauerhafte Stärke aus"), ("Ruhm", 13, "Schalte Komfort und Aussehen frei"), ("Edelsteine", 10, "Steine in Helden und Ausrüstung setzen, verschmelzen und schleifen"), ("Sterne", 7, "Dein Ruhm leuchtet am Himmel: verteile Sterne für die ganze Gruppe"), ("Schmiede", 11, "Schmiede dir Ausrüstung aus Material"), ("Prüfung", Trials.From, "Jede Woche gilt eine andere Regel. Stell dafür deine eigene Gruppe zusammen"), ("Weltboss", Titans.From, "Jeden Tag stampft ein anderer Riese über die Leiste"), ("Würfel", 16, "Verändere deine Ausrüstung im Beutel"), ("Dungeons", 6, "Der erste Dungeon ist offen"), ("Tiere", 9, "Bosse können Haustiere hinterlassen"),
     ];
     public static bool Open(Save s, string tab) => Array.Find(Features, f => f.Tab == tab) is not { Tab: not null } f || s.BestStage >= f.Stage || s.Kept.Contains(tab);
     /// <summary>Dasselbe nach Seitennummer des Menüs, ohne dass das Spiel das Menü kennen muss</summary>
-    public static bool OpenPage(Save s, int page) => Open(s, page switch { 3 => "Dungeons", 5 => "Ruhm", 6 => "Tiere", 7 => "Training", 11 => "Sterne", 12 => "Schmiede", 13 => "Weltboss", 14 => "Prüfung", _ => "" });
+    public static bool OpenPage(Save s, int page) => Open(s, page switch { 3 => "Dungeons", 5 => "Ruhm", 6 => "Tiere", 7 => "Training", 11 => "Sterne", 12 => "Schmiede", 13 => "Weltboss", 14 => "Prüfung", 18 => "Edelsteine", _ => "" });
     public static int Opens(string tab) => Array.Find(Features, f => f.Tab == tab).Stage;
     /// <summary>Bis 1.9.2 öffnete sich fast alles in den ersten Minuten. Wer damals schon so weit war, behält es</summary>
     public static readonly (string Tab, int Stage)[] Before = [("Ruhm", 2), ("Schmiede", 2), ("Sterne", 3), ("Würfel", 4), ("Dungeons", 5), ("Weltboss", 10), ("Prüfung", 15)];

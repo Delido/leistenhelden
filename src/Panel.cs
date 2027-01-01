@@ -18,7 +18,7 @@ namespace Leistenhelden;
 
 sealed partial class Panel : Window
 {
-    public static readonly string[] Tabs = ["Helden", "Ausrüstung", "Welt", "Dungeons", "Aufträge", "Ruhm", "Tiere", "Training", "Fokus", "Erfolge", "Optionen", "Sterne", "Schmiede", "Weltboss", "Prüfung", "Lager", "Bericht", "Boten"];
+    public static readonly string[] Tabs = ["Helden", "Ausrüstung", "Welt", "Dungeons", "Aufträge", "Ruhm", "Tiere", "Training", "Fokus", "Erfolge", "Optionen", "Sterne", "Schmiede", "Weltboss", "Prüfung", "Lager", "Bericht", "Boten", "Edelsteine"];
     readonly Host? _host; readonly Game G; Save S => G.S; int _tab = Ui.Camp, _hero, _sub, _sort, _itemTab, _filter = -1, _diff = -1, _rev = -1; Item? _sel; string _note = ""; bool _confirmRebirth, _confirmReset;
     readonly Border _back; readonly ContentControl _body = new() { Focusable = false }; readonly Lives _live = new(); double _t; ScrollViewer? _scroll;
     public IntPtr Hwnd;
@@ -137,7 +137,7 @@ sealed partial class Panel : Window
         double off = _scroll?.VerticalOffset ?? 0; Ui.Paper = false; _rev = G.Rev; _live.Clear(); _anim.Clear(); _soft.Clear(); _spots.Clear(); _tiles.Clear(); _field.Children.Clear(); if (_drag != null) EndDrag(); Ui.Show(_tab); _todo = Todos();
         Shell(); bool tree = _tab == 0 && _sub == 1; Action? paint = tree ? null : _tab switch { Ui.Camp => () => Scene.Camp(_wb, S, _clock, _hot), 0 => () => Scene.Stand(_wb, S, _hero, _clock, Data.Classes[_hero].UnlockStage <= S.BestStage), _ => null };
         if (paint != null) { paint(); _scene.Source = _wb; _soft.Add(_ => paint()); } else _scene.Source = Scene.Room(tree ? "holz" : Ui.Place);
-        var page = _tab switch { 0 => Heroes(), 1 => Bag(), 2 => World(), 3 => DungeonPage(), 4 => QuestPage(), 5 => FamePage(), 6 => PetsPage(), 7 => Training(), 8 => Focus_(), 9 => Achievements(), 11 => StarPage(), 12 => ForgePage(), 13 => WorldPage(), 14 => TrialPage(), 16 => ReportPage(), 17 => TripPage(), Ui.Camp => CampPage(), _ => Options() };
+        var page = _tab switch { 0 => Heroes(), 1 => Bag(), 2 => World(), 3 => DungeonPage(), 4 => QuestPage(), 5 => FamePage(), 6 => PetsPage(), 7 => Training(), 8 => Focus_(), 9 => Achievements(), 11 => StarPage(), 12 => ForgePage(), 13 => WorldPage(), 14 => TrialPage(), 16 => ReportPage(), 17 => TripPage(), 18 => GemPage(), Ui.Camp => CampPage(), _ => Options() };
         Ui.Paper = false; if (page != null) page.Margin = new Thickness(20, 4, 20, 8); _body.Content = page; if (off > 0 && !_treeJump) _scroll?.ScrollToVerticalOffset(off); _treeJump = false;
     }
     DispatcherTimer? _tidy;
@@ -202,7 +202,7 @@ sealed partial class Panel : Window
         if (i != null)
         {
             TextBlock Mark(string s, Brush c, double fs) => new() { Text = s, FontSize = fs, FontWeight = FontWeights.Bold, Foreground = c }; void Put(UIElement e, HorizontalAlignment ha) => g.Children.Add(new Border { Child = e, Background = B(0xD00E0A07), CornerRadius = new CornerRadius(3), Padding = new Thickness(3, 0, 3, 1), HorizontalAlignment = ha, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(5) });
-            if (i.Gems.Count > 0) { var st = H(); foreach (int q in i.Gems) st.Children.Add(Pic(Sprites.GemIcon(q / 100), 1)); g.Children.Add(new Border { Child = st, Background = B(0xD00E0A07), Padding = new Thickness(1), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = size < 56 ? VerticalAlignment.Top : VerticalAlignment.Bottom, Margin = new Thickness(5) }); }
+            if (i.Gems.Count > 0) { var st = H(); foreach (int q in i.Gems) st.Children.Add(Pic(Sprites.GemIcon(Jewel.Kind(q)), 1)); g.Children.Add(new Border { Child = st, Background = B(0xD00E0A07), Padding = new Thickness(1), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = size < 56 ? VerticalAlignment.Top : VerticalAlignment.Bottom, Margin = new Thickness(5) }); }
             if (up) Put(Mark("▲", Good, 12), HorizontalAlignment.Right); else if (i.New && owner < 0) g.Children.Add(new Border { Width = 8, Height = 8, Background = Accent, CornerRadius = new CornerRadius(4), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(6) }); if (owner >= 0) Put(Bust(owner, 0, 1), HorizontalAlignment.Left);
         }
         else if (up) g.Children.Add(new Border { Child = new TextBlock { Text = "▲", FontSize = 12, FontWeight = FontWeights.Bold, Foreground = Good }, Background = B(0xD00E0A07), Padding = new Thickness(3, 0, 3, 1), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(5) });
@@ -224,7 +224,7 @@ sealed partial class Panel : Window
         if (i.Atk > 0) p.Children.Add(Row("Angriff", "+" + Fmt.N(i.Atk))); if (i.Hp > 0) p.Children.Add(Row("Leben", "+" + Fmt.N(i.Hp))); if (i.Def > 0) p.Children.Add(Row("Rüstung", "+" + Fmt.N(i.Def)));
         foreach (var a in i.Affixes) p.Children.Add(Row(Data.Stats[(int)a.Stat].Name, $"+{Num(a.Value)} %", Accent)); GemLines(p, i); if (i.Power >= 0) p.Children.Add(T($"{Data.Powers[i.Power].Name}: {Data.Powers[i.Power].Desc}", 12, Shine, false, 6)); if (i.Set >= 0) p.Children.Add(T("Set: " + Data.Sets[i.Set].Name, 12, Good, true, 6));
     }
-    static void GemLines(StackPanel p, Item i) { foreach (int q in i.Gems) { var d = Data.Gems[q / 100]; p.Children.Add(Row($"{d.Name} {q % 100}: {Data.Stats[(int)d.Stat].Name}", $"+{Num(Data.InlayBonus(q))} %", B(Sprites.Mix(d.Color, 0xFFFFFFFF, .3)))); } }
+    static void GemLines(StackPanel p, Item i) { foreach (int q in i.Gems) p.Children.Add(Row(Jewel.Title(q), Jewel.Tell(q, Jewel.PlaceOf(i.Slot)), B(Sprites.Mix(Jewel.Color(Jewel.Kind(q)), 0xFFFFFFFF, .3)))); }
     static string SetText(SetDef d, int n) => $"2 Teile: +{Num(d.V2)} % {Data.Stats[(int)d.S2].Name}\n4 Teile: +{Num(d.V4)} % {Data.Stats[(int)d.S4].Name}\n6 Teile: {Data.Powers[d.Power].Name}";
 
     // ---------- Helden ----------
@@ -264,18 +264,10 @@ sealed partial class Panel : Window
         }
         return V(g, T(can ? "Die Superfähigkeit lädt sich im Kampf auf und löst von selbst aus. Wechseln kostet nichts, alle 25 Level wird sie stärker." : $"Ab Level {Ways.From} wählst du einen Weg: neues Aussehen, dauerhafte Werte und eine Superfähigkeit. {c.Name} ist Level {h.Level}.", 12, Dim, false, 2));
     }
-    int _gemSlot;
     FrameworkElement Gems(HeroSave h)
     {
-        var row = H();
-        for (int i = 0; i < 4; i++)
-        {
-            int k = i, q = h.Gems[i]; bool op = i < h.GemSlots; var b = Btn(q > 0 ? V(Pic(Sprites.GemIcon(q / 100), 3), T($"Stufe {q % 100}", 11, Dim)) : T(op ? "Leer" : $"Level {Data.GemSlots[i]}", 12, Dim), () => Do(() => { if (_gemSlot == k && q > 0) G.SetGem(h, k, 0); _gemSlot = k; }), _gemSlot == i && op, op, 10); b.Width = 78; b.Height = 78; b.Padding = new Thickness(2); b.Margin = new Thickness(0, 0, 8, 0); if (q > 0) b.ToolTip = $"{Data.Gems[q / 100].Name}: +{Num(Data.GemBonus(q / 100, q % 100))} % {Data.Stats[(int)Data.Gems[q / 100].Stat].Name}. Erneut klicken zum Entfernen."; row.Children.Add(b);
-        }
-        var bag = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) }; foreach (var (k, n) in S.Gems.OrderByDescending(x => x.Key % 100).ThenBy(x => x.Key)) { int key = k; var gd = Data.Gems[k / 100]; var b = Btn(V(Pic(Sprites.GemIcon(k / 100), 2), T($"St. {k % 100}  ×{n}", 11, Dim)), () => Do(() => G.SetGem(h, _gemSlot, key)), false, _gemSlot < h.GemSlots, 9); b.Padding = new Thickness(7, 5, 7, 4); b.Margin = new Thickness(0, 0, 6, 6); b.ToolTip = $"{gd.Name}: +{Num(Data.GemBonus(k / 100, k % 100))} % {Data.Stats[(int)gd.Stat].Name}"; bag.Children.Add(b); }
-        var act = H(Look(Btn("Beste einsetzen", () => Do(G.AutoGems)), Violet, IcGem), Pad(Look(Btn(S.Has("fuse") ? "Je 2 verschmelzen" : "Je 3 verschmelzen", () => Do(() => G.MergeGems())), Violet, IcFuse), 6)); act.Margin = new Thickness(0, 10, 0, 0);
-        if (S.Gems.Count == 0 && h.Gems.All(q => q == 0)) return V(row, T("Hier kommen später Edelsteine hinein. Im Moment gibt es nichts zu tun.", 14, Txt, true, 10), T($"Der erste Platz öffnet sich mit Level {Data.GemSlots[0]}. Edelsteine findest du in der Kristallhöhle, im Turm und als Belohnung für Aufträge.", 13, Dim, false, 4));
-        return V(row, T($"Wähle eine Fassung und dann einen Edelstein. Auch Ausrüstung hat Fassungen, ab der Seltenheit {Data.Rarities[2]}: Teil anklicken, dann „Edelsteine“.", 12, Dim, false, 8), S.Gems.Count > 0 ? bag : T("Noch keine Edelsteine im Vorrat. Es gibt sie in der Kristallhöhle, im Turm und für Aufträge.", 13, Dim, false, 8), act);
+        var p = new StackPanel(); for (int i = 0; i < 4; i++) { int q = h.Gems[i]; bool op = i < h.GemSlots; var ic = new Border { Width = 46, Height = 46, Background = B(Ui.Row), Child = q > 0 ? Pic(Sprites.GemIcon(Jewel.Kind(q)), 2) : null, Opacity = op ? 1 : .5 }; var t = q > 0 ? V(T(Jewel.Title(q), 15, Txt, true), T(Jewel.Tell(q, Nook.Hero), 13, Txt)) : V(T(op ? "Leere Fassung" : $"Öffnet sich mit Level {Data.GemSlots[i]}", 14, Dim)); t.VerticalAlignment = VerticalAlignment.Center; var r = Cols(11, (Px(46), ic), (Star(), t)); r.Margin = new Thickness(0, 0, 0, 5); p.Children.Add(r); }
+        int inGear = h.Gear.Sum(g => g?.Gems.Count ?? 0); if (inGear > 0) p.Children.Add(T($"Dazu {Count(inGear, "Stein", "Steine")} in der Ausrüstung.", 13, Dim)); bool op2 = Data.Open(S, "Edelsteine"); var b = Look(Btn("Zur Edelsteintasche", () => { _gemHero = h.Cls; _gem = 0; _gemAt = null; ShowTab(18); }, false, op2), Violet, IcGem); b.HorizontalAlignment = HorizontalAlignment.Left; b.Margin = new Thickness(0, 7, 0, 0); if (!op2) { b.ToolTip = $"Ab Stufe {Data.StageName(Data.Opens("Edelsteine"))}"; ToolTipService.SetShowOnDisabled(b, true); } p.Children.Add(b); return p;
     }
     FrameworkElement Skins(HeroSave h)
     {
@@ -380,15 +372,15 @@ sealed partial class Panel : Window
         if (_inlay >= n) _inlay = 0; var row = H(); row.Margin = new Thickness(0, 6, 0, 0);
         for (int k = 0; k < n; k++)
         {
-            int at = k, q = k < i.Gems.Count ? i.Gems[k] : 0; var b = Btn(q > 0 ? V(Pic(Sprites.GemIcon(q / 100), 3), Center(T($"Stufe {q % 100}", 11, Dim))) : T("Leer", 12, Dim), () => Do(() => { if (_inlay == at && q > 0) G.Unlay(i, at); _inlay = at; }), _inlay == k); b.Width = b.Height = 78; b.Padding = new Thickness(2); b.Margin = new Thickness(0, 0, 8, 0); AutomationProperties.SetName(b, $"Fassung {k + 1}");
-            if (q > 0) b.ToolTip = $"{Data.Gems[q / 100].Name}: +{Num(Data.InlayBonus(q))} % {Data.Stats[(int)Data.Gems[q / 100].Stat].Name}. Gewählte Fassung noch einmal klicken: Stein herausnehmen."; row.Children.Add(b);
+            int at = k, q = k < i.Gems.Count ? i.Gems[k] : 0; var b = Btn(q > 0 ? V(Pic(Sprites.GemIcon(Jewel.Kind(q)), 3), Center(T($"Stufe {Jewel.Level(q)}", 11, Dim))) : T("Leer", 12, Dim), () => Do(() => { if (_inlay == at && q > 0) G.Unlay(i, at); _inlay = at; }), _inlay == k); b.Width = b.Height = 78; b.Padding = new Thickness(2); b.Margin = new Thickness(0, 0, 8, 0); AutomationProperties.SetName(b, $"Fassung {k + 1}");
+            if (q > 0) b.ToolTip = $"{Jewel.Title(q)}: {Jewel.Tell(q, Jewel.PlaceOf(i.Slot))}. Gewählte Fassung noch einmal klicken: Stein herausnehmen."; row.Children.Add(b);
         }
-        p.Children.Add(row); GemLines(p, i); p.Children.Add(T("In Ausrüstung wirkt ein Stein mit halber Kraft, jede Art passt einmal in jedes Teil. Herausnehmen kostet nichts, und beim Zerlegen bekommst du ihn zurück.", 12, Dim, false, 8));
+        p.Children.Add(row); GemLines(p, i); p.Children.Add(T("In Waffe, Schutz und Schmuck wirkt ein Stein verschieden. Jede Art passt einmal in jedes Teil. Herausnehmen kostet nichts, und beim Zerlegen bekommst du ihn zurück.", 12, Dim, false, 8));
         p.Children.Add(T("Dein Vorrat", 13, Txt, true, 12)); if (S.Gems.Count == 0) { p.Children.Add(T("Leer. Edelsteine gibt es in der Kristallhöhle, im Turm, bei Kobolden und für Aufträge.", 12, Dim)); return; }
-        var bag = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) }; foreach (var (k, c) in S.Gems.OrderByDescending(x => x.Key % 100).ThenBy(x => x.Key))
+        var bag = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) }; foreach (var (k, c) in S.Gems.Where(x => !Jewel.Boss(x.Key)).OrderByDescending(x => Jewel.Level(x.Key)).ThenBy(x => x.Key))
         {
-            int key = k; bool twice = i.Gems.Where((_, m) => m != _inlay).Any(g => g / 100 == k / 100); var d = Data.Gems[k / 100]; var b = Btn(V(Pic(Sprites.GemIcon(k / 100), 2), Center(T($"St. {k % 100}  ×{c}", 11, Dim))), () => Do(() => { if (G.Inlay(i, _inlay, key) && i.Gems.Count < n) _inlay = i.Gems.Count; }), false, !twice); b.Padding = new Thickness(7, 5, 7, 6); b.Margin = new Thickness(0, 0, 6, 6);
-            b.ToolTip = $"{d.Name}: +{Num(Data.InlayBonus(k))} % {Data.Stats[(int)d.Stat].Name}" + (twice ? "\nSteckt schon in diesem Teil." : ""); ToolTipService.SetShowOnDisabled(b, true); AutomationProperties.SetName(b, $"Stein: {d.Name} {k % 100}"); bag.Children.Add(b);
+            int key = k; bool twice = Game.Clash(i.Gems.Where((_, m) => m != _inlay), k); var b = Btn(V(Pic(Sprites.GemIcon(Jewel.Kind(k)), 2), Center(T($"St. {Jewel.Level(k)}  ×{c}", 11, Dim))), () => Do(() => { if (G.Inlay(i, _inlay, key) && i.Gems.Count < n) _inlay = i.Gems.Count; }), false, !twice); b.Padding = new Thickness(7, 5, 7, 6); b.Margin = new Thickness(0, 0, 6, 6);
+            b.ToolTip = $"{Jewel.Title(k)}: {Jewel.Tell(k, Jewel.PlaceOf(i.Slot))}" + (twice ? "\nSteckt schon in diesem Teil." : ""); ToolTipService.SetShowOnDisabled(b, true); AutomationProperties.SetName(b, $"Stein: {Jewel.Title(k)}"); bag.Children.Add(b);
         }
         p.Children.Add(bag); var best = Look(Btn("Beste einsetzen", () => Do(() => G.InlayBest(i))), Violet, IcGem); best.HorizontalAlignment = HorizontalAlignment.Left; best.Margin = new Thickness(0, 6, 0, 0); p.Children.Add(best);
     }

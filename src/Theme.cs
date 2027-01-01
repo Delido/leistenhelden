@@ -22,7 +22,7 @@ static class Ui
     /// <summary>Nummer der Startseite in Panel.Tabs</summary>
     public const int Camp = 15;
     /// <summary>Hintergrund je Seite, gemalt in Scene</summary>
-    static readonly string[] Places = ["podest", "zelt", "holz", "stein", "holz", "holz", "wiese", "wiese", "holz", "holz", "holz", "himmel", "stein", "stein", "stein", "lager", "holz", "holz"];
+    static readonly string[] Places = ["podest", "zelt", "holz", "stein", "holz", "holz", "wiese", "wiese", "holz", "holz", "holz", "himmel", "stein", "stein", "stein", "lager", "holz", "holz", "stein"];
     public static string Place => Places[_page]; static int _page = Camp;
     /// <summary>Holz, Stein oder Nachthimmel: die Tafeln passen zum Ort. Bunt sind sonst nur Dinge, bei denen Farbe etwas bedeutet.</summary>
     static uint Base => Paper ? 0xFFEAD3A0 : Place switch { "stein" => 0xFF343240, "himmel" => 0xFF23224E, _ => 0xFF3C2A2E };
@@ -32,7 +32,7 @@ static class Ui
     public readonly struct Mode : IDisposable { readonly bool _was, _tip; public Mode(bool paper, bool tip = false) { _was = Paper; _tip = Tip; Paper = paper; Tip = tip; } public void Dispose() { Paper = _was; Tip = _tip; } }
     public static readonly Area[] Areas =
     [
-        new("Gruppe", "", 2, [0, 1]), new("Abenteuer", "", 0, [2, 3, 14, 13, 8, 16]), new("Stärker werden", "", 3, [7, 11, 12, 6, 5]), new("Aufträge", "", 7, [4, 17, 9]), new("Optionen", "", 1, [10]), new("Lager", "", 0, [Camp]),
+        new("Gruppe", "", 2, [0, 1, 18]), new("Abenteuer", "", 0, [2, 3, 14, 13, 8, 16]), new("Stärker werden", "", 3, [7, 11, 12, 6, 5]), new("Aufträge", "", 7, [4, 17, 9]), new("Optionen", "", 1, [10]), new("Lager", "", 0, [Camp]),
     ];
     /// <summary>Name und ein Satz je Seite, in der Reihenfolge von Panel.Tabs</summary>
     static readonly (string Name, string Hint)[] Pages =
@@ -40,7 +40,7 @@ static class Ui
         ("Helden", "Wer kämpft, und wie? Wähle einen Helden aus der Reihe."), ("Ausrüstung", "Zieh ein Teil aus dem Beutel auf einen Platz, oder klick es an."), ("Weltkarte", "Wohin soll die Reise gehen?"), ("Dungeons", "Jeder Besuch kostet einen Schlüssel."),
         ("Ziele und Händler", "Hol dir Belohnungen ab und sieh nach, was der Händler dabeihat."), ("Ruhm", "Tausche Ruhm gegen Freischaltungen, die für immer bleiben."), ("Tiere", "Ein Tier begleitet euch und hilft der ganzen Gruppe."), ("Training", "Gib Gold aus und werde dauerhaft stärker."),
         ("Fokus", "Arbeite in Ruhe, deine Helden sind solange unterwegs."), ("Erfolge", "Jeder Erfolg gibt dauerhaft 1 % Angriff."), ("Optionen", "Stell das Spiel so ein, wie es dir passt."), ("Sterne", "Ein Himmel für alle Helden. Was hier leuchtet, bleibt für immer."),
-        ("Schmiede", "Aus Material wird Ausrüstung, und einen Wert bestimmst du selbst."), ("Weltboss", "Ein Riese pro Tag. Gemeinsam bringt ihr ihn zu Fall."), ("Wochenprüfung", "Jede Woche eine neue Regel. Wer passt diesmal in die Gruppe?"), ("Heldenlager", ""), ("Kampfbericht", "Wer macht den Schaden, wer heilt, und wer steckt ein?"), ("Botengänge", "Helden von der Ersatzbank holen dir, was fehlt."),
+        ("Schmiede", "Aus Material wird Ausrüstung, und einen Wert bestimmst du selbst."), ("Weltboss", "Ein Riese pro Tag. Gemeinsam bringt ihr ihn zu Fall."), ("Wochenprüfung", "Jede Woche eine neue Regel. Wer passt diesmal in die Gruppe?"), ("Heldenlager", ""), ("Kampfbericht", "Wer macht den Schaden, wer heilt, und wer steckt ein?"), ("Botengänge", "Helden von der Ersatzbank holen dir, was fehlt."), ("Edelsteine", "Derselbe Stein wirkt überall anders. Wo steckt er am besten?"),
     ];
     public static string Name(int page) => Pages[page].Name; public static string Hint(int page) => Pages[page].Hint;
     public static void Show(int page) { _page = page; Cur = Areas[Of(page)] with { Name = Pages[page].Name, Hint = Pages[page].Hint }; }
@@ -92,7 +92,7 @@ sealed partial class Panel
     // ---------- Rahmen: Schilder oben, Schnellzugriff unten, dahinter der Ort ----------
     readonly ContentControl _head = new() { Focusable = false, Height = 78 }, _foot = new() { Focusable = false, Height = 82 }; readonly TextBlock[] _purse = new TextBlock[4]; readonly Image _scene = new() { Stretch = Stretch.Fill }; readonly System.Windows.Controls.Canvas _field = new();
     readonly WriteableBitmap _wb = new(Scene.W, Scene.H, 96, 96, PixelFormats.Bgr32, null); readonly int[] _last = new int[6];   // zuletzt offene Seite je Bereich
-    static readonly (string Name, int[] Pages)[] Quick = [("Helden", [0]), ("Beute", [1]), ("Training", [7, 6, 5]), ("Sterne", [11]), ("Schmiede", [12]), ("Abenteuer", [2, 3, 14, 13, 8, 16]), ("Aufträge", [4, 17, 9]), ("Optionen", [10])];
+    static readonly (string Name, int[] Pages)[] Quick = [("Helden", [0]), ("Beute", [1, 18]), ("Training", [7, 6, 5]), ("Sterne", [11]), ("Schmiede", [12]), ("Abenteuer", [2, 3, 14, 13, 8, 16]), ("Aufträge", [4, 17, 9]), ("Optionen", [10])];
     static string? LockTip(IEnumerable<int> pages) => Data.Features.Where(f => pages.Any(p => Tabs[p] == f.Tab)).OrderBy(f => f.Stage).FirstOrDefault() is { Tab: not null } lf ? $"Ab Stufe {Data.StageName(lf.Stage)}: {lf.Hint}" : null;
     void Shell()
     {

@@ -61,7 +61,7 @@ static class Sprites
     public static Sprite Small(string grid, uint c) => Get($"y{grid}.{c}", () => Parse(grid, [Mix(c, 0xFFFFFFFF, .25), c, Mix(c, 0xFF000000, .4)]));
     static Sprite Fixed(int w, int h, uint[] p) => new() { W = w, H = h, GW = w, Px = p, Make = k => Zoom(p, w, h, k) };
     public static Sprite Once(string key, int w, int h, uint[] px) => Get(key, () => Fixed(w, h, px));
-    public static Sprite GemIcon(int type) => Get($"g{type}", () => Fixed(Loot.GemN, Loot.GemN, Loot.Gem(type, Data.Gems[type].Color)));
+    public static Sprite GemIcon(int type) => Get($"g{type}", () => Fixed(Loot.GemN, Loot.GemN, Loot.Gem(type, Jewel.Color(type))));
     static readonly Dictionary<string, Sprite> Cache = new();
 
     public static uint Mix(uint a, uint b, double t)

@@ -9,7 +9,7 @@ namespace Leistenhelden;
 sealed class Affix { public Stat Stat; public double Value; }
 sealed class Item
 {
-    public Slot Slot; public int Cls, Shape, Mat, Level, Rarity, Power = -1; public List<Affix> Affixes = new(); public bool Locked, New = true; [System.Text.Json.Serialization.JsonIgnore] public string By = "";   /* nur für Messungen: woher das Teil seine Seltenheit hat */ public int Rerolls, Set = -1; public List<int> Gems = new();   // eingesetzte Edelsteine, Art * 100 + Stufe
+    public Slot Slot; public int Cls, Shape, Mat, Level, Rarity, Power = -1; public List<Affix> Affixes = new(); public bool Locked, New = true; [System.Text.Json.Serialization.JsonIgnore] public string By = "";   /* nur für Messungen: woher das Teil seine Seltenheit hat */ public int Rerolls, Set = -1; public List<int> Gems = new();   // eingesetzte Edelsteine, siehe Jewel
     // Grundwerte skalieren wie die Monster, Seltenheit legt obendrauf
     double Main => Data.Scale(Level) * Data.RarityMul[Rarity] * (1 + Shape * .03);
     public double Atk => Slot switch { Slot.Waffe => 5 * Main, Slot.Handschuhe => 1.2 * Main, Slot.Ring => 1.5 * Main, Slot.Amulett => 1 * Main, _ => 0 };
@@ -19,7 +19,7 @@ sealed class Item
 }
 sealed class HeroSave
 {
-    public int Cls, Level = 1; public double Xp; public int[] Skills = [1, 0, 0, 0]; public Item?[] Gear = new Item?[7]; public int[] Tree = new int[Leistenhelden.Tree.Count]; public int Skin; public int[] Gems = new int[4];   // Edelstein = Art * 100 + Stufe, 0 = leer
+    public int Cls, Level = 1; public double Xp; public int[] Skills = [1, 0, 0, 0]; public Item?[] Gear = new Item?[7]; public int[] Tree = new int[Leistenhelden.Tree.Count]; public int Skin; public int[] Gems = new int[4];   // siehe Jewel, 0 = leer
     public int Path; public int Look => Skin + Path * 10; public int TreePoints => Math.Max(0, Level - Tree.Sum());
     public int GemSlots => Data.GemSlots.Count(l => Level >= l);
     public int Points => Math.Max(0, Level - Skills.Sum());
@@ -37,7 +37,7 @@ sealed class Save
     public double Gold, Dust, TotalGold, Kernels, GoldRate, XpRate, FocusLeft;
     public long Kills, Bosses, ItemsFound, Rolls, Fusions, ChestsClicked, FocusDone; public double PlaySeconds;
     public List<HeroSave> Heroes = new(); public List<int> Party = [0, 1]; public List<Item> Bag = new(); public int[] Upgrades = new int[6]; public int[] Pets = new int[6]; public int Pet = -1;
-    public int Keys = 3, KeyEscrow, Tower, AutoDungeon = -1, BestGem; public double KeyTime; public int[] Dungeon = new int[6]; public Dictionary<int, int> Gems = new(); public List<Quest> Quests = new();
+    public int Keys = 3, KeyEscrow, Tower, AutoDungeon = -1, BestGem; public double KeyTime; public int[] Dungeon = new int[6]; public Dictionary<int, int> Gems = new(); public int GemWish = -1; public List<Quest> Quests = new();
     public int[] Stars = new int[Leistenhelden.Stars.Count]; public int StarTotal => BestStage + BestStage / 5 + Achieved.Count + Tower / 2; public int StarPoints => Math.Max(0, StarTotal - Stars.Sum()); public double Fame; public int FameStage; public HashSet<string> Owned = new(); public bool Has(string u) => Owned.Contains(u); public int BagTree => Math.Min(140, Heroes.Sum(Leistenhelden.Tree.BagOf)); public int BagFame => (Has("bag1") ? 50 : 0) + (Has("bag2") ? 100 : 0); public int BagSize => 60 + BagTree + BagFame;
     /// <summary>Wurde der Beutel kleiner als sein Inhalt, bleibt der Inhalt trotzdem liegen, bis er von selbst weniger wird</summary>
     public int BagKeep; public void KeepBag() { if (Bag.Count > BagSize) BagKeep = Bag.Count; } public int KeyMax => Has("keys") ? 20 : 10;
@@ -87,10 +87,12 @@ sealed class Save
 sealed class HeroStats
 {
     public double Atk, Hp, Def, Crit = 5, CritDmg = 50, Speed = 1, Leech, Dodge, Cdr, Gold, Magic, Xp, Boss; public HashSet<int> Powers = new();
+    /// <summary>Eigene Wirkungen der Edelsteine in Prozent, ab Charm.Ember: Brand, Angeschlagene, Schutz, Schild, Dornen. HitX und HoldX schätzen, was das im Kampf wert ist.</summary>
+    public double[] Own = new double[5]; public double HitX => 1 + Own[0] * .004 + Own[1] * .003 + Own[4] * .0003; public double HoldX => (1 + Math.Min(50, Own[2]) * .005) * (1 + Math.Min(60, Own[3]) * .006);
     /// <summary>Skillbaum: Veränderungen und Verstärkung je Fähigkeit, Path = am weitesten ausgebauter Pfad oder -1</summary>
     public uint[] Mods = new uint[3]; public double[] Boost = new double[3]; public int Path = -1, Fast; public bool Way; double TreeScore => (Way ? 1.2 : 1) + Mods.Sum(m => System.Numerics.BitOperations.PopCount(m)) * .05 + Boost.Sum() * .15;
-    public double Score => Atk * Speed * (1 + Math.Min(Crit, 100) / 100 * CritDmg / 100) * (1 + Cdr / 250) * (1 + Boss / 300) * (1 + Powers.Sum(p => Data.PowerWorth[p])) * TreeScore
-        * Math.Sqrt(Hp * (1 + Def / 30 / Math.Max(1, Hp / 150)) * (1 + Leech / 20) / (1 - Dodge / 100)) * (1 + (Gold + Magic + Xp) / 1500);
+    public double Score => Atk * Speed * (1 + Math.Min(Crit, 100) / 100 * CritDmg / 100) * (1 + Cdr / 250) * (1 + Boss / 300) * (1 + Powers.Sum(p => Data.PowerWorth[p])) * TreeScore * HitX
+        * Math.Sqrt(HoldX * Hp * (1 + Def / 30 / Math.Max(1, Hp / 150)) * (1 + Leech / 20) / (1 - Dodge / 100)) * (1 + (Gold + Magic + Xp) / 1500);
 
     public static HeroStats Of(Save s, HeroSave h, Item? swap = null)
     {
@@ -98,14 +100,14 @@ sealed class HeroStats
         for (int i = 0; i < 7; i++)
         {
             var it = swap != null && (int)swap.Slot == i ? swap : h.Gear[i]; if (it == null) continue;
-            atk += it.Atk; hp += it.Hp; def += it.Def; foreach (var a in it.Affixes) add[(int)a.Stat] += a.Value; foreach (int g in it.Gems) add[(int)Data.Gems[g / 100].Stat] += Data.InlayBonus(g); if (it.Power >= 0) r.Powers.Add(it.Power); if (it.Set >= 0) sets[it.Set]++;
+            atk += it.Atk; hp += it.Hp; def += it.Def; foreach (var a in it.Affixes) add[(int)a.Stat] += a.Value; foreach (int g in it.Gems) Jewel.Apply(g, Jewel.PlaceOf((Slot)i), add, r.Own); if (it.Power >= 0) r.Powers.Add(it.Power); if (it.Set >= 0) sets[it.Set]++;
         }
         for (int i = 0; i < 4; i++) if (c.Skills[i].Kind == Kind.Passive) add[(int)c.Skills[i].Stat] += c.Skills[i].Power * h.Skills[i];
         if (s.Pet >= 0 && s.Pets[s.Pet] > 0) add[(int)Data.Pets[s.Pet].Stat] += Data.PetBonus(s.Pet, s.Pets[s.Pet]);
         if (s.Has("pets")) for (int i = 0; i < 6; i++) if (i != s.Pet && s.Pets[i] > 0) add[(int)Data.Pets[i].Stat] += Data.PetBonus(i, s.Pets[i]) * .25;
         for (int i = 0; i < 8; i++) { var d = Data.Sets[i]; if (sets[i] >= 2) add[(int)d.S2] += d.V2; if (sets[i] >= 4) add[(int)d.S4] += d.V4; if (sets[i] >= 6) r.Powers.Add(d.Power); }
         if (h.Path > 0) foreach (var (ws, wv) in Ways.Of(h.Cls, h.Path).Stats) add[(int)ws] += wv; for (int i = 0; i < 7; i++) add[(int)Titans.All[i].Stat] += Titans.All[i].Per * s.Relics[i]; Stars.Apply(s, add); Tree.Apply(h, r, add);
-        foreach (int g in h.Gems) if (g > 0) add[(int)Data.Gems[g / 100].Stat] += Data.GemBonus(g / 100, g % 100);
+        foreach (int g in h.Gems) if (g > 0) Jewel.Apply(g, Nook.Hero, add, r.Own);
         double lvl = Math.Pow(1.022, h.Level - 1) * (1 + .03 * (h.Level - 1)), ker = 1 + s.Kernels * .05, ach = (1 + s.Achieved.Count * .01) * (1 + s.Tower * .01) * (1 + s.Seals * Trials.PerSeal / 100);
         r.Atk = atk * c.Atk * lvl * ker * ach * (1 + add[0] / 100) * (1 + s.Upgrades[0] * .04);
         r.Hp = hp * c.Hp * lvl * ker * (1 + s.Tower * .01) * (1 + s.Seals * Trials.PerSeal / 100) * (1 + add[1] / 100) * (1 + s.Upgrades[1] * .04);

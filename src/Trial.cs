@@ -72,7 +72,7 @@ sealed partial class Game
             h.Gear[s] = had;
         }
         // Auch Edelsteine darf er leihen
-        h.Gems = [.. own.Gems]; foreach (var o in S.Heroes) for (int i = 0; i < h.Gems.Length; i++) if (i < h.GemSlots && o.Cls != cls && o.Gems[i] > 0) { double was = HeroStats.Of(S, h).Score; int had = h.Gems[i]; h.Gems[i] = o.Gems[i]; if (HeroStats.Of(S, h).Score <= was) h.Gems[i] = had; }
+        h.Gems = [.. own.Gems]; foreach (var o in S.Heroes) for (int i = 0; i < h.Gems.Length; i++) if (i < h.GemSlots && o.Cls != cls && o.Gems[i] > 0 && !Clash(h.Gems.Where((_, q) => q != i), o.Gems[i])) { double was = HeroStats.Of(S, h).Score; int had = h.Gems[i]; h.Gems[i] = o.Gems[i]; if (HeroStats.Of(S, h).Score <= was) h.Gems[i] = had; }
         return h;
     }
     public bool EnterTrial()

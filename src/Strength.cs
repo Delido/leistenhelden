@@ -9,8 +9,8 @@ static class Strength
 {
     /// <summary>Schaden zählt doppelt so viel wie Zähigkeit, denn die meisten Kämpfe scheitern an der Zeit</summary>
     const double Weight = .67;
-    static double Hits(HeroStats r) => r.Atk * r.Speed * (1 + Math.Min(r.Crit, 100) / 100 * r.CritDmg / 100) * (1 + r.Cdr / 250) * (1 + r.Powers.Sum(p => Data.PowerWorth[p]));
-    static double Holds(HeroStats r, int cls) => r.Hp * (1 + r.Def / 30 / Math.Max(1, r.Hp / 150)) / Data.Guard(cls) / (1 - r.Dodge / 100);
+    static double Hits(HeroStats r) => r.Atk * r.Speed * (1 + Math.Min(r.Crit, 100) / 100 * r.CritDmg / 100) * r.HitX * (1 + r.Cdr / 250) * (1 + r.Powers.Sum(p => Data.PowerWorth[p]));
+    static double Holds(HeroStats r, int cls) => r.HoldX * r.Hp * (1 + r.Def / 30 / Math.Max(1, r.Hp / 150)) / Data.Guard(cls) / (1 - r.Dodge / 100);
     static double Mix(double hit, double hold) => Math.Pow(hit, Weight) * Math.Pow(hold, 1 - Weight);
     public static (double Hit, double Hold) Split(Save s, IEnumerable<HeroSave> team) { double a = 0, b = 0; foreach (var h in team) { var r = HeroStats.Of(s, h); a += Hits(r); b += Holds(r, h.Cls); } return (a, b); }
     public static double Of(Save s, IEnumerable<HeroSave> team) { var (a, b) = Split(s, team); return Mix(a, b); }
