@@ -123,3 +123,9 @@ Jeder Boss tritt mit Gebrüll auf. Trefft ihr euch kurz darauf wieder, fällt de
 |---|---|---|
 | **Herz des Nullraums** | 8-5 | **Nullstrahl:** Ein Strahl durchbohrt die ganze Gruppe.<br>**Kristallschild:** Umgibt sich mit einem Schild. |
 | **Root, der erste Administrator** | 8-10 | **Hammer des Root:** Erschüttert den Boden und betäubt alle.<br>**Prozess beenden:** Vernichtender Schlag auf den schwächsten Helden.<br>**Systemwiederherstellung:** Stellt eigenes Leben wieder her. |
+
+## Kampfkraft und Hürden
+
+Die **Kampfkraft** fasst Schaden und Zähigkeit deiner Gruppe in einer Zahl zusammen. Du siehst sie im Heldenlager. Auf der Weltkarte und bei den Dungeons steht, wie viel empfohlen wird: Grün reicht meistens, Gelb wird knapp, Rot ist noch zu schwach.
+
+Ab Stufe 1-10 Schwer ist jeder zehnte Boss eine **Hürde**. Er ist deutlich stärker als alles davor. Dort hängt jede Gruppe eine Weile fest und sammelt: bessere Ausrüstung, Training, Edelsteine und Level.

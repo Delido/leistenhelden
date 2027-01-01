@@ -98,7 +98,7 @@ sealed partial class Panel
     {
         int at = Ui.Of(_tab); _last[at] = _tab; bool camp = _tab == Ui.Camp; var bar = new DockPanel { LastChildFill = false, Margin = new Thickness(20, 16, 20, 0), VerticalAlignment = VerticalAlignment.Top };
         void Left(FrameworkElement e, double gap = 8) { e.Margin = new Thickness(e.Margin.Left, e.Margin.Top, gap, 0); DockPanel.SetDock(e, Dock.Left); bar.Children.Add(e); }
-        if (camp) Left(Px10("Heldenlager", 46, B(0xFFFFE27A), true));
+        if (camp) { Left(Px10("Heldenlager", 46, B(0xFFFFE27A), true), 22); var pw0 = Px10("Kampfkraft " + Fmt.N(Strength.Of(S)), 28, B(0xFFFFF2CC)); pw0.VerticalAlignment = VerticalAlignment.Center; pw0.ToolTip = "So stark ist eure Gruppe: Schaden und Zähigkeit zusammen. Auf der Karte steht, wie viel eine Stufe verlangt."; pw0.Background = Brushes.Transparent; Left(pw0); }
         else
         {
             var back = Btn("‹  Lager", () => ShowTab(Ui.Camp)); back.Height = 46; back.FontSize = 30; AutomationProperties.SetName(back, "Zurück ins Lager"); Left(back, 18); if (Ui.Cur.Pages.Length < 2) Left(Px10(Ui.Cur.Name, 36, B(0xFFFFE27A), true));

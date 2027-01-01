@@ -129,7 +129,7 @@ static unsafe class Wiki
             L($"## {a + 1}. {act.Name}"); L(); L(Img($"welt-{a + 1}", act.Name)); L(); L($"*{Data.Story[a]}*"); L(); L($"**Monster:** {string.Join(", ", act.Mobs.Select(m => m.Name))}"); L(); L($"**Material:** {Smithy.All[a].Name}"); L();
             Table("Boss | Stufe | Fähigkeiten", new[] { (act.MidBoss, 5), (act.Boss, 10) }.Select(b => $"**{b.Item1.Name}** | {a + 1}-{b.Item2} | {string.Join("<br>", BossMoves.Of(b.Item1.Sprite).Select(m => $"**{m.Name}:** {m.Desc}"))}"));
         }
-        Page("Welten-und-Bosse");
+        L("## Kampfkraft und Hürden"); L(); L("Die **Kampfkraft** fasst Schaden und Zähigkeit deiner Gruppe in einer Zahl zusammen. Du siehst sie im Heldenlager. Auf der Weltkarte und bei den Dungeons steht, wie viel empfohlen wird: Grün reicht meistens, Gelb wird knapp, Rot ist noch zu schwach."); L(); L($"Ab Stufe {Stage(Game.Bend + 9)} ist jeder zehnte Boss eine **Hürde**. Er ist deutlich stärker als alles davor. Dort hängt jede Gruppe eine Weile fest und sammelt: bessere Ausrüstung, Training, Edelsteine und Level."); L(); Page("Welten-und-Bosse");
     }
 
     static void Giants()
@@ -139,6 +139,8 @@ static unsafe class Wiki
         L($"- **{Titans.Tries} Anläufe am Tag**, jeder dauert höchstens {N(Titans.Seconds)} Sekunden."); L("- **Dein Schaden bleibt** bis Mitternacht bestehen. Zwischen den Anläufen stärker zu werden lohnt sich also."); L("- **Beute bei 75, 50 und 25 %:** Material, 2 Bossherzen, 1 Schlüssel, Gold und Staub."); L("- **Beim Sieg** gibt es dazu die Trophäe, ein Teil von mindestens epischer Seltenheit, 3 Edelsteine und 3 Ruhm."); L();
         L("## Wer kommt wann?"); L(); for (int i = 0; i < 7; i++) { var t = Titans.All[i]; One($"riese-{i}", Sprites.Boss(t.Boss.Sprite, t.Boss.Hue, t.Boss.Sat, t.Boss.Light, 0), 3); One($"trophaee-{i}", Sprites.Small(t.Grid, t.Color), 6); }
         Table("Tag | Weltboss | Name | Trophäe | Wirkung je Stufe", new[] { 1, 2, 3, 4, 5, 6, 0 }.Select(i => { var t = Titans.All[i]; return $"**{day[i]}** | {Img($"riese-{i}", t.Place.Name, 170)} | {t.Place.Name} | {Img($"trophaee-{i}", t.Relic, 40)}<br>{t.Relic} | +{N(t.Per)} % {St(t.Stat)}"; }));
+        L("## Stärken, Schwächen und die passende Gruppe"); L(); L("Jeder Weltboss ist so stark, wie es zur Kampfkraft deiner Gruppe passt. Du stellst für ihn eine eigene Gruppe auf. Jeder Held bekommt dafür das höchste Level und leiht sich die beste Ausrüstung, auch wer sonst auf der Bank sitzt. Passende Helden machen die ganze Gruppe stärker. Zu schaffen ist er auch ohne sie, es dauert nur länger."); L();
+        Table("Weltboss | Stärke | Schwäche | Es helfen | Bonus je Held", new[] { 1, 2, 3, 4, 5, 6, 0 }.Select(i => $"**{Titans.All[i].Place.Name}** | {Titans.Quirks[i].Bane} | {Titans.Quirks[i].Boon} | {string.Join(", ", Titans.Quirks[i].Best.Select(c => Data.Classes[c].Name))} | +{N(Titans.Help[i] * 100)} %")); L("## Trophäen"); L();
         L("Trophäen gelten für alle Helden, bleiben für immer und steigen mit jedem weiteren Sieg um eine Stufe."); Page("Weltbosse");
     }
 

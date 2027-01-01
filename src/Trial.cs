@@ -71,6 +71,8 @@ sealed partial class Game
             foreach (var o in S.Heroes) if (o.Cls != cls && o.Gear[s] is { } it) { var try_ = it; if (s == 0) try_ = new Item { Slot = it.Slot, Cls = cls, Shape = it.Shape, Mat = it.Mat, Level = it.Level, Rarity = it.Rarity, Power = it.Power, Set = it.Set, Affixes = it.Affixes, Gems = it.Gems }; h.Gear[s] = try_; double q = HeroStats.Of(S, h).Score; if (q > best) { best = q; had = try_; } }
             h.Gear[s] = had;
         }
+        // Auch Edelsteine darf er leihen
+        h.Gems = [.. own.Gems]; foreach (var o in S.Heroes) for (int i = 0; i < h.Gems.Length; i++) if (i < h.GemSlots && o.Cls != cls && o.Gems[i] > 0) { double was = HeroStats.Of(S, h).Score; int had = h.Gems[i]; h.Gems[i] = o.Gems[i]; if (HeroStats.Of(S, h).Score <= was) h.Gems[i] = had; }
         return h;
     }
     public bool EnterTrial()
@@ -115,6 +117,18 @@ sealed partial class Panel
         var name = T((from != null ? $"Mit {(Known(o) ? Data.Classes[o].Name : "???")}: " : "") + b.Name, 13, on ? B(Ui.Lit(b.Color, .3)) : Dim, true); var t = V(name, T(b.Desc, 12, on ? Txt : Dim));
         return new Border { Background = B(Ui.Paper ? Sprites.Mix(Ui.Row, b.Color, on ? .3 : 0) : on ? Sprites.Mix(Ui.Ink, b.Color, .22) : 0x90120E1A), BorderBrush = B(on ? b.Color : Ui.Edge), BorderThickness = new Thickness(3, 0, 0, 0), Padding = new Thickness(8, 4, 8, 5), Margin = new Thickness(0, 5, 0, 0), Child = Cols(8, (GridLength.Auto, pics), (Star(), t)) };
     }
+    /// <summary>Alle Helden in einer Reihe zum An- und Abwählen. best: wer hier besonders hilft, bekommt einen Stern</summary>
+    UniformGrid Picker(List<int> team, int slots, bool inside, uint color, string what, Action<int> choose, int[]? best = null)
+    {
+        var pick = new UniformGrid { Rows = 1 }; var col = B(color); for (int i = 0; i < Data.Classes.Length; i++)
+        {
+            int k = i; var d = Data.Classes[i]; bool un = d.UnlockStage <= S.BestStage, on = team.Contains(i), star = best?.Contains(i) == true; var t = T(un ? d.Name : Data.StageName(d.UnlockStage).Split(' ')[0], d.Name.Length > 8 ? 10 : 11, on ? B(0xFFFFFFFF) : Dim); t.HorizontalAlignment = HorizontalAlignment.Center; t.TextWrapping = TextWrapping.NoWrap;
+            var face = new Grid(); face.Children.Add(Bust(i, S.Heroes[i].Look, 2, un ? on ? 1 : .8 : .15)); if (star) { var st = Pic(Sprites.Small(StarBig, 0xFFFFE27A), 2); st.HorizontalAlignment = HorizontalAlignment.Right; st.VerticalAlignment = VerticalAlignment.Top; face.Children.Add(st); }
+            var b = Btn(V(face, t), () => Do(() => choose(k)), false, un && !inside && (on ? team.Count > 1 : team.Count < slots), 11); b.Padding = new Thickness(2, 4, 2, 3); b.Margin = new Thickness(0, 0, i < 8 ? 5 : 0, 0); b.BorderBrush = on ? col : B(Ui.Edge); b.BorderThickness = new Thickness(on ? 3 : 1); if (on) b.Opacity = 1; else if (un) b.Opacity = .8; AutomationProperties.SetName(b, what + ": " + d.Name);
+            if (!un) b.ToolTip = $"{d.Name} kommt auf Stufe {Data.StageName(d.UnlockStage)} dazu"; else if (!on && team.Count >= slots) { b.ToolTip = (star ? $"{d.Name} passt hier besonders gut. " : "") + "Die Gruppe ist voll. Nimm erst jemanden heraus."; ToolTipService.SetShowOnDisabled(b, true); } else if (star) b.ToolTip = $"{d.Name} passt hier besonders gut"; pick.Children.Add(b);
+        }
+        return pick;
+    }
     FrameworkElement TrialPage()
     {
         if (!G.TrialOpen || S.TrialWeek == 0) return Box(T($"Ab Stufe {Data.StageName(Trials.From)} wartet hier jede Woche eine neue Prüfung.", 15, Txt, true));
@@ -123,11 +137,7 @@ sealed partial class Panel
         var head = new Border { Background = B(0xC00C0A12), Padding = new Thickness(16, 8, 16, 12), Child = V(T(r.Name, 28, col, true), T(r.Desc, 16, B(0xFFFFFFFF), false, 2), T("Tipp: " + r.Tip, 14, Txt, false, 6), until) }; until.Margin = new Thickness(0, 6, 0, 0);
         // Die Gruppe in groß, vorne steht rechts
         var show = H(); show.HorizontalAlignment = HorizontalAlignment.Center; show.VerticalAlignment = VerticalAlignment.Bottom; foreach (int c in team.AsEnumerable().Reverse()) { int k = c; Sprite F(int f) => Wear.Hero(S, k, f); int off = show.Children.Count * 3, z = team.Count > 4 ? 3 : team.Count > 3 ? 4 : 5; var p = Pic(F(0), z); p.VerticalAlignment = VerticalAlignment.Bottom; p.Margin = new Thickness(-13 * z, 0, -13 * z, 0); _soft.Add(n => p.Source = Bmp(F(Fluent.Loop(n + off, 8, S.Set.Smooth, 2)), z)); show.Children.Add(p); }
-        var pick = new UniformGrid { Rows = 1 }; for (int i = 0; i < Data.Classes.Length; i++)
-        {
-            int k = i; var d = Data.Classes[i]; bool un = d.UnlockStage <= S.BestStage, on = team.Contains(i); var t = T(un ? d.Name : Data.StageName(d.UnlockStage).Split(' ')[0], d.Name.Length > 8 ? 10 : 11, on ? B(0xFFFFFFFF) : Dim); t.HorizontalAlignment = HorizontalAlignment.Center; t.TextWrapping = TextWrapping.NoWrap;
-            var b = Btn(V(Bust(i, S.Heroes[i].Look, 2, un ? on ? 1 : .8 : .15), t), () => Do(() => G.PickTrial(k)), false, un && !inside && (on ? team.Count > 1 : team.Count < slots), 11); b.Padding = new Thickness(2, 4, 2, 3); b.Margin = new Thickness(0, 0, i < 8 ? 5 : 0, 0); b.BorderBrush = on ? col : B(Ui.Edge); b.BorderThickness = new Thickness(on ? 3 : 1); if (on) b.Opacity = 1; else if (un) b.Opacity = .8; AutomationProperties.SetName(b, "Prüfung: " + d.Name); if (!un) b.ToolTip = $"{d.Name} kommt auf Stufe {Data.StageName(d.UnlockStage)} dazu"; else if (!on && team.Count >= slots) { b.ToolTip = "Die Gruppe ist voll. Nimm erst jemanden heraus."; ToolTipService.SetShowOnDisabled(b, true); } pick.Children.Add(b);
-        }
+        var pick = Picker(team, slots, inside, r.Color, "Prüfung", c => G.PickTrial(c));
         var go = Btn(inside ? "Prüfung verlassen" : G.Run != null ? "Erst den Dungeon beenden" : S.TrialBest > 0 ? "Weiter prüfen!" : "Prüfung beginnen!", () => { if (inside) Do(G.LeaveRun); else if (G.EnterTrial()) { Refresh(); Hide(); } }, !inside, inside || G.Run == null); go.FontSize = Pt(20); go.Height = 50; go.MinWidth = 260; AutomationProperties.SetName(go, "Prüfung beginnen");
         var info = V(T(S.TrialBest > 0 ? $"Diese Woche: Etage {S.TrialBest}" : "Diese Woche noch kein Versuch", 15, Txt, true), T($"Rekord: Etage {S.TrialRecord}. Versuche kosten nichts.", 13, Dim)); info.VerticalAlignment = VerticalAlignment.Center; info.Margin = new Thickness(18, 0, 0, 0);
         var foot = new Border { Background = B(0xD00C0A12), Padding = new Thickness(12, 9, 12, 11), Child = V(T(inside ? "Diese Gruppe ist gerade unterwegs" : $"Wer tritt an? {team.Count} von {slots}", 14, Txt, true), Pad(pick, 0, 0, 6), Pad(H(go, info), 0, 0, 11)) };

@@ -38,13 +38,16 @@ sealed partial class Panel
         return new Plate { Child = new Viewbox { Child = cv, Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly }, Padding = new Thickness(10), Unit = 4 };
         static Border Low(int a, double w, double h) => new() { Background = Vista((int)w, (int)h, a, null, a + 20, .3) };
     }
+    /// <summary>Empfohlene Kampfkraft, grün, gelb oder rot, je nachdem, ob die eigene reicht</summary>
+    TextBlock Needs(double own, double need, string what, double size) { double q = own / need; var t = T($"{what} {Fmt.N(need)}: {(q >= 1 ? "reicht" : q >= .6 ? "wird knapp" : "noch zu schwach")}", size, q >= 1 ? Good : q >= .6 ? Shine : Bad, true); t.ToolTip = $"Ihr habt {Fmt.N(own)}, also {q * 100:0} %. Grün reicht meistens. Darunter wird es ein Glücksspiel."; return t; }
     FrameworkElement LandBox(int a)
     {
         var act = Data.Acts[a]; bool seen = S.BestStage >= a * 10; var ban = new Plate { Height = 150, Fill = seen ? Vista(460, 150, a, null, a + 20, .24) : B(Ui.Pit), Unit = 3 }; var p = V(ban, T(seen ? $"Akt {a + 1}: {act.Name}" : $"Akt {a + 1}: ???", 20, null, true, 10), T(seen ? Data.Story[a] : "Noch unerforscht. Kämpft euch bis hierher vor.", 13, Txt, false, 2));
-        p.Children.Add(T("Stufen", 15, null, true, 12)); var row = new UniformGrid { Columns = 5, Margin = new Thickness(0, 5, 0, 0) }; for (int s = 0; s < 10; s++)
+        int goal = Math.Clamp(S.MaxStage, _diff * 80 + a * 10, _diff * 80 + a * 10 + 9); double own = Strength.Of(S); p.Children.Add(T($"Eure Kampfkraft: {Fmt.N(own)}", 15, null, true, 10)); p.Children.Add(Needs(own, Strength.Need(goal), $"Stufe {Data.StageName(goal).Split(' ')[0]} verlangt etwa", 13)); if (Game.IsGate(_diff * 80 + a * 10 + 9)) p.Children.Add(T("Der Boss auf Stufe 10 ist eine Hürde: deutlich stärker als alles davor. Hier müsst ihr eine Weile sammeln.", 12, Dim, false, 1));
+        p.Children.Add(T("Stufen", 15, null, true, 10)); var row = new UniformGrid { Columns = 5, Margin = new Thickness(0, 5, 0, 0) }; for (int s = 0; s < 10; s++)
         {
-            int g = _diff * 80 + a * 10 + s; bool boss = s is 4 or 9; var b = Btn(boss ? $"Boss {s + 1}" : $"{s + 1}", () => Do(() => G.GoTo(g)), S.Stage == g, g <= S.MaxStage, 10); b.Height = 46; b.Margin = new Thickness(0, 0, 6, 6); b.Padding = new Thickness(2, 0, 2, 2); if (S.Stage != g && g <= S.MaxStage && boss) b.Background = Shade(0xFF9A3440);
-            if (boss && seen) { b.ToolTip = BossMoves.Tip(s == 4 ? act.MidBoss : act.Boss); ToolTipService.SetShowOnDisabled(b, true); } AutomationProperties.SetName(b, $"Stufe {a + 1}-{s + 1}"); row.Children.Add(b);
+            int g = _diff * 80 + a * 10 + s; bool boss = s is 4 or 9; var b = Btn(Game.IsGate(g) ? "Hürde" : boss ? $"Boss {s + 1}" : $"{s + 1}", () => Do(() => G.GoTo(g)), S.Stage == g, g <= S.MaxStage, 10); b.Height = 46; b.Margin = new Thickness(0, 0, 6, 6); b.Padding = new Thickness(2, 0, 2, 2); if (S.Stage != g && g <= S.MaxStage && boss) b.Background = Shade(0xFF9A3440);
+            b.ToolTip = $"Empfohlene Kampfkraft: {Fmt.N(Strength.Need(g))}" + (boss && seen ? "\n" + BossMoves.Tip(s == 4 ? act.MidBoss : act.Boss) : ""); ToolTipService.SetShowOnDisabled(b, true); AutomationProperties.SetName(b, $"Stufe {a + 1}-{s + 1}"); row.Children.Add(b);
         }
         p.Children.Add(row); if (seen)
         {

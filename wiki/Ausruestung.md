@@ -13,13 +13,13 @@ Zum Anlegen ziehst du ein Teil aus dem Beutel auf seinen Platz oder machst einen
 | <img src="../bilder/wiki/selten-0.png" width="40" alt="Gewöhnlich"> | **Gewöhnlich** | ×1 | 0 |
 | <img src="../bilder/wiki/selten-1.png" width="40" alt="Ungewöhnlich"> | **Ungewöhnlich** | ×1,15 | 2 |
 | <img src="../bilder/wiki/selten-2.png" width="40" alt="Selten"> | **Selten** | ×1,32 | 2 |
-| <img src="../bilder/wiki/selten-3.png" width="40" alt="Episch"> | **Episch** | ×1,55 | 3 |
-| <img src="../bilder/wiki/selten-4.png" width="40" alt="Legendär"> | **Legendär** | ×1,85 | 3 |
-| <img src="../bilder/wiki/selten-5.png" width="40" alt="Mythisch"> | **Mythisch** | ×2,2 | 4 |
-| <img src="../bilder/wiki/selten-6.png" width="40" alt="Uralt"> | **Uralt** | ×2,6 | 4 |
-| <img src="../bilder/wiki/selten-7.png" width="40" alt="Astral"> | **Astral** | ×3,1 | 5 |
-| <img src="../bilder/wiki/selten-8.png" width="40" alt="Göttlich"> | **Göttlich** | ×3,7 | 5 |
-| <img src="../bilder/wiki/selten-9.png" width="40" alt="Kosmisch"> | **Kosmisch** | ×4,5 | 6 |
+| <img src="../bilder/wiki/selten-3.png" width="40" alt="Episch"> | **Episch** | ×1,77 | 3 |
+| <img src="../bilder/wiki/selten-4.png" width="40" alt="Legendär"> | **Legendär** | ×2,37 | 3 |
+| <img src="../bilder/wiki/selten-5.png" width="40" alt="Mythisch"> | **Mythisch** | ×3,18 | 4 |
+| <img src="../bilder/wiki/selten-6.png" width="40" alt="Uralt"> | **Uralt** | ×4,26 | 4 |
+| <img src="../bilder/wiki/selten-7.png" width="40" alt="Astral"> | **Astral** | ×5,7 | 5 |
+| <img src="../bilder/wiki/selten-8.png" width="40" alt="Göttlich"> | **Göttlich** | ×7,64 | 5 |
+| <img src="../bilder/wiki/selten-9.png" width="40" alt="Kosmisch"> | **Kosmisch** | ×10,24 | 6 |
 
 Teile ab der Seltenheit **Legendär** können eine besondere Kraft tragen.
 

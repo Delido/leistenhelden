@@ -11,7 +11,7 @@ sealed class Unit
 {
     public static readonly string[] AffixNames = ["FLINK", "GEPANZERT", "VAMPIR", "EXPLOSIV", "DORNIG"]; public static readonly uint[] AffixColors = [0xFF7DE8F2, 0xFFB8C4D8, 0xFFFF5A70, 0xFFFF9A40, 0xFF9CE060];
     public int Affix = -1; public bool Summoned, Raging, Goblin, Struck;
-    public bool Giant; public bool Hero, Boss, Elite, Ghost; public int Cls; public HeroSave? Save; public MonsterDef? Mob; public HeroStats St = new(); public string Name = "";
+    public bool Giant, Limb; public bool Hero, Boss, Elite, Ghost; public int Cls; public HeroSave? Save; public MonsterDef? Mob; public HeroStats St = new(); public string Name = "";
     public float X, Y, Vy; public double Hp, MaxHp, Atk, Def, Cd, Speed = 1; public float Range = 14;
     public double[] SkillCd = new double[4]; public double Stun, Poison, PoisonLeft, Flash, Swing, Spawn, Walk, Dying, Fell; public bool Moving; public float OldX = float.NaN, OldY; public double OldWalk;
     public int Act = -1; public double ActT, ActMax = 1; public float ActX; public double Big, Veil; public MoveDef? Casting; public double CastLeft, CastMax, NextMove = 3.5, Shield, ShieldMax, ShieldLeft; public int MoveIdx; public List<Unit> Targets = [];   // Boss-Fähigkeiten
@@ -301,10 +301,22 @@ sealed partial class Game
         Phase = Phase.Fight; PhaseT = 0; _fightT = _limit = 0; StarStart();
     }
     /// <summary>Wachstum der Gegner. Ihr Leben folgt dieser Kurve ganz, ihr Schaden nur bis Akt 3: Danach steigt er etwa so schnell wie das Leben der Helden.</summary>
-    static double MobPower(int lv) => Data.Scale(lv) * Math.Pow(1.022, lv) * (1 + .03 * lv) * Math.Pow(Tune.Mob, lv) * Math.Pow(Tune.Late, Math.Max(0, lv - 19)) * (.4 + .6 * Math.Min(1, lv / 8.0)) * (1 + (Tune.Mid - 1) * Math.Min(1, lv / 30.0));
+    public static double MobPower(int lv) => lv <= Bend ? Young(lv) : Young(Bend) * Later(lv, Tune.Far);
+    /// <summary>Ab hier wachsen Gegner nur noch wenig schneller als die Helden. Dafür hebt jeder neue Akt die Latte mit einer Stufe an.</summary>
+    public const int Bend = 80;
+    static double Later(int lv, double grow) => Math.Pow(grow, lv - Bend) * Math.Pow(Tune.Step, (lv - Bend) / 10);
+    /// <summary>Angriff der Gegner</summary>
+    public static double MobBite(int lv) => MobPower(Math.Min(lv, 20)) * Math.Pow(Tune.Bite, Math.Clamp(lv - 20, 0, Bend - 20)) * (lv > Bend ? Later(lv, Tune.FarBite) : 1);
+    /// <summary>Bosse am Ende eines Akts sind ab hier echte Hürden</summary>
+    public static bool IsGate(int lv) => lv > Bend && lv % 10 == 9;
+    static int Eased(int lv, bool stage, bool boss) => stage && lv is >= 20 and < Bend && lv % 5 == 4 ? lv - (int)((boss ? Tune.BossEase : Tune.Ease) * (lv % 10 == 9 ? 2 : 1)) : lv;
+    /// <summary>Leben und Angriff eines Gegners ohne seine Art. stage: auf der Karte, sonst im Dungeon</summary>
+    public static double FoeLife(int lv, bool stage, bool boss = true) { int e = Eased(lv, stage, boss); return MobPower(e) * Math.Pow(Tune.Tough, Math.Clamp(e - 19, 0, 20)) * (stage && boss && IsGate(lv) ? Tune.Gate : 1); }
+    public static double FoeBite(int lv, bool stage, bool boss = true) => MobBite(Eased(lv, stage, boss)) * (stage && boss && IsGate(lv) ? Math.Sqrt(Tune.Gate) : 1);
+    static double Young(int lv) => Data.Scale(lv) * Math.Pow(1.022, lv) * (1 + .03 * lv) * Math.Pow(Tune.Mob, lv) * Math.Pow(Tune.Late, Math.Max(0, lv - 19)) * (.4 + .6 * Math.Min(1, lv / 8.0)) * (1 + (Tune.Mid - 1) * Math.Min(1, lv / 30.0));
     void AddMob(MonsterDef d, float x, bool boss, bool elite, string from)
     {
-        int lv = Lvl; if (Run == null && lv >= 20 && lv % 5 == 4) lv -= (int)((boss ? Tune.BossEase : Tune.Ease) * (lv % 10 == 9 ? 2 : 1)); double s = MobPower(lv) * (Run?.World != null ? 1 : Math.Pow(Tune.Tough, Math.Clamp(lv - 19, 0, 20))), bite = MobPower(Math.Min(lv, 20)) * Math.Pow(Tune.Bite, Math.Max(0, lv - 20)); double em = elite ? 2.4 : 1;
+        int lv = Lvl; double s = Run?.World != null ? MobPower(lv) : FoeLife(lv, Run == null, boss), bite = FoeBite(lv, Run == null, boss); double em = elite ? 2.4 : 1;
         var m = new Unit { Mob = d, Boss = boss, Elite = elite, X = x, Range = d.Range + (boss ? 6 : d.Range < 40 ? 7 : 0), Speed = d.Speed, Name = d.Name, Spawn = .55 + R.NextDouble() * .3, Cd = 1 + R.NextDouble() * .5 };
         m.MaxHp = m.Hp = Tune.Hp * s * d.Hp * em; m.Atk = Tune.Atk * bite * d.Atk * (elite ? 1.35 : 1); if (Cursed) { m.MaxHp = m.Hp *= CurseHp; m.Atk *= CurseAtk; } if (boss && Star(8)) { m.Hp *= .88; StarsUsed.Add(8); } if (Run?.Trial != null) LawMob(m); m.Y = T.At(x); Mobs.Add(m);
         if (elite && lv >= 4) { m.Affix = R.Next(5); if (m.Affix == 0) m.Speed *= 1.6; Text(m, Unit.AffixNames[m.Affix], Unit.AffixColors[m.Affix]); }
@@ -386,7 +398,7 @@ sealed partial class Game
     }
     void Hit(Unit h, Unit t, double d, bool crit, uint col, int size = 1, bool proc = true)
     {
-        if (!t.Alive) return; if (!t.Struck) { t.Struck = true; if (Star(0)) { d *= 2; StarsUsed.Add(0); } } if (t.Mark > 0) d *= 1.2; if (crit && Star(4)) { t.Mark = Math.Max(t.Mark, 3); StarsUsed.Add(4); } if (t.Affix == 4 && proc) h.Hp = Math.Max(1, h.Hp - h.MaxHp * .012); if (t.Goblin) GoblinHit(t); { double was = t.Hp; t.Hp -= Absorb(t, d); if (h.Hero) Count(Deed.Damage, h.Cls, was - Math.Max(0, t.Hp)); } t.Flash = 1; Number(t, d, crit ? 0xFFFFD75E : col == 0xFFFFFFFF ? 0xFFF8F5EE : col, crit);
+        if (!t.Alive) return; if (t.Giant && h.Hero) d *= Quirk(h, t, crit, size > 1); if (!t.Struck) { t.Struck = true; if (Star(0)) { d *= 2; StarsUsed.Add(0); } } if (t.Mark > 0) d *= 1.2; if (crit && Star(4)) { t.Mark = Math.Max(t.Mark, 3); StarsUsed.Add(4); } if (t.Affix == 4 && proc) h.Hp = Math.Max(1, h.Hp - h.MaxHp * .012); if (t.Goblin) GoblinHit(t); { double was = t.Hp; t.Hp -= Absorb(t, d); if (h.Hero) Count(Deed.Damage, h.Cls, was - Math.Max(0, t.Hp)); } t.Flash = 1; Number(t, d, crit ? 0xFFFFD75E : col == 0xFFFFFFFF ? 0xFFF8F5EE : col, crit);
         if (h.St.Leech > 0) { double suck = Math.Min(d * h.St.Leech / 100, h.MaxHp * h.Thirst); h.Thirst -= suck / h.MaxHp; Mend(h, suck, "Lebensraub"); }
         if (!t.Boss) t.Push(Math.Sign(t.X - h.X) * (crit ? 2.2f : .7f)); t.X = Math.Clamp(t.X, 4, T.W - 6);
         if (Visual)
@@ -405,7 +417,7 @@ sealed partial class Game
     public void Hurt(Unit h, Unit from, double d)
     {
         if (!h.Alive) return; if (h.Big > 0) d *= .5; if (h.Veil > 0 || R.NextDouble() * 100 < h.St.Dodge) { Text(h, "AUSWEICHEN", 0xFF9AA3B5); return; }
-        double k = Tune.Armor * from.Atk, guard = Data.Guard(h.Cls); d *= Math.Max(.35, k / (k + h.Def)) * guard; if (BuffDef > 0) d *= 1 - BuffDefV; if (from.Weak > 0) d *= 1 - Data.Weaken; if (Run != null) d *= LawHurt / Run.Def; if (h.Ward > 0) { double w = Math.Min(h.Ward, d); h.Ward -= w; Count(Deed.Block, h.Cls, w); Meter?.Invoke(h, "-Schild", w / h.MaxHp); d -= w; if (d <= 0) { h.Flash = .4; return; } }
+        double k = Tune.Armor * from.Atk, guard = Data.Guard(h.Cls); d *= Math.Max(.35, k / (k + h.Def)) * guard; if (BuffDef > 0) d *= 1 - BuffDefV; if (from.Weak > 0) d *= 1 - Data.Weaken; if (from.Giant && S.WorldKind == 4) d *= 1.5; if (Run != null) d *= LawHurt / Run.Def; if (h.Ward > 0) { double w = Math.Min(h.Ward, d); h.Ward -= w; Count(Deed.Block, h.Cls, w); Meter?.Invoke(h, "-Schild", w / h.MaxHp); d -= w; if (d <= 0) { h.Flash = .4; return; } }
         double top = h.MaxHp * (from.Boss ? BossCap : HitCap) * guard; d = top * (1 - Math.Exp(-d / top));   // weiche Obergrenze: Rüstung lohnt sich auch noch, wenn Gegner hart zuschlagen
         Meter?.Invoke(h, from.Boss ? "-Boss" : "-Treffer", d / h.MaxHp); Count(Deed.Taken, h.Cls, Math.Min(d, h.Hp)); h.Hp -= d; h.Flash = 1; if (S.Set.DamageNumbers) Number(h, d, 0xFFE04A55, false);
         if (h.St.Powers.Contains(5) && from.Alive) Hit(h, from, d * .6, false, 0xFFF58AC4, 1, false);
@@ -418,7 +430,7 @@ sealed partial class Game
     }
     void Kill(Unit m, Unit? by, bool proc = true)
     {
-        if (m.Dying > 0) return; PoisonKill(m); BondKill(by); m.Hp = 0; m.Dying = m.Fell = !Visual ? .35 : m.Giant ? 2.4 : m.Boss ? 1.9 : .62; S.Kills++; if (m.Goblin) GoblinLoot(m); if (m.Elite) S.Elites++; if (Run != null) Run.Kills++; if (m.Affix == 3) { Add(Vfx.Explosion, m.X, m.Y + 6, 0xFFFF9A40, .5, 20); foreach (var h in Heroes) if (h.Alive && Math.Abs(h.X - m.X) < 26) Hurt(h, m, m.Atk * .8); } if (m.Boss) { S.Bosses++; Shake = .5; } if (m.Giant) GiantFalls(m);
+        if (m.Dying > 0) return; if (m.Limb) LimbFalls(m); PoisonKill(m); BondKill(by); m.Hp = 0; m.Dying = m.Fell = !Visual ? .35 : m.Giant ? 2.4 : m.Boss ? 1.9 : .62; S.Kills++; if (m.Goblin) GoblinLoot(m); if (m.Elite) S.Elites++; if (Run != null) Run.Kills++; if (m.Affix == 3) { Add(Vfx.Explosion, m.X, m.Y + 6, 0xFFFF9A40, .5, 20); foreach (var h in Heroes) if (h.Alive && Math.Abs(h.X - m.X) < 26) Hurt(h, m, m.Atk * .8); } if (m.Boss) { S.Bosses++; Shake = .5; } if (m.Giant) GiantFalls(m);
         if (!m.Goblin) S.Bestiary[m.Name] = S.Bestiary.GetValueOrDefault(m.Name) + 1; var hero = by?.Hero == true ? by : Heroes[0];
         double val = m.Boss ? 14 : m.Elite ? 4 : 1, sc = Data.Scale(Lvl), goldB = 0, xpB = 0, mf = S.Upgrades[4] * 3;
         foreach (var h in Heroes) { goldB = Math.Max(goldB, h.St.Gold); xpB = Math.Max(xpB, h.St.Xp); mf = Math.Max(mf, h.St.Magic + S.Upgrades[4] * 3); }

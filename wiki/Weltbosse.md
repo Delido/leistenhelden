@@ -21,4 +21,20 @@ Ab Stufe 2-8 stampft jeden Tag ein anderer Riese über die Leiste. Du findest ih
 | **Samstag** | <img src="../bilder/wiki/riese-6.png" width="170" alt="Samtor, der Unermessliche"> | Samtor, der Unermessliche | <img src="../bilder/wiki/trophaee-6.png" width="40" alt="Samtkrone"><br>Samtkrone | +6 % Goldfund |
 | **Sonntag** | <img src="../bilder/wiki/riese-0.png" width="170" alt="Sir Reboot, der Sonnentitan"> | Sir Reboot, der Sonnentitan | <img src="../bilder/wiki/trophaee-0.png" width="40" alt="Sonnensplitter"><br>Sonnensplitter | +3 % Angriff |
 
+## Stärken, Schwächen und die passende Gruppe
+
+Jeder Weltboss ist so stark, wie es zur Kampfkraft deiner Gruppe passt. Du stellst für ihn eine eigene Gruppe auf. Jeder Held bekommt dafür das höchste Level und leiht sich die beste Ausrüstung, auch wer sonst auf der Bank sitzt. Passende Helden machen die ganze Gruppe stärker. Zu schaffen ist er auch ohne sie, es dauert nur länger.
+
+| Weltboss | Stärke | Schwäche | Es helfen | Bonus je Held |
+|---|---|---|---|---|
+| **Montagor, Drache des Weckers** | Er schwebt über dem Boden: Nahkämpfer machen 40 % weniger Schaden. | Ein großes Ziel am Himmel: Fernkämpfer machen 20 % mehr Schaden. | Waldläufer, Magier, Mechaniker | +25 % |
+| **Terabyte, Krake der Tiefe** | Er ruft immer wieder zwei Tentakel. Solange einer lebt, nimmt er 40 % weniger Schaden. | Fällt der letzte Tentakel, nimmt er 8 Sekunden lang 60 % mehr Schaden. | Magier, Berserker, Mechaniker | +20 % |
+| **Mittgard, der Glutkoloss** | Dicker Panzer: Normale Treffer machen 40 % weniger Schaden. | Kritische Treffer finden die Risse: Sie machen 30 % mehr Schaden. | Ritter, Waldläufer, Schurke | +35 % |
+| **Ampere, die Donnerspinne** | Steht unter Strom: Ihre Treffer sind 50 % härter. | Fähigkeiten verursachen einen Kurzschluss: Sie machen 30 % mehr Schaden. | Magier, Priester, Druide | +45 % |
+| **Feierabend, der ewige Lich** | Erntet Seelen: Alle 10 Sekunden heilt er sich. | Gift und Brand wirken dreifach. Solange er vergiftet ist oder brennt, heilt er sich nicht. | Waldläufer, Schurke, Nekromant | +50 % |
+| **Samtor, der Unermessliche** | Federt alles ab: Er nimmt 25 % weniger Schaden. | Ist er geschwächt, betäubt oder markiert, nimmt er stattdessen 30 % mehr Schaden. | Waldläufer, Nekromant, Druide | +50 % |
+| **Sir Reboot, der Sonnentitan** | Gleißendes Licht blendet Fernkämpfer: Sie machen 20 % weniger Schaden. | Aus der Nähe sieht er nichts: Nahkämpfer machen 50 % mehr Schaden. | Ritter, Schurke, Berserker | +35 % |
+
+## Trophäen
+
 Trophäen gelten für alle Helden, bleiben für immer und steigen mit jedem weiteren Sieg um eine Stufe.

@@ -69,16 +69,55 @@ static class Measure
     {
         var root = (System.Windows.FrameworkElement)p.Content; root.Measure(new(p.Width, p.Height)); root.Arrange(new(0, 0, p.Width, p.Height)); root.UpdateLayout(); var b = new System.Windows.Media.Imaging.RenderTargetBitmap((int)p.Width, (int)p.Height, 96, 96, System.Windows.Media.PixelFormats.Pbgra32); b.Render(root); var e = new System.Windows.Media.Imaging.PngBitmapEncoder(); e.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(b)); using var f = File.Create(to); e.Save(f);
     }
+    /// <summary>Alle möglichen Gruppen gegen jeden Weltboss: Wer hilft wirklich? --gruppen save.json</summary>
+    public static int Teams(string file)
+    {
+        string json = File.ReadAllText(file); var s0 = Save.FromJson(json)!; int slots = Data.PartySlots(s0.BestStage); var who = Enumerable.Range(0, 9).Where(c => Data.Classes[c].UnlockStage <= s0.BestStage).ToArray();
+        var all = Enumerable.Range(0, 1 << who.Length).Where(b => System.Numerics.BitOperations.PopCount((uint)b) == slots).Select(b => who.Where((_, i) => (b >> i & 1) == 1).OrderBy(c => Data.Guard(c)).ThenBy(c => Data.Classes[c].Range).ToArray()).ToList();
+        double Try(int[] team, int kind) { double sum = 0; for (int seed = 0; seed < 3; seed++) { var s = Save.FromJson(json)!; s.EventIn = 1e9; s.AutoDungeon = -1; var g = new Game(s, 70 + seed) { Visual = false, Today = () => (5, kind) }; s.WorldDay = 5; s.WorldKind = kind; s.WorldHp = 1; s.WorldTries = 1; s.WorldPaid = 4; s.WorldLvl = 0; g.StartStage(); s.WorldTeam = [.. team]; g.EnterWorld(); for (int i = 0; i < 12000 && g.Run != null && g.Phase != Phase.Dead; i++) g.Tick(1 / 30.0); sum += 1 - s.WorldHp; } return sum / 3 * 100; }
+        for (int k = 0; k < 7; k++)
+        {
+            int kind = k; var r = all.AsParallel().Select(t => (Team: t, P: Try(t, kind))).OrderByDescending(x => x.P).ToList(); double own = Try(s0.Party.ToArray(), kind), mean = r.Average(x => x.P); string N(int c) => Data.Classes[c].Name[..4];
+            Console.WriteLine($"{Titans.All[k].Place.Name}: eigene {own:0} %, Schnitt {mean:0} %, beste {r[0].P:0} % {string.Join("+", r[0].Team.Select(N))}, schlechteste {r[^1].P:0} %, empfohlen {Try(Titans.Quirks[k].Best.Where(who.Contains).Concat(s0.Party).Distinct().Take(slots).OrderBy(c => Data.Guard(c)).ThenBy(c => Data.Classes[c].Range).ToArray(), kind):0} % | passende 0-3: {string.Join("/", Enumerable.Range(0, 4).Select(z => r.Where(x => Titans.Match(kind, x.Team) == z).Select(x => x.P).DefaultIfEmpty(0).Average().ToString("0")))} | " + string.Join(" ", who.Select(c => (c, V: r.Where(x => x.Team.Contains(c)).Average(x => x.P) / mean)).OrderByDescending(x => x.V).Select(x => $"{N(x.c)} {x.V:0.00}")));
+        }
+        return 0;
+    }
+    /// <summary>Wie viel Leben nimmt ein Spielstand den Weltbossen ab? --riesen save.json [Stufe des Bosses] [nur dieser Wochentag, -1 = alle] [vorher: erst ausrüsten und trainieren] [passend: mit den Helden, die der Boss verlangt]</summary>
+    public static int Giants(string[] a)
+    {
+        int at = 0, lvl = a.Length > 2 ? int.Parse(a[2]) : 0, only = a.Length > 3 ? int.Parse(a[3]) : -1; bool prep = a.Contains("vorher"), best = a.Contains("passend"); for (int kind = 0; kind < 7; kind++)
+        {
+            if (only >= 0 && kind != only) continue; int k = kind, n = 0, wins = 0, fell = 0; double sum = 0, time = 0;
+            for (int seed = 0; seed < 6; seed++)
+            {
+                var s = Save.FromJson(File.ReadAllText(a[1]))!; s.EventIn = 1e9; s.AutoDungeon = -1; var g = new Game(s, 50 + seed) { Visual = false, Today = () => (5, k) }; s.WorldDay = 5; s.WorldKind = k; s.WorldHp = 1; s.WorldTries = Titans.Tries; s.WorldPaid = 0; s.WorldLvl = lvl; if (prep) { g.OutfitNow(); foreach (int c in s.Party) foreach (var x in s.Heroes[c].Gear) if (x != null) g.InlayBest(x); while (g.BuyUpgrade(0)) ; if (kind == only && seed == 0) Console.WriteLine($"vorbereitet: Angriff {s.Upgrades[0]}"); } g.StartStage(); if (best) { s.WorldTeam = Titans.Quirks[k].Best.Where(c => Data.Classes[c].UnlockStage <= s.BestStage).Concat(s.Party).Distinct().Take(Data.PartySlots(s.BestStage)).OrderBy(c => Data.Guard(c)).ThenBy(c => Data.Classes[c].Range).ToList(); }
+                while (g.EnterWorld()) { double hp = s.WorldHp; for (int i = 0; i < 12000 && g.Run != null && g.Phase != Phase.Dead; i++) { g.Tick(1 / 30.0); if (g.Phase == Phase.Fight) time += 1 / 30.0; } sum += hp - s.WorldHp; n++; at = s.WorldLvl; if (g.Phase == Phase.Dead && !g.TooSlow) fell++; for (int i = 0; i < 400 && g.Run != null; i++) g.Tick(1 / 30.0); } if (s.WorldHp <= 0) wins++;
+            }
+            Console.WriteLine($"Stufe {at} {Titans.All[kind].Place.Name}: je Anlauf {sum / n * 100:0.0} %, {time / n:0} s, gefallen {fell}/{n}, besiegt {wins}/6");
+        }
+        return 0;
+    }
+    static double Dps(Save s) => s.Party.Sum(c => { var r = HeroStats.Of(s, s.Heroes[c]); return r.Atk * r.Speed * (1 + Math.Min(r.Crit, 100) / 100 * r.CritDmg / 100) * (1 + r.Powers.Sum(p => Data.PowerWorth[p])); });
+    static double Life(Save s) => s.Party.Sum(c => HeroStats.Of(s, s.Heroes[c]).Hp);
+    public static int Worth(string[] a)
+    {
+        Save L() => Save.FromJson(File.ReadAllText(a[1]))!; double d0 = Dps(L()), h0 = Life(L()); Console.WriteLine($"Schaden {d0:0.000e0}");
+        void T(string n, Action<Save> f) { var s = L(); f(s); Console.WriteLine($"{n,-46} Schaden x{Dps(s) / d0:0.000}  Leben x{Life(s) / h0:0.000}"); }
+        IEnumerable<Item> G(Save s) => s.Party.SelectMany(c => s.Heroes[c].Gear).Where(i => i != null)!; IEnumerable<HeroSave> H(Save s) => s.Party.Select(c => s.Heroes[c]);
+        T("alle Teile ausziehen", s => { foreach (var h in H(s)) Array.Clear(h.Gear); }); T("alle Teile auf Stufe 93", s => { foreach (var i in G(s)) i.Level = 93; }); T("alle Teile +10 Stufen", s => { foreach (var i in G(s)) i.Level += 10; }); T("alle Teile eine Seltenheit besser (Grundwert)", s => { foreach (var i in G(s)) i.Rarity = Math.Min(9, i.Rarity + 1); }); T("alle Zusatzwerte weg", s => { foreach (var i in G(s)) i.Affixes.Clear(); }); T("alle Zusatzwerte perfekt", s => { foreach (var i in G(s)) foreach (var x in i.Affixes) x.Value = Math.Max(x.Value, Data.Stats[(int)x.Stat].Max * (1 + i.Rarity * .12)); }); T("alle Kraefte weg", s => { foreach (var i in G(s)) i.Power = -1; });
+        T("Steine in Teilen weg", s => { foreach (var i in G(s)) i.Gems.Clear(); }); T("Level +10", s => { foreach (var h in H(s)) h.Level += 10; }); T("Training Angriff +10", s => s.Upgrades[0] += 10); T("Training 0", s => s.Upgrades = new int[6]); T("Sterne 0", s => Array.Clear(s.Stars)); T("Skillbaum 0", s => { foreach (var h in H(s)) Array.Clear(h.Tree); }); T("Erfolge 0", s => s.Achieved.Clear());
+        foreach (int v in new[] { 20, 40, 60, 80, 93, 100, 110, 120, 150, 200 }) Console.WriteLine($"Gegner Stufe {v}: Leben {Game.MobPower(v) / Game.MobPower(93):0.00e0} von Stufe 93, +{(Game.MobPower(v + 1) / Game.MobPower(v) - 1) * 100:0.0} % je Stufe"); return 0;
+    }
     public static int Page(string file, int tab, string to)
     {
         if (Save.FromJson(File.ReadAllText(file)) is not { } s) return 1; var g = new Game(s, 5) { Visual = false }; g.StartStage(); var p = new Panel(null, g); var w = System.Diagnostics.Stopwatch.StartNew(); p.ShowTab(tab); double first = w.Elapsed.TotalMilliseconds; w.Restart(); p.ShowTab(tab); Console.WriteLine($"Seite {tab}: {first:0} ms, danach {w.Elapsed.TotalMilliseconds:0} ms");
         var root = (System.Windows.FrameworkElement)p.Content; root.Measure(new(p.Width, p.Height)); root.Arrange(new(0, 0, p.Width, p.Height)); root.UpdateLayout(); var b = new System.Windows.Media.Imaging.RenderTargetBitmap((int)p.Width, (int)p.Height, 96, 96, System.Windows.Media.PixelFormats.Pbgra32); b.Render(root); var e = new System.Windows.Media.Imaging.PngBitmapEncoder(); e.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(b)); using var f = File.Create(to); e.Save(f); return 0;
     }
-    /// <summary>Wie weit kommt ein echter Spielstand von selbst? --weiter save.json [Stunden] [Startwert] [Minuten zwischen zweimal „Gruppe ausrüsten“, 0 = nie]</summary>
+    /// <summary>Wie weit kommt ein echter Spielstand von selbst? --weiter save.json [Stunden] [Startwert] [Minuten zwischen zweimal „Gruppe ausrüsten“, 0 = nie] [voll: auch Gold, Staub, Punkte ausgeben und Weltbosse angreifen]</summary>
     public static int Onward(string[] a)
     {
         if (Save.FromJson(File.ReadAllText(a[1])) is not { } s) return 1; double h = a.Length > 2 ? double.Parse(a[2]) : 3; int seed = a.Length > 3 ? int.Parse(a[3]) : 1, every = a.Length > 4 ? int.Parse(a[4]) : 0; var g = new Game(s, seed) { Visual = false }; g.StartStage(); var at = new List<string>();
-        for (int i = 0; i < h * 108000; i++) { if (every > 0 && i % (every * 1800) == 0) g.OutfitNow(); g.Tick(1 / 30.0); if ((i + 1) % 54000 == 0) at.Add(s.MaxStage.ToString()); }
+        for (int i = 0; i < h * 108000; i++) { if (every > 0 && i % (every * 1800) == 0) { g.OutfitNow(); if (a.Contains("voll")) { Dev.AutoSpend(g); if (g.Run == null) g.EnterWorld(); } } g.Tick(1 / 30.0); if (i % 432000 == 0) Console.WriteLine($"{i / 108000,3} h: Stufe {s.MaxStage,3}, Kampfkraft {Fmt.N(Strength.Of(s))}, verlangt {Fmt.N(Strength.Need(s.MaxStage))}, Level {s.Heroes.Max(x => x.Level)}, Teile im Schnitt Stufe {s.Party.Average(c => s.Heroes[c].Gear.Average(x => x?.Level ?? 0)):0}, Training {string.Join("/", s.Upgrades)}, Sterne {s.Stars.Sum()}, Schmiederang {s.ForgeRank}"); if ((i + 1) % 54000 == 0) at.Add(s.MaxStage.ToString()); }
         Console.WriteLine($"Höchste Stufe je halbe Stunde: {string.Join(" ", at)} · Vorrat {string.Join("/", s.Mats)}"); return 0;
     }
     public static int Run(string[] a)

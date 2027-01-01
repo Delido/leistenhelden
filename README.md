@@ -39,7 +39,7 @@ Jeder Held hat vier Fähigkeiten und einen eigenen Skillbaum mit drei Pfaden. Ab
 
 <p align="center"><img src="bilder/weltboss.webp" width="100%" alt="Kampf gegen Montagor und Terabyte"></p>
 
-Montags kommt Montagor, der Drache des Weckers. Freitags wartet Feierabend, der ewige Lich. Du hast fünf Anläufe am Tag, und dein Schaden bleibt bis Mitternacht bestehen. Wer gewinnt, bekommt eine Trophäe, die es nirgends sonst gibt. [Alle sieben Riesen](https://github.com/Delido/leistenhelden/wiki/Weltbosse)
+Montags kommt Montagor, der Drache des Weckers. Freitags wartet Feierabend, der ewige Lich. Jeder Riese hat eine eigene Stärke und Schwäche, und du stellst dafür eine eigene Gruppe auf. Du hast fünf Anläufe am Tag, und dein Schaden bleibt bis Mitternacht bestehen. Wer gewinnt, bekommt eine Trophäe, die es nirgends sonst gibt. [Alle sieben Riesen](https://github.com/Delido/leistenhelden/wiki/Weltbosse)
 
 ## Acht Welten
 
