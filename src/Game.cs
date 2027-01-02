@@ -141,7 +141,7 @@ sealed partial class Game
     {
         // Wer schon läuft, läuft bis ans Ziel. Sonst blieben die Helden hinter dem langsamen Anführer in jedem zweiten Schritt stehen.
         float d = x - u.X; if (Math.Abs(d) < (u.Walk > 0 ? .05f : 1.2f)) return; float step = Math.Min(Math.Abs(d), speed * (float)dt);
-        u.X += Math.Sign(d) * step; u.Moving = true; if (u.Hero) u.Walk += Math.Min(step * .5, dt * 16);   // ein Bild je zwei Pixel Weg, dann rutschen die Füße nicht
+        u.X += Math.Sign(d) * step; u.Moving = true; if (u.Hero) u.Walk += Math.Min(step * (Heroes.Contains(u) ? Life.Rate(u.Cls) : .5), dt * 22);   // passend zur Schrittweite, dann rutschen die Füße nicht
     }
     void WalkPhase(double dt)
     {

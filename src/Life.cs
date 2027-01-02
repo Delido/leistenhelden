@@ -15,15 +15,28 @@ static class Life
 {
     /// <summary>Ab hier liegen die Bilder: 16 für die Geste, 8 für Laufen mit erhobener Waffe, 4 fürs Zurückzucken</summary>
     public const int Gesture = 120, Cheer = 140, Flinch = 150; public const double GestureTime = 2.6, CheerTime = 1.1, FlinchTime = .26;
-    /// <summary>Ruhe je Klasse: Federn, Wiegen, Waffe, Takte je Schleife</summary>
-    static readonly (double Bob, double Sway, double Deg, int Beat)[] Rest = [(1.5, .7, 5, 1), (1.3, .8, 7, 1), (1, 1.1, 7, 1), (1, .9, 6, 1), (1.5, .9, 11, 2), (2, 1, 8, 1), (1.1, 1.3, 8, 1), (1.3, .7, 9, 1), (1.1, 1.2, 6, 1)];
+    /// <summary>Ruhe je Klasse: wie tief der Atem geht und wie weit die Waffe mitgeht</summary>
+    static readonly (double Bob, double Deg)[] Rest = [(.8, 1.5), (.7, 2), (.6, 1.5), (.6, 1.5), (.9, 3), (1.1, 2.5), (.7, 2), (.8, 2.5), (.6, 1.5)];
+    /// <summary>Bilder je Sekunde beim Atmen: ein Atemzug dauert gut drei Sekunden, im Kampf knapp zwei</summary>
+    public const double Calm = 2.5, Tense = 4.5;
     /// <summary>Gang je Klasse: Schrittweite, Fußhöhe, Hüpfen, Neigung, Armschwung, Winkel der Waffe und wie weit sie schwingt, Hand</summary>
     static readonly (double Stride, double Lift, double Bob, double Lean, double Arm, double Deg, double Swing, double X, double Y)[] Gait =
     [
-        (6, 3.5, 1.4, 1.5, 3, -4, 9, 3, 6.2), (6.8, 4, 1.9, 2.2, 1, -4, 7, 3.5, 3.4), (4.2, 1.8, .9, .4, 2, 6, 12, 3.6, 5), (4.6, 2, 1, .9, 2.4, -10, 9, 3, 6), (8, 3, .7, 4.4, 3.4, -52, 8, .5, 6.4),
-        (6.4, 4.6, 2.3, 1.2, 4, 38, 9, 3.4, 4.4), (4.6, 1.6, .8, 3, 1.6, -4, 10, 3.4, 5.4), (5.2, 3.2, 1.8, .8, 3.6, -12, 18, 3, 6.4), (4.8, 2, 1.1, 1.2, 2.4, 8, 11, 3.6, 5),
+        (5.8, 1.5, 1, 1, 1.6, -4, 3, 3, 6.2), (6, 1.7, 1, 1.3, .6, -4, 3, 3.5, 3.4), (4.8, 1.1, .7, .6, 1.6, 6, 4, 3.6, 5), (4.8, 1.1, .7, .7, 1.6, -10, 4, 3, 6), (6.4, 1.3, .6, 2.4, 2.2, -52, 4, .5, 6.4),
+        (6.2, 2, 1.3, 1.1, 2.6, 38, 4, 3.4, 4.4), (4.8, 1, .6, 1.6, 1.2, -4, 4, 3.4, 5.4), (5.8, 1.5, 1.1, .8, 2.4, -12, 6, 3, 6.4), (5, 1.1, .8, .9, 1.6, 8, 4, 3.6, 5),
     ];
     public static (double Stride, double Lift, double Arm) Walk(int cls) => (Gait[cls].Stride, Gait[cls].Lift, Gait[cls].Arm);
+    /// <summary>So lange steht ein Fuß am Boden, als Anteil eines Doppelschritts</summary>
+    const double Stand = .6;
+    /// <summary>Bilder je Pixel Weg. Genau so viel, dass der stehende Fuß am Boden haftet.</summary>
+    public static double Rate(int cls) => 8 * Stand / (2 * Gait[cls].Stride);
+    /// <summary>Ein Fuß im Schritt: aufsetzen, stehen, über die Zehen abrollen, nach vorne schwingen. u = 0 beim Aufsetzen, Tilt über 0 hebt die Ferse, unter 0 die Zehen</summary>
+    public static (double X, double Up, double Tilt) Foot(int cls, double u)
+    {
+        var g = Gait[cls]; u -= Math.Floor(u); double Ease(double v) { v = Math.Clamp(v, 0, 1); return v * v * (3 - 2 * v); }
+        if (u < Stand) return (g.Stride * (1 - 2 * u / Stand), 0, u < .1 ? -.28 * (1 - u / .1) : .62 * Ease((u - .36) / (Stand - .36)));
+        double s = (u - Stand) / (1 - Stand); return (g.Stride * (2 * Ease(s) - 1), g.Lift * Math.Sin(Math.PI * s), .62 - .9 * Ease(s * 1.15));
+    }
     static double Home(int cls) => cls == 1 ? 0 : cls is 2 or 3 or 6 or 8 ? -14 : -6;
     static Rig Still(int cls) => new(0, 0, 0, 0, Home(cls), cls == 1 ? 3.5 : 3, cls == 1 ? 3.2 : 6.2, 0, 0, 0, 0, false);
     public static bool Walks(int frame) => frame is >= 8 and < 16 or >= Cheer and < Cheer + 8;
@@ -38,12 +51,13 @@ static class Life
         if (Walks(frame))
         {
             var g = Gait[cls]; bool joy = frame >= Cheer; double a = ((joy ? frame - Cheer : frame - 8) + part) * Math.PI / 4, hop = .5 - .5 * Math.Cos(2 * a);
-            var w = new Rig(-g.Bob * hop * (joy ? 1.3 : 1), g.Lean + .5 * Math.Sin(2 * a), .6 + .4 * Math.Sin(2 * a - .8), .5 * Math.Sin(2 * a - 1), g.Deg + g.Swing * Math.Sin(a - .5), g.X - Math.Cos(a) * g.Arm * .5, g.Y + Math.Sin(a), 0, 0, 0, 0, false);
+            double to = -Math.Cos(a); var w = new Rig(-g.Bob * hop * (joy ? 1.3 : 1), g.Lean, .4, .25 * hop, g.Deg + g.Swing * to, g.X + to * g.Arm * .5, g.Y - .3 * to, 0, 0, 0, 0, false);   // Arme pendeln hin und her, sie kreisen nicht
             return !joy ? w : w with { Lean = 0, Deg = (cls == 1 ? 25 : 42) + 9 * Math.Sin(2 * a), X = 3.4, Y = (cls switch { 1 => -6, 0 or 4 or 7 => -4.6, _ => -7 }) - hop, Bx = cls is 0 or 1 ? 0 : -1, By = cls is 0 or 1 ? 0 : -12 - hop };
         }
         {
-            var (bob, sway, deg, beat) = Rest[cls]; double p = (frame + part) * Math.PI / 4, b = p * beat; double S(double x, double lag) => Math.Sin(x - lag) + Math.Sin(lag); var s = Still(cls); double tap = cls == 7 && frame is >= 3 and < 6 ? Math.Abs(Math.Sin((frame - 3 + part) * Math.PI * 2 / 3)) * 1.4 : 0;
-            return s with { Drop = bob * (.5 - .5 * Math.Cos(b)), Lean = sway * Math.Sin(p), Head = sway * .6 * S(p, .9), Nod = .4 * S(b, .7), Deg = s.Deg + deg * S(b, .7) * .8, X = s.X + .4 * Math.Sin(p), Y = s.Y + .6 * S(b, 1), By = .6 * S(b, .9), Lift = tap, Blink = frame == 7 };
+            // Ruhiges Atmen: Alles hebt und senkt sich gemeinsam. Zeitversetztes Wiegen sähe aus, als kreisten die Figuren.
+            var (bob, deg) = Rest[cls]; double b = .5 - .5 * Math.Cos((frame + part) * Math.PI / 4); var s = Still(cls); double tap = cls == 7 && frame is >= 3 and < 6 ? Math.Abs(Math.Sin((frame - 3 + part) * Math.PI * 2 / 3)) * 1.4 : 0;
+            return s with { Drop = bob * b, Nod = .2 * b, Deg = s.Deg + deg * b, Lift = tap, Blink = frame == 7 && part < .5 };
         }
     }
 
@@ -90,9 +104,10 @@ static class Life
     }
 
     /// <summary>Bild für einen Helden, der nichts zu tun hat: meist Atmen, ab und zu seine Geste. Jeder hat seinen eigenen Takt.</summary>
-    public static int Idle(double time, int cls, bool fine, int seed = 0)
+    /// <param name="rare">So viel seltener kommt die Geste. Am Lagerfeuer soll nicht ständig einer herumfuchteln</param>
+    public static int Idle(double time, int cls, bool fine, int seed = 0, double rare = 1)
     {
-        double round = 8.5 + cls * .7, at = (time + 2.5 + seed * 2.3 + cls * 1.9) % round - (round - GestureTime); if (at < 0) return Fluent.Loop(time * 5 + seed * 3, 8, fine, 2);
+        double round = (8.5 + cls * .7) * rare, at = (time + 2.5 + seed * 2.3 + cls * 1.9) % round - (round - GestureTime); if (at < 0) return Fluent.Loop(time * Calm + seed * 3, 8, fine, 2);
         double t = Math.Min(15.99, at / GestureTime * 16); return fine ? Fluent.Code(Gesture + (int)t, Math.Floor(t % 1 * 2) / 2) : Gesture + (int)t;
     }
     public static int At(int from, int count, double u, bool fine) { double t = Math.Clamp(u, 0, .999) * count; return fine ? Fluent.Code(from + (int)t, Math.Floor(t % 1 * 2) / 2) : from + (int)t; }

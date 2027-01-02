@@ -6,7 +6,7 @@ namespace Leistenhelden;
 /// <summary>Haltung einer kleinen Figur, alles in Einheiten der großen Figur: Waffenhand, Richtung der Waffe, hintere Hand, Füße mit Höhe</summary>
 /// <param name="Lean">So weit sind die Schultern nach vorne geneigt</param>
 /// <param name="Flow">So stark wehen Umhang und Gewand nach hinten</param>
-readonly record struct Pose2(double Hx, double Hy, double Ax, double Ay, double Bx, double By, double Lean, double Drop, double Head, double Nod, double Front, double FrontUp, double Rear, double RearUp, double Flow, double Dy, double Draw, bool Walk);
+readonly record struct Pose2(double Hx, double Hy, double Ax, double Ay, double Bx, double By, double Lean, double Drop, double Head, double Nod, double Front, double FrontUp, double Rear, double RearUp, double Flow, double Dy, double Draw, bool Walk, double FrontTilt = 0, double RearTilt = 0);
 
 /// <summary>Die Helden auf der Leiste, im Lager und auf Kärtchen: dieselben wie auf dem Podest, nur klein und in Bewegung. Die Haltungen kommen aus Life und Acting.</summary>
 static class Puppet
@@ -30,10 +30,10 @@ static class Puppet
         double hx = cx + 6 + (hit ? pose.X : rig.X), hy = sy + 1.8 + (hit ? pose.Y : rig.Y), sw = walk ? Math.Cos(an) * gait.Arm : 0, bx = cx - 7.7 + sw + rig.Bx, by = sy + 8.5 + rig.By; if (cls == 1) { bx = cx - 1 + rig.Bx; by = sy + 5 + rig.By; }
         bool back = hit && !double.IsNaN(pose.Bx); if (back) { bx = cx + pose.Bx; by = sy + pose.By + (cls == 1 ? 0 : 1.8); } double a = (cls == 1 ? 90 + deg : 45 + deg) * Math.PI / 180;
         // Füße
-        double fx, rx, fu = 0, ru = 0; if (walk) { double b = an + Math.PI; fx = 18 + Math.Cos(an) * gait.Stride; rx = 17.4 + Math.Cos(b) * gait.Stride; fu = Math.Max(0, -Math.Sin(an)) * gait.Lift; ru = Math.Max(0, -Math.Sin(b)) * gait.Lift; }
+        double fx, rx, fu = 0, ru = 0, ft = 0, rt = 0; if (walk) { (fx, fu, ft) = Life.Foot(cls, step / 8); (rx, ru, rt) = Life.Foot(cls, step / 8 + .5); fx += 18; rx += 17.4; }
         else { bool close = Acting.Melee(move); double Wide(int i) => i is >= 2 and < 5 ? close ? 4 : 2.5 : 0; double w = hit ? Wide(q) + (Wide(q + 1) - Wide(q)) * part : 0; fx = 22 + w + rig.Front; rx = 13.2 - w * .8; fu = hit && close && q is 1 or 2 ? 1.6 * Math.Sin((q - 1 + part) * Math.PI / 2) : rig.Lift; }
         double rush = walk ? joy ? .06 : .2 + .03 * Math.Sin(an * 2) : hit ? .05 + Math.Max(-.1, pose.Lean * .035) : rig.Lean * .012, wind = (walk ? an * 2 : (frame + part) * Math.PI / 4) + cls;
-        var m = new Pose2(Ux(hx), Uy(hy), Math.Cos(a), -Math.Sin(a), Ux(bx), Uy(by), lean / Unit, drop / Unit + 5, hit ? pose.Lean * .2 / Unit : rig.Head * .8 / Unit, hit ? 0 : rig.Nod / Unit, Ux(fx), fu / Unit, Ux(rx), ru / Unit, rush, 0, cls == 1 && hit && back ? 1 : 0, walk);
+        var m = new Pose2(Ux(hx), Uy(hy), Math.Cos(a), -Math.Sin(a), Ux(bx), Uy(by), lean / Unit, drop / Unit + 5, hit ? pose.Lean * .2 / Unit : rig.Head * .8 / Unit, hit ? 0 : rig.Nod / Unit, Ux(fx), fu / Unit, Ux(rx), ru / Unit, rush, 0, cls == 1 && hit && back ? 1 : 0, walk, ft, rt);
         var c = new Clay((int)(Wide * k), (int)(Tall * k), Unit * k, (18 + Chibi.Ox + Side - Statue.Cx * Unit) * k, (28 + Chibi.Oy + Over - Statue.Foot * Unit) * k); Statue.Small(c, cls, skin, kit, new Stance(0, wind, 0, !hit && rig.Blink, 0), m, foe);
         if (geste) { var e = new Brush4(Wide, Tall, (int)Math.Ceiling(k)) { Ox = Chibi.Ox + Side, Oy = Chibi.Oy + Over }; Life.Extras(e, cls, frame - Life.Gesture + part, hx + Math.Cos(a) * 15, hy - Math.Sin(a) * 15, bx, by); double g = Math.Ceiling(k) / k; for (int y = 0; y < c.Hd; y++) for (int x = 0; x < c.Wd; x++) { uint u = e.Px[(int)(y * g) * e.W + (int)(x * g)]; if (u != 0) c.Px[y * c.Wd + x] = u; } }
         return c.Px;
@@ -87,9 +87,9 @@ sealed partial class Statue
         var kind = Body; string back = way >= 0 ? Chibi.Looks[way].Back : cls switch { 4 => "Scarf", 7 => "Pack", 6 => "Rags", _ => "Cape" }; double tilt = m.Lean / 81; void Top(double x = 0, double y = 0) { x0 = x; y0 = m.Drop + y; c.Tilt = tilt; c.Fat = 1.24; c.Bulk = 1.12; At(0); } void Free() { x0 = y0 = 0; c.Tilt = c.Flow = 0; c.Fat = 1; c.Bulk = 1.3; At(0); }
         Top(); c.Flow = m.Flow; Behind(back); Free();
         // Beine: das hintere dunkler
-        bool dead = foe is { Bones: true }; if (dead) { c.Dark = .1; Shank(75 + m.Lean * .3, m.Rear, m.RearUp, m.Drop * .5); c.Dark = 0; Shank(89 + m.Lean * .3, m.Front, m.FrontUp, m.Drop * .5); }
-        else if (kind == Kind.Robe) { c.Dark = .12; Shoe(m.Rear, m.RearUp); c.Dark = 0; Shoe(m.Front, m.FrontUp); Top(0, m.Walk ? -5 : -m.Drop * .6); c.Flow = m.Flow * .45; Robe(); c.Flow = 0; }
-        else { c.Dark = .14; Leg(kind, 72 + m.Lean * .3, m.Rear, m.RearUp, m.Drop * .5); c.Dark = 0; Leg(kind, 91 + m.Lean * .3, m.Front, m.FrontUp, m.Drop * .5); Top(0, -m.Drop * .5); c.Flow = m.Flow * .5; Skirt(kind); c.Flow = 0; }
+        bool dead = foe is { Bones: true }; if (dead) { c.Dark = .1; Shank(75 + m.Lean * .3, m.Rear, m.RearUp, m.Drop * .5, m.RearTilt); c.Dark = 0; Shank(89 + m.Lean * .3, m.Front, m.FrontUp, m.Drop * .5, m.FrontTilt); }
+        else if (kind == Kind.Robe) { c.Dark = .12; Shoe(m.Rear, m.RearUp, m.RearTilt); c.Dark = 0; Shoe(m.Front, m.FrontUp, m.FrontTilt); Top(0, m.Walk ? -5 : -m.Drop * .6); c.Flow = m.Flow * .45; Robe(); c.Flow = 0; }
+        else { c.Dark = .14; Leg(kind, 72 + m.Lean * .3, m.Rear, m.RearUp, m.Drop * .5, m.RearTilt); c.Dark = 0; Leg(kind, 91 + m.Lean * .3, m.Front, m.FrontUp, m.Drop * .5, m.FrontTilt); Top(0, -m.Drop * .5); c.Flow = m.Flow * .5; Skirt(kind); c.Flow = 0; }
         Top(); if (dead) Ribs(); else { Chest(kind); Belt(kind); Top(); Neck(kind); }
         double rx = 110 + m.Lean, lx = 52 + m.Lean, sy = 62 + m.Drop; if (dead) kind = Kind.Bare; var sleeve = kind switch { Kind.Plate => V(vest, M), Kind.Bare => S, _ => C };
         void Near() { Free(); var (ex, ey) = Joint(rx, sy, m.Hx, m.Hy, 24, (_, y) => y > 0); if (dead) { Limb(rx, sy, ex, ey); Limb(ex, ey, m.Hx, m.Hy); } else Arm(kind, sleeve, rx, sy, ex, ey, m.Hx, m.Hy, 1); if (m.Draw > 0) nock = (m.Bx, m.By); c.Bulk = 1.1; c.Ink = aura != 0 ? Sprites.Mix(aura, 0xFF17101F, .45) : 0; Weapon(m.Hx, m.Hy, m.Ax * 78, m.Ay * 78); c.Ink = 0; c.Bulk = 1.3; c.Grow(1.25, m.Hx, m.Hy); Hand(m.Hx, m.Hy, true); c.Grow(1); }
@@ -101,7 +101,12 @@ sealed partial class Statue
         Top(m.Head, m.Nod); c.Fat = 1; c.Bulk = 1; c.Grow(1.48, 84, 53); Head(); c.Grow(1); Free();
     }
     void Limb(double x1, double y1, double x2, double y2) { c.Put(c.Chain(x1, y1, 2.9, (x1 + x2) / 2, (y1 + y2) / 2, 2.2, x2, y2, 2.9), S, 3, .15); c.Put(c.Ball(x2, y2, 3.8), S, 3, .15); }
-    void Shank(double hx, double fx, double up, double drop) { double hy = 94 + drop, ay = 137 - up; var (kx, ky) = Joint(hx, hy, fx, ay, 22, (x, _) => x > 0); Limb(hx, hy, kx, ky); Limb(kx, ky, fx, ay); c.Put(c.Curve([1, 2, 3], fx - 5, ay - 1, fx + 13, 143 - up, fx - 5, 143 - up), S, 3, .15); }
+    /// <summary>Dreht Punkte am Fuß um Zehen oder Ferse, je nachdem, was gerade am Boden bleibt</summary>
+    static double[] Roll(double fx, double up, double tilt, params double[] p)
+    {
+        if (tilt == 0) return p; double ox = tilt > 0 ? fx + 12 : fx - 7, oy = 143 - up, co = Math.Cos(tilt), si = Math.Sin(tilt); for (int i = 0; i < p.Length; i += 2) { double dx = p[i] - ox, dy = p[i + 1] - oy; p[i] = ox + dx * co - dy * si; p[i + 1] = oy + dx * si + dy * co; } return p;
+    }
+    void Shank(double hx, double fx, double up, double drop, double tilt) { double hy = 94 + drop; var an = Roll(fx, up, tilt, fx, 137 - up); double ax = an[0], ay = an[1]; var (kx, ky) = Joint(hx, hy, ax, ay, 22, (x, _) => x > 0); Limb(hx, hy, kx, ky); Limb(kx, ky, ax, ay); c.Put(c.Curve([1, 2, 3], Roll(fx, up, tilt, fx - 5, 136 - up, fx + 13, 143 - up, fx - 5, 143 - up)), S, 3, .15); }
     /// <summary>Wirbelsäule, Rippen, Becken und ein Fetzen Stoff</summary>
     void Ribs()
     {
@@ -109,13 +114,13 @@ sealed partial class Statue
         for (int i = 0; i < 4; i++) foreach (int s in new[] { -1, 1 }) { double y = 54 + i * 6.6, w = 18 - i * 1.8; c.Put(c.Chain(Cx + s * 2, y, 2.1, Cx + s * w, y + 1, 2.1, Cx + s * (w - 1), y + 4.6, 1.6, Cx + s * 7, y + 5.6, 1.3), S, 2, .15); }
         c.Put(c.Curve([], 69, 86, 81, 90, 93, 86, 91, 95, 81, 98, 71, 95), S, 4, .15); c.Put(c.Poly(70, 92, 92, 92, 95 + Wv(0), 112, 88, 106, 84, 118 + Wv(1), 79, 108, 73, 115 + Wv(2), 69, 106), C, 5, .03); c.Trim(T, 1.2, 69, 92, 93, 92);
     }
-    void Shoe(double x, double up) { var shoe = V(boots, Hide); c.Put(c.Curve([2, 3, 4], x - 8, 131 - up, x + 4, 130 - up, x + 17, 143 - up, x - 7, 143 - up), shoe, 5, boots != null ? .5 : .1); }
-    void Leg(Kind kind, double hx, double fx, double up, double drop)
+    void Shoe(double x, double up, double tilt) { var shoe = V(boots, Hide); c.Put(c.Curve([2, 3, 4], Roll(x, up, tilt, x - 8, 131 - up, x + 4, 130 - up, x + 17, 143 - up, x - 7, 143 - up)), shoe, 5, boots != null ? .5 : .1); }
+    void Leg(Kind kind, double hx, double at, double up, double drop, double tilt)
     {
         bool plate = kind == Kind.Plate; var metal = V(vest, M); var shoe = V(boots, plate ? metal : Hide); var gold = Rim(boots ?? vest); var cloth = kind switch { Kind.Plate => Under, Kind.Bare => Brown, Kind.Apron => Clay.Four(0xFF7A7C98, 0xFF4E5074, 0xFF32344E, 0xFF1E2034), _ => Under };
-        double hy = 92 + drop, ay = 134 - up; var (kx, ky) = Joint(hx, hy, fx, ay, 22, (x, _) => x > 0); c.Put(c.Chain(hx, hy, 8.6, kx, ky, 6.8, fx, ay, 4.8), plate ? metal : cloth, 8, plate ? .5 : .05);
+        var an = Roll(at, up, tilt, at, 134 - up); double hy = 92 + drop, fx = an[0], ay = an[1]; var (kx, ky) = Joint(hx, hy, fx, ay, 22, (x, _) => x > 0); c.Put(c.Chain(hx, hy, 8.6, kx, ky, 6.8, fx, ay, 4.8), plate ? metal : cloth, 8, plate ? .5 : .05);
         bool tall = plate || boots is { Shape: 0 or 2 } || boots == null; double t = tall ? .12 : .5, tx = kx + (fx - kx) * t, ty = ky + (ay - ky) * t; c.Put(c.Chain(tx, ty, 6.9, fx, ay, 5), shoe, 7, boots != null || plate ? .6 : .12);
-        c.Put(c.Curve([2, 3, 4], fx - 8, ay - 4, fx + 5, ay - 5, fx + 18, 143 - up, fx - 8, 143 - up), shoe, 5, boots != null || plate ? .5 : .1); double dx = fx - kx, dy = ay - ky, d = Math.Sqrt(dx * dx + dy * dy) + 1e-6; c.Trim(boots != null || plate ? gold : Hide, 1.3, tx - dy / d * 6, ty + dx / d * 6, tx + dy / d * 6, ty - dx / d * 6);
+        c.Put(c.Curve([2, 3, 4], Roll(at, up, tilt, at - 8, 130 - up, at + 5, 129 - up, at + 18, 143 - up, at - 8, 143 - up)), shoe, 5, boots != null || plate ? .5 : .1); double dx = fx - kx, dy = ay - ky, d = Math.Sqrt(dx * dx + dy * dy) + 1e-6; c.Trim(boots != null || plate ? gold : Hide, 1.3, tx - dy / d * 6, ty + dx / d * 6, tx + dy / d * 6, ty - dx / d * 6);
         if (plate || boots is { Shape: 2 }) c.Put(c.Ball(kx + 1, ky, 5.4, 6), gold, 5, .7); if (boots is { Rarity: > 0 }) Stone(tx + 1, ty + 4, 2.1, Gem(boots));
     }
 }
