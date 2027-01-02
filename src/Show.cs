@@ -52,7 +52,7 @@ sealed partial class Panel
     /// <summary>Wo liegen die Teile gerade im Beutel? Nur, was im Ausschnitt zu sehen ist</summary>
     Dictionary<Item, Point> Places(IEnumerable<Item> items)
     {
-        var r = new Dictionary<Item, Point>(); if (_tab != 1 || _scroll is not { } sv || !sv.IsDescendantOf(_stage.Parent as Visual ?? sv)) return r; var view = new Rect(sv.TranslatePoint(new Point(), _stage), sv.RenderSize);
+        var r = new Dictionary<Item, Point>(); if (_tab is not (0 or 1) || _scroll is not { } sv || !sv.IsDescendantOf(_stage.Parent as Visual ?? sv)) return r; var view = new Rect(sv.TranslatePoint(new Point(), _stage), sv.RenderSize);
         foreach (var i in items) if (_tiles.TryGetValue(i, out var t) && t.IsDescendantOf(sv)) { var p = t.TranslatePoint(new Point(t.ActualWidth / 2, t.ActualHeight / 2), _stage); if (view.Contains(p)) r[i] = p; } return r;
     }
     Point Mid => new(Math.Max(700, _stage.ActualWidth) / 2 + 92, Math.Max(500, _stage.ActualHeight) / 2);

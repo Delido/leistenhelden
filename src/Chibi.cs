@@ -9,7 +9,7 @@ static class Chibi
 {
     public const int W = 70, H = 42, Ox = 17, Oy = 13, FaceX = Ox + 10;
     const uint K = Brush4.K, Wh = 0xFFFFFFFF;
-    enum Body { Armor, Tunic, Rogue, Apron, Robe, Bark, Fur }
+    internal enum Body { Armor, Tunic, Rogue, Apron, Robe, Bark, Fur }
     const Body Armor = Body.Armor, Tunic = Body.Tunic, Rogue = Body.Rogue, Apron = Body.Apron, Robe = Body.Robe, Bark = Body.Bark, Fur = Body.Fur;
     static readonly Body[] Bodies = [Armor, Tunic, Robe, Robe, Rogue, Fur, Robe, Apron, Bark];
     static readonly string[] BaseBacks = ["Cape", "Cape", "Cape", "Cape", "Scarf", "Cape", "Rags", "Pack", "Cape"];
@@ -19,7 +19,7 @@ static class Chibi
         [0xFFD07040, 0xFF9C4830, 0xFF6C2C24, 0xFF441A1C], [0xFF5E9C84, 0xFF34685A, 0xFF1E443E, 0xFF122A2A], [0xFFFFC060, 0xFFDC8A34, 0xFFA05A24, 0xFF683818], [0xFFC0D468, 0xFF84A040, 0xFF56702C, 0xFF344A20],
     ];
     /// <summary>Gewänder: Stofframpe und Metallrampe (hell, mittel, dunkel), Zierfarbe hell und dunkel</summary>
-    static readonly uint[][] Dress =
+    internal static readonly uint[][] Dress =
     [
         [], [0xFFFF7A6A, 0xFFC83440, 0xFF8A1E34, 0xFF541024, 0xFFFFF0A0, 0xFFF2BC44, 0xFFB47820, 0xFFFFFFFF, 0xFFF0D080], [0xFF7A5CB0, 0xFF46307A, 0xFF2C1C54, 0xFF1A1036, 0xFF8C84B0, 0xFF565078, 0xFF343050, 0xFFD08CFF, 0xFF8A48D0],
         [0xFFFFD8EA, 0xFFF898C4, 0xFFCC5E96, 0xFF8E3868, 0xFFFFFFFF, 0xFFFFDCE8, 0xFFD89AB4, 0xFFFFF0A8, 0xFFF0B868], [0xFF6C8CFF, 0xFF3C48C8, 0xFF2A2880, 0xFF1A164C, 0xFFA8F4FF, 0xFF58B4E8, 0xFF3468A8, 0xFF9CFFF4, 0xFF48C0D8],
@@ -28,9 +28,9 @@ static class Chibi
     /// <summary>Kennfarbe einer Klasse für Lichtschein und Porträts</summary>
     public static uint RimOf(int cls) => Rims[cls];
     /// <summary>Aussehen einer Spezialisierung: Rumpf, etwas auf dem Rücken und eigene Farben</summary>
-    sealed record Look(string Name, Body Body, string Back, uint[] Cloth, uint[] Metal, uint[] Trim, uint[] Accent, uint Eye, uint[] Skin);
+    internal sealed record Look(string Name, Body Body, string Back, uint[] Cloth, uint[] Metal, uint[] Trim, uint[] Accent, uint Eye, uint[] Skin);
     /// <summary>Zwei Wege je Klasse, in der Reihenfolge der Klassen</summary>
-    static readonly Look[] Looks =
+    internal static readonly Look[] Looks =
     [
         new("Paladin", Armor, "Cape", [0xFFFFFFFF, 0xFFE6E2D0, 0xFFB8AE90, 0xFF7A7058], [0xFFFFF4C0, 0xFFF2C450, 0xFFB07A24], [0xFFFFF0A0, 0xFFE0A030], [0xFFFFFFFF, 0xFFC8C4DC], 0xFF7DE8FF, []),
         new("Todesritter", Armor, "Rags", [0xFF5A4C78, 0xFF3A3054, 0xFF241E38, 0xFF14101F], [0xFF7C7898, 0xFF4A4664, 0xFF2A2840], [0xFF9CF0FF, 0xFF3E9CC8], [0xFF3C2A5C, 0xFF22183A], 0xFF7DF4FF, []),
@@ -52,7 +52,7 @@ static class Chibi
         new("Mondwächter", Robe, "Moon", [0xFFA8B8FF, 0xFF6078D0, 0xFF3C4A98, 0xFF242C60], [0xFFF0F4FF, 0xFFB0B8E0, 0xFF6870A8], [0xFFF8F8FF, 0xFFA8B8F0], [0xFFF0F4FF, 0xFFA0B0F0], 0xFFB8D8FF, []),
     ];
     /// <summary>Oberkante des Ausschnitts, der das Gesicht zeigt</summary>
-    public static int FaceTop(int cls, int skin) => Oy - 1 - (skin >= 10 ? (cls * 2 + skin / 10 - 1) switch { 4 or 13 => 5, 7 or 9 or 12 => 3, 16 => 4, 6 => 3, _ => 2 } : cls switch { 2 => 5, 8 => 4, 0 or 5 => 3, _ => 2 });
+    public static int FaceTop(int cls, int skin) => Oy - 8;
     public static string LookName(int cls, int path) => Looks[cls * 2 + path - 1].Name;
     static uint Deep(uint c, double t = .5) => Sprites.Mix(c, 0xFF140C20, t);
     static readonly uint[] SkinTone = [0xFFFFE2BE, 0xFFF6BE92, 0xFFC98560, 0xFF8A5040], Hide = [0xFFC08A5C, 0xFF8A5638, 0xFF583424, 0xFF341E1A];
@@ -70,16 +70,16 @@ static class Chibi
     {
         (frame, double part, bool fine) = Fluent.Read(frame); int mat = kit.Mat; uint aura = kit.Aura; Part? hat = kit[Slot.Helm], vest = kit[Slot.Rüstung], glv = kit[Slot.Handschuhe], shoe = kit[Slot.Stiefel], ring = kit[Slot.Ring], neck = kit[Slot.Amulett];
         var b = new Brush4(W, H) { Ox = Ox, Oy = Oy }; int way = skin >= 10 ? cls * 2 + skin / 10 - 1 : -1; var look = way >= 0 ? Looks[way] : null; var d = Dress[skin % 10]; var body = look?.Body ?? Bodies[cls]; string back = look?.Back ?? BaseBacks[cls];
-        bool walk = frame is >= 8 and < 16, hit = frame >= 16, robe = body is Robe or Bark, caster = cls is 2 or 3 or 6 or 8; var (move, q) = hit ? Acting.Read(cls, frame) : (Motion.Hieb, 0); var pose = Acting.At(move, q, part, fine, cls); double step = walk ? frame - 8 + part : 0;
+        bool walk = Life.Walks(frame), hit = frame is >= 16 and < Life.Gesture, geste = frame is >= Life.Gesture and < Life.Cheer; bool robe = body is Robe or Bark, caster = cls is 2 or 3 or 6 or 8; var (move, q) = hit ? Acting.Read(cls, frame) : (Motion.Hieb, 0); var pose = Acting.At(move, q, part, fine, cls); double step = walk ? (frame >= Life.Cheer ? frame - Life.Cheer : frame - 8) + part : 0; var rig = hit ? default : Life.Of(cls, frame, part); var gait = Life.Walk(cls);
         uint[] C = d.Length > 0 ? [d[0], d[1], d[2], d[3]] : look?.Cloth ?? Cloth[cls], M = d.Length > 0 ? [d[4], d[5], d[6], Deep(d[6])] : look != null ? [look.Metal[0], look.Metal[1], look.Metal[2], Deep(look.Metal[2])] : [0xFFE8EEFA, 0xFFA9B6CE, 0xFF66708C, 0xFF3A4058], T = d.Length > 0 ? [Wh, d[7], d[8], Deep(d[8])] : look != null ? [look.Trim[0], look.Trim[0], look.Trim[1], Deep(look.Trim[1])] : Gold;
         uint[] A = look != null ? [look.Accent[0], look.Accent[0], look.Accent[1], Deep(look.Accent[1])] : d.Length > 0 ? [d[1], d[2], d[3], Deep(d[3])] : cls switch { 0 => Red, 3 => Gold, 5 => Hide, 8 => Leaf, _ => [C[1], C[2], C[3], Deep(C[3])] }, Sk = look is { Skin.Length: > 0 } ? [Sprites.Mix(look.Skin[0], Wh, .25), look.Skin[0], look.Skin[1], Deep(look.Skin[1])] : SkinTone; uint eye = look?.Eye ?? (cls == 6 ? 0xFF8CFF5A : 0xFF7DE8FF);
-        var HM = hat?.R ?? M; if (vest != null) M = vest.R; double an = step * Math.PI / 4, up = walk && (fine ? step % 4 is >= .75 and < 2.75 : step % 4 is 1 or 2) ? 1 : 0, br = walk || hit ? 0 : fine ? .5 - .5 * Math.Cos((frame + part) * Math.PI / 4) : frame >= 4 ? 1 : 0, lean = hit ? pose.Lean : walk ? 1.5 : 0, cx = 18 + lean, sy = 10 + br - up, hip = 18 - up * .5, wave = Math.Sin((walk ? step : frame + part) * Math.PI / 4 + 1);
+        var HM = hat?.R ?? M; if (vest != null) M = vest.R; double an = step * Math.PI / 4, drop = hit ? Acting.Drop(move, q, part, fine) : rig.Drop, lean = hit ? pose.Lean : rig.Lean, cx = 18 + lean, sy = 10 + drop, hip = 18 + drop * .5, wave = Math.Sin((walk ? step : frame + part) * Math.PI / 4 + 1);
 
         // ---- hinter der Figur
         Behind(b, back, A, T, eye, frame, cx, sy, walk || hit, wave);
         // ---- hinterer Arm
-        double ax = cx - 6.2, ay = sy + 1.8, arm = body == Fur ? 2.3 : 1.9; uint[] sleeve = body is Armor ? M : body == Fur ? Sk : robe ? C : C, glove = body == Armor ? M : body is Fur or Robe or Bark ? Sk : Hide; double sw = walk ? Math.Cos(an) * 3 : 0;
-        double bx = ax - 1.5 + sw, by = sy + 8.5; if (cls == 1) { bx = cx - 1; by = sy + 5; } if (hit && !double.IsNaN(pose.Bx)) { bx = cx + pose.Bx; by = sy + pose.By + (cls == 1 ? 0 : 1.8); }
+        double ax = cx - 6.2, ay = sy + 1.8, arm = body == Fur ? 2.3 : 1.9; uint[] sleeve = body is Armor ? M : body == Fur ? Sk : robe ? C : C, glove = body == Armor ? M : body is Fur or Robe or Bark ? Sk : Hide; double sw = walk ? Math.Cos(an) * gait.Arm : 0;
+        double bx = ax - 1.5 + sw + rig.Bx, by = sy + 8.5 + rig.By; if (cls == 1) { bx = cx - 1 + rig.Bx; by = sy + 5 + rig.By; } if (hit && !double.IsNaN(pose.Bx)) { bx = cx + pose.Bx; by = sy + pose.By + (cls == 1 ? 0 : 1.8); }
         if (glv != null) glove = glv.R; if (cls != 1) { b.Curve(sleeve, ax, ay, arm, ax - 1.6 + sw * .4, sy + 5, arm, bx, by, robe ? 2.4 : arm - .2); if (glv != null) Wear.Glove(b, glv, ax - 1.6 + sw * .4, sy + 5, bx, by + .4, false); else b.Ell(bx, by + .8, 1.7, 1.7, glove); if (cls == 4) b.Limb(bx - .5, by + 1, .9, bx - 5, by + 5, .6, Steel); }
         // ---- Beine
         void Leg(double hx, double fx, double lift, bool rear)
@@ -89,12 +89,12 @@ static class Chibi
         }
         if (robe)
         {
-            if (walk) foreach (int o in new[] { 4, 0 }) { double a = an + o * Math.PI / 4; b.Limb(17 + Math.Cos(a) * 4.5, 26.4 - Math.Max(0, -Math.Sin(a)) * 2, 1.5, 19.5 + Math.Cos(a) * 4.5, 26.6 - Math.Max(0, -Math.Sin(a)) * 2, 1.3, shoe?.R ?? [Hide[1], Hide[2], Hide[3], K]); }
-            double s = walk ? Math.Sin(an) * 1.6 : wave * .5, hem = walk ? 25.5 : 27.5, bk = walk || hit ? 1.5 : 0; b.Poly(C, .1, cx - 4, hip - 2, cx + 4, hip - 2, 24.5 + s, hem - 1, 21 + s * .7, hem, 14 + s * .5 - bk, hem, 10.5 + s * .4 - bk, hem - 1);
+            if (walk) foreach (int o in new[] { 4, 0 }) { double a = an + o * Math.PI / 4; b.Limb(17 + Math.Cos(a) * gait.Stride, 26.4 - Math.Max(0, -Math.Sin(a)) * gait.Lift, 1.5, 19.5 + Math.Cos(a) * gait.Stride, 26.6 - Math.Max(0, -Math.Sin(a)) * gait.Lift, 1.3, shoe?.R ?? [Hide[1], Hide[2], Hide[3], K]); }
+            double s = walk ? Math.Sin(an) * 1.6 : hit ? -pose.Lean * .5 : wave * .5 - rig.Lean * .5, hem = walk ? 25.5 : 27.5, bk = walk || hit ? 1.5 : 0; b.Poly(C, .1, cx - 4, hip - 2, cx + 4, hip - 2, 24.5 + s, hem - 1, 21 + s * .7, hem, 14 + s * .5 - bk, hem, 10.5 + s * .4 - bk, hem - 1);
             for (int i = 0; i < 9; i++) { double f = i / 8.0; b.Dot(cx + (18 + s - cx) * f, hip - 1 + i, f < .5 ? T[1] : T[2], 2); } b.Limb(12.3 + s * .4 - bk, hem - 1.3, .8, 23 + s, hem - 1.3, .8, body == Bark ? Leaf : T, false); b.Dot(cx - 3, hip + 2, C[3], 1, 5); b.Dot(cx + 3, hip + 3, C[3], 1, 4); if (!walk && shoe != null) foreach (double fx in new[] { 14.0, 20.0 }) b.Limb(fx, 26.8, 1.3, fx + 2.6, 27, 1.2, shoe.R);
         }
-        else if (walk) { double a = an + Math.PI; Leg(17.2, 17.5 + Math.Cos(a) * 6, Math.Max(0, -Math.Sin(a)) * 3.5, true); Leg(19, 17.5 + Math.Cos(an) * 6, Math.Max(0, -Math.Sin(an)) * 3.5, false); }
-        else { double Wd(int i) => i is >= 2 and < 5 ? 2.5 : 0; double wide = hit ? Wd(q) + (Wd(q + 1) - Wd(q)) * part : 0; Leg(16.2, 13 - wide, 0, true); Leg(20.2, 22 + wide, 0, false); }
+        else if (walk) { double a = an + Math.PI; Leg(17.2, 17.5 + Math.Cos(a) * gait.Stride, Math.Max(0, -Math.Sin(a)) * gait.Lift, true); Leg(19, 17.5 + Math.Cos(an) * gait.Stride, Math.Max(0, -Math.Sin(an)) * gait.Lift, false); }
+        else { bool close = Acting.Melee(move); double Wd(int i) => i is >= 2 and < 5 ? close ? 4 : 2.5 : 0; double wide = hit ? Wd(q) + (Wd(q + 1) - Wd(q)) * part : 0, lift = hit && close && q is 1 or 2 ? 1.6 * Math.Sin((q - 1 + part) * Math.PI / 2) : rig.Lift; Leg(16.2 + lean * .3, 13 - wide * .8, 0, true); Leg(20.2 + lean * .3, 22 + wide + rig.Front, lift, false); }
         // ---- Rumpf: breite Brust, schmale Taille
         uint[] chest = body switch { Armor => M, Fur => Sk, _ => C }; double bw = body is Armor or Fur ? 6.6 : 5.6; b.Poly(chest, .12, cx - bw, sy + .5, cx - bw + 2, sy - .8, cx + bw - 2, sy - .8, cx + bw, sy + .5, cx + bw - .8, sy + 4, 18 + lean * .4 + 4, hip + 1, 18 + lean * .4 - 4, hip + 1, cx - bw + .8, sy + 4);
         double wx = 18 + lean * .4;
@@ -121,18 +121,20 @@ static class Chibi
         }
         if (vest != null) Wear.Pads(b, vest, cx, sy);
         if (cls == 4 && way != 9) { b.Limb(cx - 4, sy - 1, 1.5, cx + 4, sy - .8, 1.5, way == 8 ? A : Red); }
+        if (cls == 1 && geste) b.Curve(sleeve, cx - 5.5, ay, arm, cx - 6 + rig.Bx * .2, sy - 1 + rig.By * .25, arm - .1, bx, by, 1.6);
         // ---- Kopf
-        double hdx0 = cx + .6 + (walk ? .6 : 0); Heads(b, cls, way, hdx0, sy - 5.6, C, HM, T, A, Sk, eye, frame == 7, wave); if (hat != null) Wear.Hat(b, hat, way is 0 or 1 or 14 || way < 0 && cls is 0 or 5 && way < 0, way is 4 or 7 or 9 or 13 || way < 0 && cls == 2, hdx0, sy - 5.6);
+        double hdx0 = cx + .6 + (hit ? pose.Lean * .2 : rig.Head), hy0 = sy - 5.6 + rig.Nod; Heads(b, cls, way, hdx0, hy0, C, HM, T, A, Sk, eye, rig.Blink, wave); if (hat != null) Wear.Hat(b, hat, way is 0 or 1 or 14 || way < 0 && cls is 0 or 5 && way < 0, way is 4 or 7 or 9 or 13 || way < 0 && cls == 2, hdx0, hy0);
         // ---- Schild des Ritters liegt vor dem hinteren Arm
         if (body == Armor && cls == 0) { double hx = bx - .5, hy = by - 1; b.Poly(way >= 0 ? C : Cloth0(C), .15, hx - 4.4, hy - 4.5, hx, hy - 5.5, hx + 4.4, hy - 4.5, hx + 4, hy + 2, hx, hy + 6.5, hx - 4, hy + 2); b.Dot(hx, hy - 4, T[1], 1, 9); b.Dot(hx - 3, hy - 1, T[1], 7); b.Dot(hx - 3, hy - 4, C[0], 2, 2); }
         // ---- vorderer Arm und Waffe
         double sx2 = cx + 6, sy2 = sy + 1.8, hdx, hdy, deg;
-        if (hit) { hdx = sx2 + pose.X; hdy = sy2 + pose.Y; deg = pose.Deg; } else if (cls == 1) { hdx = cx + 9.5; hdy = sy + 5; deg = 0; } else { hdx = cx + 9 - sw * .5; hdy = sy + 8 + (walk ? Math.Sin(an) : 0); deg = caster ? -14 : -6; }
-        double ex = (sx2 + hdx) / 2 + (hit && pose.X < 2 ? 2.5 : -.5), ey = (sy2 + hdy) / 2 + 1; b.Curve(sleeve, sx2, sy2, arm, ex, ey, arm, hdx, hdy, robe ? 2.3 : arm - .2); if (cls == 1) { b.Curve(sleeve, cx - 5.5, ay, arm, cx - 5 + (bx - cx) * .4, sy + 5.5, arm - .1, bx, by, 1.6); }
+        if (hit) { hdx = sx2 + pose.X; hdy = sy2 + pose.Y; deg = pose.Deg; } else { hdx = sx2 + rig.X; hdy = sy2 + rig.Y; deg = rig.Deg; }
+        double ex = (sx2 + hdx) / 2 + ((hit ? pose.X : rig.X) < 2 ? 2.5 : -.5), ey = (sy2 + hdy) / 2 + 1; b.Curve(sleeve, sx2, sy2, arm, ex, ey, arm, hdx, hdy, robe ? 2.3 : arm - .2); if (cls == 1 && !geste) { b.Curve(sleeve, cx - 5.5, ay, arm, cx - 5 + (bx - cx) * .4, sy + 5.5, arm - .1, bx, by, 1.6); }
         var o2 = b.Px; var (wp, ww, wh) = Sprites.WeaponGrid(cls, mat, aura); double Big = kit.Form switch { 1 => 1.45, 2 => 1.58, _ => 1.35 }; double px = hdx + Ox, py = hdy + Oy; uint[] l = cls == 1 ? Rotate(wp, ww, wh, 2.5, 5.5, deg, W, H, px, py, Big) : Rotate(wp, ww, wh, 3, wh - 3, deg, W, H, px, py, Big);
         uint line = aura != 0 ? Sprites.Mix(aura, 0xFF17101F, .45) : K;
         for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) { int i = y * W + x; if (l[i] != 0) o2[i] = l[i]; else if (x > 0 && l[i - 1] != 0 || x < W - 1 && l[i + 1] != 0 || y > 0 && l[i - W] != 0 || y < H - 1 && l[i + W] != 0) o2[i] = line; }
         if (glv != null) Wear.Glove(b, glv, ex, ey, hdx, hdy, true); else b.Ell(hdx, hdy, 1.8, 1.8, glove); if (cls == 1) b.Ell(bx, by, 1.6, 1.6, glove); if (ring != null) { b.Dot(hdx, hdy, ring.Gem[1], 2); b.Dot(hdx, hdy, ring.Gem[0]); }
+        if (geste) { double w = (45 + deg) * Math.PI / 180; Life.Extras(b, cls, frame - Life.Gesture + part, hdx + Math.Cos(w) * 15, hdy - Math.Sin(w) * 15, bx, by); }
         return o2;
     }
     static uint[] Cloth0(uint[] c) => c;

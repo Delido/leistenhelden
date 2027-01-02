@@ -30,7 +30,7 @@ Ab **Level 50** wählt jeder Held einen von zwei Wegen. Er bekommt ein neues Aus
 
 Ist sie voll, löst sie von selbst aus. Ab 70 % kannst du den Helden auf der Leiste auch anklicken: Dann kommt sie sofort, aber mit entsprechend weniger Kraft. Unter **Optionen → Superfähigkeiten** stellst du ein, ob sie auf dich warten soll.
 
-Wer in deiner Gruppe den Schaden macht, wer heilt und wer einsteckt, zeigt **Abenteuer → Kampfbericht**. Hängt ihr an einer Stufe fest, steht dort auch, was jetzt am meisten hilft.
+Wer in deiner Gruppe den Schaden macht, wer heilt und wer einsteckt, zeigt **Optionen → Kampfbericht**. Hängt ihr an einer Stufe fest, steht dort auch, was jetzt am meisten hilft.
 
 ## Verbindungen
 

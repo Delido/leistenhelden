@@ -25,7 +25,7 @@ Du kannst einfach zuschauen. Oder du tüftelst an Skillbäumen, schmiedest Ausr�
 
 ![Das Heldenlager mit Schmiede, Truhe, Lagerfeuer und Sternwarte](bilder/lager.png)
 
-Ein Klick auf die Leiste, und du stehst im Lager. Am Feuer sitzen deine Helden, nebenan hämmert der Schmied, und auf dem Brett hängen neue Aufträge. Klick einfach an, wo du hinwillst.
+Ein Klick auf die Leiste, und du stehst im Lager. Am Feuer sitzen deine Helden, nebenan hämmert der Schmied, und auf dem Brett hängen neue Aufträge. Klick einfach an, wo du hinwillst. Auf dem Zettel oben links steht, was du gerade tun kannst.
 
 ## Neun Helden, achtzehn Wege
 
@@ -59,7 +59,7 @@ Zwei Welten verraten wir hier nicht. [Im Wiki](https://github.com/Delido/leisten
 
 - **Zehn Seltenheiten**, besondere Kräfte und acht Sets. Je seltener ein Teil, desto mehr funkelt es
 - **Sichtbare Ausrüstung:** Helm, Rüstung, Handschuhe, Stiefel und Waffe trägt dein Held wirklich, auch auf der Leiste
-- **Schmiede:** Sie zeigt dir, was jeder trägt und was sich gerade am meisten lohnt. Ein Knopf rüstet die ganze Gruppe aus, oder du bestimmst Seltenheit und Wunschwert selbst
+- **Schmiede:** Sie zeigt dir, was jeder trägt und was du jetzt gleich machen kannst: für wen, was es bringt und was es kostet. Ein Knopf erledigt alles auf einmal, oder du bestimmst Seltenheit und Wunschwert selbst
 - **Botengänge:** Wer nicht mitkämpft, holt dir das Material, das gerade fehlt
 - **Kampfbericht:** Wer macht den Schaden, wer heilt, wer steckt ein? Und wenn ihr festhängt, was hilft?
 - **Feste im Jahreslauf:** Feuerwerk an Silvester, Kürbisse an Halloween, Türchen im Advent, und immer liegt ein Geschenk bereit
@@ -68,7 +68,7 @@ Zwei Welten verraten wir hier nicht. [Im Wiki](https://github.com/Delido/leisten
 - **Verbindungen:** Jeder Held hat zwei Partner, mit denen er mehr kann
 - **Fünf Dungeons und ein endloser Turm**, dazu Händler, verfluchte Schreine und Schatzkobolde am Wegrand, nachts auch mal ein Lagerfeuer
 
-![Die Schmiede zeigt, wer was trägt und was sich lohnt](bilder/schmiede.png)
+![Die Schmiede zeigt, wer was trägt und was du jetzt machen kannst](bilder/schmiede.png)
 
 ## Fühlt sich an wie ein Teil von Windows
 
@@ -101,7 +101,7 @@ Mit dem [.NET 10 SDK](https://dotnet.microsoft.com/download):
     dotnet publish -c Release -o dist
     dist\Leistenhelden.exe
 
-Das Spiel ist in C# mit WPF geschrieben und braucht keine weiteren Pakete. Alle Figuren sind als Pixelraster im Quelltext gesetzt, alle Töne werden berechnet.
+Das Spiel ist in C# mit WPF geschrieben und braucht keine weiteren Pakete. Alle Figuren zeichnet das Spiel selbst, alle Töne werden berechnet.
 
     Leistenhelden.exe --sim 6 1         # 6 Spielstunden mit Startwert 1 simulieren, danach Selbsttests
     Leistenhelden.exe --shot C:\Ziel    # Bilder aller Figuren und Menüseiten

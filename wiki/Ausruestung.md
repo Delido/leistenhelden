@@ -4,7 +4,7 @@
 
 Jeder Held trägt sieben Teile: Waffe, Helm, Rüstung, Handschuhe, Stiefel, Ring, Amulett. Waffen passen nur zu ihrer Klasse, alles andere kann jeder tragen. Es gibt 612 Grundgegenstände aus 12 Materialien.
 
-Zum Anlegen ziehst du ein Teil aus dem Beutel auf seinen Platz oder machst einen Doppelklick. Fährst du mit der Maus darüber, siehst du links das angelegte und rechts das neue Teil.
+Auf der Seite eines Helden liegt rechts sein Beutel. Ganz oben steht, was ihn stärker macht. Ein Doppelklick oder Rechtsklick legt ein Teil an. Fährst du mit der Maus darüber, siehst du links das angelegte und rechts das neue Teil. **Alles verbessern** macht das für die ganze Gruppe: Es legt bessere Teile an, setzt Edelsteine ein und verteilt freie Punkte. Teile verschmelzen und zerlegen kannst du unter **Aufräumen**.
 
 ## Seltenheiten
 

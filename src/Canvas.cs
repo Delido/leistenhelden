@@ -58,6 +58,16 @@ sealed unsafe partial class Canvas
     /// <param name="flash">0..1 Anteil Weiß</param>
     public void Sprite(Sprite s, int x, int y, int scale, bool flip = false, double alpha = 1, double flash = 0, bool flipY = false, int clipBottom = int.MaxValue, int skipRow = -1)
     {
+        if (s.Box(scale, true) is { } box)
+        {
+            int w = s.W * scale, h = s.H * scale;
+            for (int by = 0; by < box.H; by++)
+            {
+                int sy = box.Y + by, py = y + (flipY ? h - 1 - sy : sy); if (py < 0 || py >= H || py >= clipBottom) continue; uint* row = _p + py * W; int line = by * box.W;
+                for (int bx = 0; bx < box.W; bx++) { uint c = box.Px[line + bx]; if (c == 0) continue; int sx = box.X + bx, px = flip ? x + w - 1 - sx : x + sx; if (px < 0 || px >= W) continue; if (flash > 0) c = Sprites.Mix(c, 0xFFFFFFFF, flash); row[px] = Over(Premul(c, alpha), row[px]); }
+            }
+            return;
+        }
         if (s.Flat && s.Hi(1) is { } raw && skipRow < 0)
         {
             int w = s.W * scale, h = s.H * scale, from = Math.Max(0, flip ? x + w - W : -x), to = Math.Min(w, flip ? x + w : W - x);

@@ -86,19 +86,6 @@ static unsafe partial class Scene
     static void Show(WriteableBitmap to) => to.WritePixels(new System.Windows.Int32Rect(0, 0, W, H), L, W * 4, 0);
     static Sprite Hero(Save s, int c, int fr) => Wear.Hero(s, c, fr);
 
-    /// <summary>Ein Held groß auf seinem Podest vor dem Zelt. open = schon freigeschaltet</summary>
-    public static void Stand(WriteableBitmap to, Save S, int cls, double time, bool open)
-    {
-        T = time; const int cx = 112, foot = 163; Once("podest", () =>
-        {
-            const int hor = 112; Sky(0xFF141238, 0xFF5A4488, hor, false); Hills(hor); Ground(hor); var b = new Brush4(W, H);
-            b.Poly(Cloth, .1, -34, 146, 24, 52, 34, 52, 92, 146); b.Poly([0xFF2A1620, 0xFF2A1620, 0xFF1A0E18, 0xFF1A0E18], 0, 8, 146, 29, 74, 50, 146); b.Limb(29, 56, 1.2, 29, 42, 1, DWood); b.Poly(Roof, .2, 30, 41, 44, 45, 30, 50);
-            b.Ell(cx, foot, 54, 11, Stone); b.Poly(Stone, -.5, cx - 53, foot, cx + 53, foot, cx + 53, foot + 6, cx + 40, foot + 12, cx - 40, foot + 12, cx - 53, foot + 6); b.Ell(cx, foot - 2, 52, 10, Stone); Put(b); for (int i = 0; i < 40; i++) { double a = R(i, 80) * 6.28, q = Math.Sqrt(R(i, 81)); P(cx + (int)(Math.Cos(a) * q * 46), foot - 2 + (int)(Math.Sin(a) * q * 7), Stone[2]); }
-            Night("podest", 0xFF6068A0, (cx, 112, 110, 0xFFFFC080, 1.05), (20, 180, 80, 0xFFFFC080, .4), (330, 190, 90, 0xFFFFC080, .4));
-        });
-        for (int i = 0; i < 14; i++) { double f = (T * .18 + R(i, 90)) % 1; int x = 40 + (int)(R(i, 91) * 150 + Math.Sin(T + i) * 4), y = foot - (int)(f * 120); P(x, y, 0xFFFFD070, .8 * (1 - f)); }
-        var sp = Hero(S, cls, Fluent.Loop(T * 5, 8, S.Set.Smooth, 2)); Shadow(cx, foot - 1, 36, 6); C.Sprite(sp, cx - sp.W * 3 / 2, foot + 1 - (sp.H - 1) * 3, 3, false, open ? 1 : .25); Show(to);
-    }
     /// <summary>Vergisst alle fertigen Hintergründe und Tafeln, sie entstehen beim nächsten Öffnen neu</summary>
     public static void Forget() { Rooms.Clear(); Frames.Clear(); Kept.Clear(); Lights.Clear(); }
     static readonly Dictionary<string, BitmapSource> Rooms = new();

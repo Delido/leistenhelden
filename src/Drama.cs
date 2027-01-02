@@ -51,13 +51,14 @@ sealed unsafe partial class Canvas
     static (uint[] Px, int W, int H) Grid(Sprite s) { if (s.Px.Length == s.W * s.H) return (s.Px, s.W, s.H); return s.Hi(1) is { } p ? (p, s.W, s.H) : (s.Px, s.GW, s.Px.Length / Math.Max(1, s.GW)); }
     public void Bent(Sprite s, int x, int y, int k, bool flip, Bend f)
     {
+        if (s.Draw != null) { int fw = s.W * k, fh = s.H * k; var q = s.Hi(k)!; for (int i = 0; i < q.Length; i++) { uint c = q[i]; if (c == 0) continue; int sx = i % fw, sy = i / fw; double dx = (flip ? fw - 1 - sx : sx) / (double)k, dy = sy / (double)k, a = 1; f(sx / k, sy / k, ref dx, ref dy, ref c, ref a); if (a > .03) Rect(x + (int)Math.Round(dx * k), y + (int)Math.Round(dy * k), 1, 1, c, Math.Min(1, a)); } return; }
         var (p, w, h) = Grid(s); for (int sy = 0; sy < h; sy++) for (int sx = 0; sx < w; sx++) { uint c = p[sy * w + sx]; if (c == 0) continue; double dx = flip ? w - 1 - sx : sx, dy = sy, a = 1; f(sx, sy, ref dx, ref dy, ref c, ref a); if (a > .03) Rect(x + (int)Math.Round(dx) * k, y + (int)Math.Round(dy) * k, k, k, c, Math.Min(1, a)); }
     }
     /// <summary>Um den Fußpunkt gedrehtes Bild. deg = Grad im Uhrzeigersinn, tint = Farbe, in die es übergeht</summary>
     public void Spun(Sprite s, int fx, int fy, int k, bool flip, double deg, double alpha, uint tint = 0, double mix = 0)
     {
-        var (p, w, h) = Grid(s); double a = deg * Math.PI / 180, cs = Math.Cos(a), sn = Math.Sin(a); int r = (int)Math.Sqrt(w * w / 4.0 + h * h) + 1;
-        for (int y = -r; y <= r; y++) for (int x = -r; x <= r; x++) { double u = x * cs + y * sn, v = -x * sn + y * cs; int sx = (int)Math.Round((flip ? -u : u) + w / 2.0), sy = (int)Math.Round(v + h - 1); if (sx < 0 || sy < 0 || sx >= w || sy >= h) continue; uint c = p[sy * w + sx]; if (c != 0) Rect(fx + x * k, fy + y * k, k, k, mix > 0 ? Sprites.Mix(c, tint, mix) : c, alpha); }
+        bool own = s.Draw != null; int low = own ? k : 1; var (p, w, h) = own ? (s.Hi(k)!, s.W * k, s.H * k) : Grid(s); if (own) k = 1; double a = deg * Math.PI / 180, cs = Math.Cos(a), sn = Math.Sin(a); int r = (int)Math.Sqrt(w * w / 4.0 + h * h) + 1;
+        for (int y = -r; y <= r; y++) for (int x = -r; x <= r; x++) { double u = x * cs + y * sn, v = -x * sn + y * cs; int sx = (int)Math.Round((flip ? -u : u) + w / 2.0), sy = (int)Math.Round(v + h - low); if (sx < 0 || sy < 0 || sx >= w || sy >= h) continue; uint c = p[sy * w + sx]; if (c != 0) Rect(fx + x * k, fy + y * k, k, k, mix > 0 ? Sprites.Mix(c, tint, mix) : c, alpha); }
     }
     /// <summary>Fertiges Bild mit Deckkraft, gezeigt werden nur die Spalten von x0 bis x1</summary>
     public void Fade(uint[] premul, int bw, int bh, int x, int y, double alpha, int x0, int x1)

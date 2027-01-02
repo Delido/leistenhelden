@@ -22,7 +22,7 @@ sealed partial class Panel
     FrameworkElement Map()
     {
         using var _ = new Ui.Mode(true); var cv = new System.Windows.Controls.Canvas { Width = 880, Height = 620 }; int here = S.Stage % 80 / 10; bool Seen(int a) => S.BestStage >= a * 10;
-        var name = T("Die Welt hinter der Leiste", 24, null, true); Place(cv, name, 330, 34); Place(cv, T($"Schwierigkeit: {(_diff < 5 ? Data.Difficulties[_diff] : $"Endlos {_diff - 4}")}", 13, Dim), 332, 70);
+        Spots_(cv);
         // Kompass
         foreach (var (a, len) in new[] { (0, 46.0), (45, 24.0), (90, 46), (135, 24), (180, 46), (225, 24), (270, 46), (315, 24) }) { double r = a * Math.PI / 180, q = r + .35, w = r - .35; Point P(double an, double l) => new(805 + Math.Sin(an) * l, 90 - Math.Cos(an) * l); cv.Children.Add(new Shapes.Polygon { Points = [P(r, len), P(q, 11), new(805, 90)], Fill = B(0xFF7A5638) }); cv.Children.Add(new Shapes.Polygon { Points = [P(r, len), P(w, 11), new(805, 90)], Fill = B(a == 0 ? 0xFFB0402C : 0xFFC09460) }); }
         // Weg: gelaufene Strecke rot, der Rest blass
@@ -40,10 +40,22 @@ sealed partial class Panel
     }
     /// <summary>Empfohlene Kampfkraft, grün, gelb oder rot, je nachdem, ob die eigene reicht</summary>
     TextBlock Needs(double own, double need, string what, double size) { double q = own / need; var t = T($"{what} {Fmt.N(need)}: {(q >= 1 ? "reicht" : q >= .6 ? "wird knapp" : "noch zu schwach")}", size, q >= 1 ? Good : q >= .6 ? Shine : Bad, true); t.ToolTip = $"Ihr habt {Fmt.N(own)}, also {q * 100:0} %. Grün reicht meistens. Darunter wird es ein Glücksspiel."; return t; }
+    /// <summary>Die besonderen Ziele oben auf der Karte: Weltboss, Dungeons und Wochenprüfung</summary>
+    void Spots_(System.Windows.Controls.Canvas cv)
+    {
+        int n = 0; void Spot(int page, string name, string what, FrameworkElement pic, bool fresh, bool inside)
+        {
+            bool open = Data.Open(S, Tabs[page]) && !what.StartsWith("Ab "); var t = V(T(name, 17, open ? null : Dim, true), T(inside ? "Läuft gerade" : open ? what : LockTip([page])?.Split(':')[0] ?? what, 13, inside || fresh && open ? Good : Dim)); t.VerticalAlignment = VerticalAlignment.Center; t.Margin = new Thickness(10, 0, 0, 0); pic.Opacity = open ? 1 : .35;
+            var b = Btn(H(new Border { Width = 74, Height = 74, Background = B(0xFF3A2A34), BorderBrush = B(Ui.Ink), BorderThickness = new Thickness(2), Child = pic, ClipToBounds = true }, t), () => ShowTab(page), false, open); b.Width = 236; b.Height = 98; b.HorizontalContentAlignment = HorizontalAlignment.Left; b.Padding = new Thickness(9, 4, 6, 6); b.ToolTip = open ? Ui.Hint(page) : LockTip([page]) ?? what; ToolTipService.SetShowOnDisabled(b, true); AutomationProperties.SetName(b, "Ort: " + name); Place(cv, b, 8 + n++ * 244, 26);
+        }
+        var t = Titans.Of(S); bool wo = G.WorldOpen && S.WorldDay != 0; Spot(13, "Weltboss", !wo ? $"Ab Stufe {Data.StageName(Titans.From)}" : S.WorldHp <= 0 ? "Heute besiegt" : S.WorldTries <= 0 ? "Morgen wieder" : Count(S.WorldTries, "Anlauf", "Anläufe"), new Viewbox { Child = Pic(Sprites.Boss(t.Boss.Sprite, t.Boss.Hue, t.Boss.Sat, t.Boss.Light, 0), 1), Margin = new Thickness(3) }, G.WorldReady, G.Run?.World != null);
+        Spot(3, "Dungeons", S.Keys == 1 ? "1 Schlüssel" : $"{S.Keys} Schlüssel", Pic(Sprites.Misc("key"), 4), S.Keys > 0, G.Run is { Trial: null, World: null });
+        bool tr = G.TrialOpen && S.TrialWeek > 0; Spot(14, "Wochenprüfung", !tr ? $"Ab Stufe {Data.StageName(Trials.From)}" : S.TrialBest == 0 ? "Neue Regel" : $"Etage {S.TrialBest}", Pic(Tree.StatIcon(Stat.Boss, tr ? Trials.Of(S).Color : 0xFFC78BFF), 6), tr && S.TrialBest == 0, G.Run?.Trial != null);
+    }
     FrameworkElement LandBox(int a)
     {
-        var act = Data.Acts[a]; bool seen = S.BestStage >= a * 10; var ban = new Plate { Height = 150, Fill = seen ? Vista(460, 150, a, null, a + 20, .24) : B(Ui.Pit), Unit = 3 }; var p = V(ban, T(seen ? $"Akt {a + 1}: {act.Name}" : $"Akt {a + 1}: ???", 20, null, true, 10), T(seen ? Data.Story[a] : "Noch unerforscht. Kämpft euch bis hierher vor.", 13, Txt, false, 2));
-        int goal = Math.Clamp(S.MaxStage, _diff * 80 + a * 10, _diff * 80 + a * 10 + 9); double own = Strength.Of(S); p.Children.Add(T($"Eure Kampfkraft: {Fmt.N(own)}", 15, null, true, 10)); p.Children.Add(Needs(own, Strength.Need(goal), $"Stufe {Data.StageName(goal).Split(' ')[0]} verlangt etwa", 13)); if (Game.IsGate(_diff * 80 + a * 10 + 9)) p.Children.Add(T("Der Boss auf Stufe 10 ist eine Hürde: deutlich stärker als alles davor. Hier müsst ihr eine Weile sammeln.", 12, Dim, false, 1));
+        var act = Data.Acts[a]; bool seen = S.BestStage >= a * 10; var ban = new Plate { Height = 150, Fill = seen ? Vista(460, 150, a, null, a + 20, .24) : B(Ui.Pit), Unit = 3 }; var p = V(ban, T(seen ? $"Akt {a + 1}: {act.Name}" : $"Akt {a + 1}: ???", 20, null, true, 10)); if (seen) ban.ToolTip = Data.Story[a]; else p.Children.Add(T("Noch unerforscht. Kämpft euch bis hierher vor.", 13, Txt, false, 2));
+        int goal = Math.Clamp(S.MaxStage, _diff * 80 + a * 10, _diff * 80 + a * 10 + 9); double own = Strength.Of(S); p.Children.Add(T($"Eure Kampfkraft: {Fmt.N(own)}", 15, null, true, 10)); p.Children.Add(Needs(own, Strength.Need(goal), $"Stufe {Data.StageName(goal).Split(' ')[0]} verlangt etwa", 13)); if (Game.IsGate(_diff * 80 + a * 10 + 9)) p.Children.Add(T("Stufe 10 ist eine Hürde, der Boss ist viel stärker.", 12, Dim, false, 1));
         p.Children.Add(T("Stufen", 15, null, true, 10)); var row = new UniformGrid { Columns = 5, Margin = new Thickness(0, 5, 0, 0) }; for (int s = 0; s < 10; s++)
         {
             int g = _diff * 80 + a * 10 + s; bool boss = s is 4 or 9; var b = Btn(Game.IsGate(g) ? "Hürde" : boss ? $"Boss {s + 1}" : $"{s + 1}", () => Do(() => G.GoTo(g)), S.Stage == g, g <= S.MaxStage, 10); b.Height = 46; b.Margin = new Thickness(0, 0, 6, 6); b.Padding = new Thickness(2, 0, 2, 2); if (S.Stage != g && g <= S.MaxStage && boss) b.Background = Shade(0xFF9A3440);

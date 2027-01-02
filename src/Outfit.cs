@@ -18,7 +18,7 @@ sealed partial class Game
     public const double RenewWorth = .02;
     double Power(HeroSave h) => HeroStats.Of(S, h).Score;
     /// <summary>Rechnet alles durch und stellt danach jedes Teil wieder zurück</summary>
-    public Plan Outfit()
+    public Plan Outfit(bool renew = true)
     {
         var team = S.Party.Select(c => S.Heroes[c]).ToList(); var gear = team.Select(h => (Item?[])h.Gear.Clone()).ToList(); var lv = new List<(Item I, int Level)>(); var steps = new List<(int, Item, bool)>(); var before = team.Select(Power).ToArray(); int left = 0, was; var pay = new int[9]; double gold = 0, gain = 0;
         try
@@ -35,7 +35,7 @@ sealed partial class Game
                 var old = team[k].Gear[(int)it.Slot]; team[k].Gear[(int)it.Slot] = it; pool.Remove(it); if (old != null) pool.Add(old); steps.Add((team[k].Cls, it, false)); for (int q = 0; q < team.Count; q++) if (q == k || best[q].It == it || old != null && Fits(team[q], old)) Look(q);
             }
             // Auffrischen: was am meisten bringt zuerst, solange Vorrat und Gold reichen
-            var tired = new List<(HeroSave H, Item I, double G)>(); foreach (var h in team) { double cur = Power(h); foreach (var i in h.Gear) if (i != null && i.Level < S.MaxStage) { double g = HeroStats.Of(S, h, Renewed(i)).Score / cur - 1; if (g > RenewWorth) tired.Add((h, i, g)); } }
+            var tired = new List<(HeroSave H, Item I, double G)>(); if (renew) foreach (var h in team) { double cur = Power(h); foreach (var i in h.Gear) if (i != null && i.Level < S.MaxStage) { double g = HeroStats.Of(S, h, Renewed(i)).Score / cur - 1; if (g > RenewWorth) tired.Add((h, i, g)); } }
             foreach (var (h, i, _) in tired.OrderByDescending(x => x.G))
             {
                 int m = Smithy.RefreshStuff(i), n = Smithy.RefreshNeed(i), e = Smithy.RefreshHearts(i); double c = Smithy.Gold(S, i.Rarity) / 2; if (S.Mats[m] < pay[m] + n || S.Mats[Smithy.Heart] < pay[Smithy.Heart] + e || S.Gold < gold + c) { left++; continue; }
@@ -48,7 +48,7 @@ sealed partial class Game
         return new(steps, pay, gold, gain / team.Count, left);
     }
     /// <summary>Führt den Plan aus, frisch gerechnet, falls sich inzwischen etwas geändert hat</summary>
-    public Plan OutfitNow() { var p = Outfit(); foreach (var (c, i, fresh) in p.Steps) if (fresh) Refresh(i); else Equip(S.Heroes[c], i); return p; }
+    public Plan OutfitNow(bool renew = true) { var p = Outfit(renew); foreach (var (c, i, fresh) in p.Steps) if (fresh) Refresh(i); else Equip(S.Heroes[c], i); return p; }
 
     // ---------- Material tauschen ----------
     public const int TradeRate = 5;
@@ -70,14 +70,20 @@ sealed partial class Panel
 {
     int _swap = -1, _from = -1;   // Tauschen: was gesucht wird und was dafür weggeht, -1 heißt: am meisten vorhandenes
     /// <summary>Ein Klick für die ganze Gruppe, der Preis steht vorher da</summary>
-    FrameworkElement OutfitBox()
+    FrameworkElement OutfitBox(Plan p)
     {
-        var p = G.Outfit(); if (p.Empty) return T(p.Left > 0 ? $"Deine Gruppe trägt schon das Beste. {(p.Left == 1 ? "1 Teil wäre" : $"{p.Left} Teile wären")} reif zum Auffrischen, dafür fehlt Material." : "Deine Gruppe trägt schon das Beste, was da ist.", 13, Dim, false, 10);
         string what = string.Join(" und ", new[] { p.Wear.Count > 0 ? $"{p.Wear.Count} aus dem Beutel anlegen" : "", p.Renew.Count > 0 ? $"{p.Renew.Count} auffrischen" : "" }.Where(x => x != "")); var price = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
         void L(Sprite s, double k, string n) { var t = T(n, 13, Txt, true); t.VerticalAlignment = VerticalAlignment.Center; t.Margin = new Thickness(4, 0, 12, 0); price.Children.Add(H(Pic(s, k), t)); } for (int m = 0; m < 9; m++) if (p.Mats[m] > 0) L(Smithy.Pic(m), 2, Fmt.N(p.Mats[m])); if (p.Gold > 0) L(Sprites.Misc("coin"), 2, Fmt.N(p.Gold)); if (price.Children.Count == 0) price.Children.Add(T("Kostet nichts", 12, Dim));
-        var tx = V(H(T(what, 14, Txt, true), Pad(T(Pct(p.Gain), 15, Good, true), 10)), price); tx.VerticalAlignment = VerticalAlignment.Center; var b = Btn("Gruppe ausrüsten", () => Do(() => { var d = G.OutfitNow(); _made = null; if (d.Renew.Concat(d.Wear).Select(x => x.It).FirstOrDefault() is { } it) Strike(it, $"GRUPPE {Pct(d.Gain)} STÄRKER"); }), true); b.Height = 44; b.FontSize = Pt(16); b.Padding = new Thickness(18, 0, 18, 0); b.VerticalAlignment = VerticalAlignment.Center; AutomationProperties.SetName(b, "Gruppe ausrüsten");
+        var tx = V(H(T(what, 14, Txt, true), Pad(T(Pct(p.Gain), 15, Good, true), 10)), price); tx.VerticalAlignment = VerticalAlignment.Center; var b = Btn("Alles auf einmal", () => Do(() => { var d = G.OutfitNow(); _made = null; if (d.Renew.Concat(d.Wear).Select(x => x.It).FirstOrDefault() is { } it) Strike(it, $"GRUPPE {Pct(d.Gain)} STÄRKER"); }), true); b.Height = 44; b.FontSize = Pt(16); b.Padding = new Thickness(18, 0, 18, 0); b.VerticalAlignment = VerticalAlignment.Center; AutomationProperties.SetName(b, "Gruppe ausrüsten");
         b.ToolTip = string.Join("\n", p.Wear.GroupBy(x => x.Cls).Select(g => $"{Data.Classes[g.Key].Name} legt an: {string.Join(", ", g.Select(x => x.It.Slot))}").Concat(p.Renew.GroupBy(x => x.Cls).Select(g => $"{Data.Classes[g.Key].Name} auffrischen: {string.Join(", ", g.Select(x => x.It.Slot))}")).Append("Gesperrte Teile bleiben, wo sie sind.")); tx.ToolTip = "Um so viel wird die Gruppe im Schnitt stärker. Neu geschmiedet wird dabei nichts.";
         return new Border { Child = Cols(12, (Star(), tx), (GridLength.Auto, b)), Background = B(Sprites.Mix(Ui.Row, 0xFFFFC94A, .16)), Padding = new Thickness(12, 7, 10, 8), Margin = new Thickness(0, 9, 0, 0) };
+    }
+    /// <summary>Nichts mehr zu tun für die ganze Gruppe: Was fehlt am meisten, und wo gibt es das?</summary>
+    FrameworkElement Lack()
+    {
+        var miss = new int[9]; int gold = 0, n = 0; foreach (int c in S.Party) foreach (var i in S.Heroes[c].Gear) if (i != null && i.Level < S.MaxStage && Gain(S.Heroes[c], G.Renewed(i)) > Game.RenewWorth && !G.CanRefresh(i)) { n++; int m = Smithy.RefreshStuff(i); if (S.Mats[Smithy.Heart] < Smithy.RefreshHearts(i)) miss[Smithy.Heart]++; if (S.Mats[m] < Smithy.RefreshNeed(i)) miss[m]++; if (S.Gold < Smithy.Gold(S, i.Rarity) / 2) gold++; }
+        if (n == 0) return T("Deine Gruppe trägt schon das Beste, was da ist.", 13, Dim, false, 10); int top = Array.IndexOf(miss, miss.Max()); bool coin = gold > miss[top]; string what = coin ? "Gold" : top == Smithy.Heart ? "Bossherzen" : Smithy.All[top].Name, from = coin ? "" : top == Smithy.Heart ? " Jeder Boss lässt eins fallen, Weltbosse gleich mehrere." : $" Fällt auf den Stufen {top + 1}-1 bis {top + 1}-10, oder klick links darauf und tausche.";
+        var t = V(T($"Für {(n == 1 ? "1 weiteres Teil" : $"{n} weitere Teile")} fehlt dir vor allem: {what}", 14, Txt, true), T(from.Trim(), 12, Dim)); t.VerticalAlignment = VerticalAlignment.Center; return new Border { Child = Cols(10, (Px(30), coin ? Pic(Sprites.Misc("coin"), 4) : Pic(Smithy.Pic(top), 3)), (Star(), t)), Background = B(Ui.Row), Padding = new Thickness(10, 4, 10, 6), Margin = new Thickness(0, 8, 0, 0) };
     }
     /// <summary>Beim Schmied tauschen: Übriges gegen das, was fehlt</summary>
     FrameworkElement TradeBox()

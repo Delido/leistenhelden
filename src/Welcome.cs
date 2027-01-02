@@ -51,7 +51,7 @@ sealed partial class Panel
     public void Greet(Welcome w)
     {
         _greeting?.Close(); var win = new Window { WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false, ShowActivated = false, Topmost = true, SizeToContent = SizeToContent.WidthAndHeight, Background = B(Ui.Ink), Title = "Leistenhelden: Willkommen zurück", UseLayoutRounding = true, WindowStartupLocation = WindowStartupLocation.Manual, Left = -9000 }; TextOptions.SetTextFormattingMode(win, TextFormattingMode.Display);
-        win.Content = WelcomeCard(w, win.Close, () => { win.Close(); _filter = -1; _tab = 1; Open(); }); win.PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) win.Close(); }; win.Closed += (_, _) => _greeting = null; _greeting = win; win.Show();
+        win.Content = WelcomeCard(w, win.Close, () => { win.Close(); Sack(); Open(); }); win.PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) win.Close(); }; win.Closed += (_, _) => _greeting = null; _greeting = win; win.Show();
         var h = new WindowInteropHelper(win).Handle; var t = G.T; Native.GetWindowRect(h, out var r); int x = Math.Clamp(t.HudX + t.HudW / 2 - r.W / 2, 12, Math.Max(12, t.Width - r.W - 12));
         Native.SetWindowPos(h, IntPtr.Zero, t.Left + x, t.Top + t.BarTop - 24 * t.Scale - r.H, 0, 0, Native.NOSIZE | Native.NOACTIVATE | 4);
     }

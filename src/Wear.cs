@@ -5,7 +5,7 @@ using System.Linq;
 namespace Leistenhelden;
 
 /// <summary>Ein getragenes Teil, wie man es am Helden sieht: Farben des Materials, Form und Seltenheit</summary>
-sealed record Part(uint[] R, int Shape, int Rarity)
+sealed record Part(uint[] R, int Shape, int Rarity, int Mat)
 {
     /// <summary>Farben der Seltenheit für Steine und Zierrat</summary>
     public readonly uint[] Gem = [Sprites.Mix(Data.RarityColor[Rarity], 0xFFFFFFFF, .6), Data.RarityColor[Rarity], Sprites.Mix(Data.RarityColor[Rarity], 0xFF140C20, .35), Sprites.Mix(Data.RarityColor[Rarity], 0xFF140C20, .65)];
@@ -23,7 +23,7 @@ readonly record struct Kit(int Mat, uint Aura, int Form, ulong Worn)
         var w = h.Gear[0]; ulong u = 0; if (s.Set.ShowGear) for (int i = 1; i < 7; i++) if (h.Gear[i] is { } g) u |= (ulong)(1 + (Math.Clamp(g.Mat, 0, 11) * 4 + g.Shape % 4) * 10 + Math.Clamp(g.Rarity, 0, 9)) << (i - 1) * 9;
         return new(w?.Mat ?? 1, w is { Rarity: >= 3 } ? Data.RarityColor[w.Rarity] : 0, w?.Shape % 3 ?? 0, u);
     }
-    public Part? this[Slot s] { get { int v = (int)(Worn >> ((int)s - 1) * 9 & 511); if (v == 0) return null; v--; var m = Data.MatRamp(v / 40); return new([m[0], Sprites.Mix(m[0], m[1], .55), Sprites.Mix(m[1], m[2], .35), m[2]], v / 10 % 4, v % 10); } }
+    public Part? this[Slot s] { get { int v = (int)(Worn >> ((int)s - 1) * 9 & 511); if (v == 0) return null; v--; var m = Data.MatRamp(v / 40); return new([m[0], Sprites.Mix(m[0], m[1], .55), Sprites.Mix(m[1], m[2], .35), m[2]], v / 10 % 4, v % 10, v / 40); } }
 }
 
 static class Wear
@@ -33,8 +33,8 @@ static class Wear
     /// <summary>Figur mit ihrer Ausrüstung. Alte Bilder werden vergessen, sonst wächst der Speicher mit jedem neuen Teil.</summary>
     public static Sprite Hero(int cls, int frame, int skin, Kit kit)
     {
-        if (Made.TryGetValue((cls, frame, skin, kit), out var s)) return s; if (Made.Count > 1500) { Made.Clear(); Cuts.Clear(); }
-        return Made[(cls, frame, skin, kit)] = new Sprite { W = Chibi.W, H = Chibi.H, GW = Chibi.W, Flat = true, Make = k => Sprites.Zoom(Chibi.Draw(cls, frame, skin, kit), Chibi.W, Chibi.H, k) };
+        if (Made.TryGetValue((cls, frame, skin, kit), out var s)) return s; if (Made.Count > 1800) { Made.Clear(); Cuts.Clear(); }
+        return Made[(cls, frame, skin, kit)] = Puppet.Of(cls, frame, skin, kit);
     }
     public static Sprite Hero(Save s, int cls, int frame, int? skin = null) { var h = s.Heroes[cls]; return Hero(cls, frame, skin ?? h.Look, Kit.Of(s, h)); }
     public static Sprite Cut(Sprite s, int x, int y, int w, int h) => Cuts.TryGetValue((s, x, y, w, h), out var c) ? c : Cuts[(s, x, y, w, h)] = Sprites.Cut(s, x, y, w, h);

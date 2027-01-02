@@ -9,7 +9,7 @@ namespace Leistenhelden;
 static unsafe partial class Scene
 {
     /// <summary>Wo jeder Held am Feuer steht (Fußpunkt)</summary>
-    public static readonly (int X, int Y, bool Flip)[] Seats = [(118, 180, false), (230, 180, true), (146, 201, false), (214, 201, true), (180, 164, false)];
+    public static readonly (int X, int Y, bool Flip)[] Seats = [(106, 180, false), (243, 180, true), (139, 203, false), (221, 203, true), (182, 163, false)];
     static readonly uint[] Pine = [0xFF5C9A78, 0xFF356A5C, 0xFF224A48, 0xFF152E34], Far = [0xFF4A6A88, 0xFF34507A, 0xFF283C64, 0xFF1E2C50], Teal = [0xFF8CE0D0, 0xFF3C9C98, 0xFF246470, 0xFF163C4C], Rose = [0xFFFFB0A0, 0xFFD85860, 0xFF943450, 0xFF581C38], Hay = [0xFFFFE8A0, 0xFFE0B858, 0xFFA87C38, 0xFF6C4A24], Hole = [0xFF2A1620, 0xFF2A1620, 0xFF1A0E18, 0xFF1A0E18];
     const int Hor = 106;
     static double N(double x, double y) => Sculpt.Noise(x + 500, y + 500);
@@ -165,12 +165,12 @@ static unsafe partial class Scene
         });
         // Bewegtes: See, Esse, Leute, Tiere
         for (int y = 98; y < 112; y++) { double w = 3 + (y - 98) * .55 + Math.Sin(T * 2 + y * 1.7) * 2; for (int x = (int)(197 - w); x <= 197 + w; x++) if (Wet(x, y) && R(x / 2, y + (int)(T * 3) * 7) > .42) P(x, y, 0xFFF0ECD8, .34); if (R(y, (int)(T * 2)) > .5) { int x = 156 + (int)(R(y, (int)(T * 1.3)) * 92); if (Math.Pow((x - 204) / 52.0, 2) + Math.Pow((y - 105) / 7.5, 2) < 1) for (int k = 0; k < 4; k++) if (Wet(x + k, y)) P(x + k, y, 0xFF8C9CE0, .7); } }
-        if (forge) { for (int x = 0; x < 18; x++) { double u = (x - 8.5) / 9, h = (1 - u * u) * (10 + 3 * Math.Sin(T * 9 + x * 1.7) + 2 * Math.Sin(T * 15 + x)); for (int y = 0; y < h; y++) P(24 + x, 130 - y, y < h * .35 ? 0xFFFFF0A0 : y < h * .65 ? 0xFFFFB840 : 0xFFF06028); } Shadow(72, 140, 20, 4); Spr(Sprites.Mob("schmied", 0, .6, .5, fr), 72, 141); if (fr is 5 or 6) for (int i = 0; i < 7; i++) { double a = -Math.PI * R(i, (int)(T * 5)); P(60 + (int)(Math.Cos(a) * 8), 126 + (int)(Math.Sin(a) * 7), i % 2 == 0 ? 0xFFFFF0A0 : 0xFFFFA040); } }
+        if (forge) { for (int x = 0; x < 18; x++) { double u = (x - 8.5) / 9, h = (1 - u * u) * (10 + 3 * Math.Sin(T * 9 + x * 1.7) + 2 * Math.Sin(T * 15 + x)); for (int y = 0; y < h; y++) P(24 + x, 130 - y, y < h * .35 ? 0xFFFFF0A0 : y < h * .65 ? 0xFFFFB840 : 0xFFF06028); } Shadow(72, 140, 20, 4); Spr(Sprites.Mob("schmied", 0, .6, .5, Fluent.Loop(T * 7, Mobs.SmithRound, S.Set.Smooth, 2)), 72, 141); }
         // Banner am Turm, Fahnen auf den Zelten
         void Flag(double x, double y, int w, int h, uint[] c) { for (int i = 0; i < w; i++) { int dy = (int)Math.Round(Math.Sin(T * 5 - i * .7) * i / (double)w * 2); for (int j = 0; j < h - i * h / (w + 3); j++) P((int)x + i, (int)y + j + dy + i * h / (w + 3) / 2, j == 0 ? c[0] : j < h / 2 ? c[1] : c[2]); } }
         Flag(199, 104, 9, 6, Rose); Flag(113, 117, 7, 5, Gold); if (stars) Flag(320, 38, 8, 5, Teal);
         if (S.ShopLeft > 0) { Shadow(232, 147, 16, 3); Spr(Sprites.Mob("haendler", 0, .6, .5, fr), 230, 148); }
-        int[] pt = S.Party.ToArray(); void Sit(int i) { var (x, y, f) = Seats[i]; Shadow(x, y, 14, 3); Spr(Hero(S, pt[i], Fluent.Loop(T * 5 + i * 3, 8, S.Set.Smooth, 2)), x, y, 1, f); } if (pt.Length > 4) Sit(4); for (int i = 0; i < pt.Length && i < 2; i++) Sit(i);
+        int[] pt = S.Party.ToArray(); void Sit(int i) { var (x, y, f) = Seats[i]; Shadow(x, y, 14, 3); Spr(Puppet.Seat(S, pt[i], Life.Idle(T, pt[i], S.Set.Smooth, i)), x, y, 1, f); } if (pt.Length > 4) Sit(4); for (int i = 0; i < pt.Length && i < 2; i++) Sit(i);
         for (int y = 178; y < 196; y++) for (int x = 158; x < 203; x++) { double u = (x - 180) / 21.0, v = (y - 187) / 8.0, q = u * u + v * v; if (q < 1 && By(x, y) > q * .8) P(x, y, q < .4 ? 0xFF3A2830 : 0xFF4E3838); }
         var fb = new Brush4(W, H); for (int i = 0; i < 12; i++) { double a = Math.PI * 2 * i / 12; if (Math.Sin(a) < 0) fb.Ell(180 + Math.Cos(a) * 17, 187 + Math.Sin(a) * 6, 3, 2.4, Stone); } fb.Limb(168, 188, 2, 190, 181, 2.2, DWood); fb.Limb(170, 181, 2.2, 192, 188, 2, Wood); fb.Limb(180, 190, 2, 180, 180, 1.8, DWood); Put(fb); Flame(180, 185, 1.25); fb = new Brush4(W, H); for (int i = 0; i < 12; i++) { double a = Math.PI * 2 * i / 12; if (Math.Sin(a) >= 0) fb.Ell(180 + Math.Cos(a) * 17, 188 + Math.Sin(a) * 6, 3.2, 2.6, Stone); } Put(fb);
         for (int i = 2; i < pt.Length && i < 4; i++) Sit(i); if (S.Pet >= 0) { var q = Data.Pets[S.Pet]; Shadow(270, 200, 12, 3); Spr(Sprites.Mob(q.Sprite, q.Hue, q.Sat, q.Light, fr), 268, 200, 1, true); } Chest(52, 197);

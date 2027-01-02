@@ -26,7 +26,7 @@ sealed partial class Renderer
     readonly Landscape _land = new();
 
     public void Draw(Canvas c)
-    {
+    { Sprite.Spent = 0;
         if (G.T.Stage != null) { DrawSmall(c); return; } var t = G.T; int s = t.Scale; _veil = Math.Clamp(Math.Round(_veil + (Behind ? -.1 : .1), 1), .2, 1); World(c, _land, _veil); if (Clear) c.Thin(t.Edge, .3); Hud(c, t);
         int PX(double x) => (int)Math.Round(x * s); int PY(double y) => t.GroundY - (int)Math.Round(y * s);
         if (G.Entrance is { } boss) BossName(c, boss, t, s, PX(boss.X), PY(t.At(boss.X))); UltName(c, t, s); Proclaim(c, t, s); if (_fell.Count > 12) _fell.Clear();
@@ -97,14 +97,14 @@ sealed partial class Renderer
         for (int i = G.Heroes.Count - 1; i >= 0; i--)
         {
             var h = G.Heroes[i]; if (h.Ghost) continue; bool dead = !h.Alive; if (dead) { Fallen(c, h, PX(h.X), PY(h.Y), s); continue; } if (_fell.Remove(h)) _rose[h] = G.Time; if (_rose.TryGetValue(h, out double ro)) Risen(c, h, PX(h.X), PY(h.Y), s, G.Time - ro);
-            double idle = G.Time + i * 1.3; int fr = h.Vy > 5 ? 9 : h.Walk > 0 ? 8 + Fluent.Loop(h.Walk, 8, G.S.Set.Smooth) : dead ? 0 : h.Stun > 0 ? 0 : Fluent.Loop(idle * 5, 8, G.S.Set.Smooth, 2); bool flip = G.Phase == Phase.Dead && G.TooSlow || G.Phase == Phase.Fight && G.Mobs.FirstOrDefault(m => m.Alive) is { } nm && nm.X < h.X - 4 || G.Event is { Kind: Road.Camp, Used: false } fire && h.Walk == 0 && h.X > fire.X; int fwd = flip ? -1 : 1; var play = Playing(h, fwd); if (play is { } pl) { fr = pl.Frame; if (pl.Turn) flip = !flip; }
+            double idle = G.Time + i * 1.3; bool joy = G.Phase == Phase.Walk && G.Encounter > 0 && G.PhaseT < Life.CheerTime + i * .08; int fr = h.Vy > 5 ? 9 : h.Walk > 0 ? (joy ? Life.Cheer : 8) + Fluent.Loop(h.Walk, 8, G.S.Set.Smooth, joy ? 2 : 4) : h.Stun > 0 ? 0 : Wince(h) is >= 0 and var ow ? Life.At(Life.Flinch, 4, ow, G.S.Set.Smooth) : G.Phase == Phase.Fight ? Fluent.Loop(idle * 6, 8, G.S.Set.Smooth, 2) : Life.Idle(G.Time, h.Cls, G.S.Set.Smooth, i); bool flip = G.Phase == Phase.Dead && G.TooSlow || G.Phase == Phase.Fight && G.Mobs.FirstOrDefault(m => m.Alive) is { } nm && nm.X < h.X - 4 || G.Event is { Kind: Road.Camp, Used: false } fire && h.Walk == 0 && h.X > fire.X; int fwd = flip ? -1 : 1; var play = Playing(h, fwd); if (play is { } pl) { fr = pl.Frame; if (pl.Turn) flip = !flip; }
             var gear = h.Save!.Gear[0]; uint aura = gear is { Rarity: >= 3 } ? Data.RarityColor[gear.Rarity] : 0; var sp = Wear.Hero(h.Cls, fr, h.Save.Look, Kit.Of(G.S, h.Save));
             int dir = flip ? -1 : 1; double lunge = (play?.Dx ?? 0) * fwd * dir, rise = play?.Dy ?? 0;
             int hs = h.Big > 0 ? s + s / 2 : s, x = PX(h.X + dir * lunge) - sp.W * hs / 2, y = PY(h.Y + rise) - (sp.H - 1) * hs; double a = h.Spawn > 0 ? Math.Max(0, 1 - h.Spawn * 2) : play?.Alpha ?? 1; if (h.Act == 3 && h.Save.Path > 0) Spotlight(c, h, s);
             if (!dead) { Shadow(c, PX(h.X + dir * lunge), PY(t.At(h.X)), 9, s, h.Y + rise - t.At(h.X)); if (aura != 0) c.Glow(PX(h.X + dir * (lunge + 15)), y + 26 * s, 12, 11, s, aura, .16 + .06 * Math.Sin(G.Time * 5 + i)); }
             if (h.Veil > 0) a *= .45; double full = h.Save.Path > 0 ? G.Charge[h.Cls] / 100 : 0; if (HoverHero == h) c.Glow(PX(h.X), PY(h.Y) - 9 * s, 22, 22, s, 0xFFFFE27A, .9); else if (!dead && full >= 1) c.Glow(PX(h.X), PY(h.Y) - 9 * s, 15, 15, s, Ways.Of(h.Cls, h.Save.Path).Color, .3 + .15 * Math.Sin(G.Time * 9));
             if (play is { Echo: > 0 } ec && G.S.Set.FullFx) for (int k = ec.Echo; k > 0; k--) c.Sprite(sp, x - fwd * k * 7 * hs, y, hs, flip, .3 / k * a, .5);
-            c.Sprite(sp, x, y, hs, flip, a, HoverHero == h ? .45 : h.Flash * .32); if (play is { } fl) Flourish(c, h, fl, x + sp.W * hs / 2, PY(h.Y + rise), hs, dir); if (!dead && h.Spawn <= 0 && gear is { Rarity: >= 2 }) Glint(c, gear.Rarity, x + sp.W * hs / 2 + dir * 10 * hs, y + 28 * hs, dir, hs, i); y += 10 * hs; if (!dead && h.Save.Path > 0 && G.Phase == Phase.Fight) { uint uc = Ways.Of(h.Cls, h.Save.Path).Color; int bx = PX(h.X) - 6 * s, by = PY(h.Y) + s; c.Rect(bx - s, by, 14 * s, s, 0xFF120E1A, .8); c.Rect(bx, by, (int)(12 * s * full), s, full >= 1 || G.Ready(h) && G.Time % .5 < .25 ? 0xFFFFFFFF : uc); } if (!dead && h.Stun > 0) Held(c, h, PX(h.X), PY(h.Y), s);
+            c.Sprite(sp, x, y, hs, flip, a, HoverHero == h ? .45 : h.Flash * .32); if (play is { } fl) Flourish(c, h, fl, x + sp.W * hs / 2, PY(h.Y + rise), hs, dir); if (!dead && h.Spawn <= 0 && gear is { Rarity: >= 2 }) Glint(c, gear.Rarity, x + sp.W * hs / 2 + dir * 10 * hs, y + 28 * hs, dir, hs, i); y += 6 * hs; if (!dead && h.Save.Path > 0 && G.Phase == Phase.Fight) { uint uc = Ways.Of(h.Cls, h.Save.Path).Color; int bx = PX(h.X) - 6 * s, by = PY(h.Y) + s; c.Rect(bx - s, by, 14 * s, s, 0xFF120E1A, .8); c.Rect(bx, by, (int)(12 * s * full), s, full >= 1 || G.Ready(h) && G.Time % .5 < .25 ? 0xFFFFFFFF : uc); } if (!dead && h.Stun > 0) Held(c, h, PX(h.X), PY(h.Y), s);
             if (!dead && h.Hp < h.MaxHp * .995) Bar(c, PX(h.X), y - 3 * s, 12, s, h.Hp / h.MaxHp, 0xFF6FCF6A);
             if (!dead && h.Ward > 0) { Bar(c, PX(h.X), y - 6 * s, 12, s, h.Ward / Math.Max(1, h.WardMax), 0xFF9CE8FF); c.Glow(PX(h.X), PY(h.Y) - 9 * s, 12, 13, s, 0xFF9CE8FF, .28 + .06 * Math.Sin(G.Time * 6)); }
             if (icons && !dead) { Status.Of(h, _cond); Conds(c, PX(h.X), y - (h.Ward > 0 ? 14 : h.Hp < h.MaxHp * .995 ? 11 : 7) * s, s, 2, 0); }
@@ -128,6 +128,12 @@ sealed partial class Renderer
         }
         foreach (var f in G.Texts) { int px = s == 1 ? 1 + (f.Size > 1 && f.Life > .9 ? 1 : 0) : Math.Max(2, s - 1) + (f.Size > 1 ? 1 : 0) + (f.Life > .9 ? 1 : 0); c.Text(f.Text, PX(f.X) - Canvas.TextW(f.Text, px) / 2, PY(f.Y), px, f.Color, Math.Min(1, f.Life * 2.5)); }
     }
+    readonly Dictionary<Unit, (double Hp, double At)> _pain = new();
+    /// <summary>Zuckt der Held gerade vor einem kräftigen Treffer zurück? 0 bis 1, sonst -1</summary>
+    double Wince(Unit h)
+    {
+        if (_pain.Count > 20) _pain.Clear(); if (!_pain.TryGetValue(h, out var p)) p = (h.Hp, -9); if (h.Hp < p.Hp - h.MaxHp * .05 && G.Time - p.At > 1.2) p.At = G.Time; p.Hp = h.Hp; _pain[h] = p; double u = (G.Time - p.At) / Life.FlinchTime; return u is >= 0 and < 1 ? u : -1;
+    }
     /// <summary>Gute Waffen blitzen auch auf der Leiste: Sterne laufen über die Klinge, je seltener, desto öfter</summary>
     void Glint(Canvas c, int rarity, int x, int y, int dir, int s, int seed)
     {
@@ -148,7 +154,7 @@ sealed partial class Renderer
     /// <summary>Händler, Schrein oder Schmied am Wegrand</summary>
     void Wayside(Canvas c, RoadEvent e, int x, int y, int s)
     {
-        if (e.Kind == Road.Camp) { Fire(c, e, x, y, s); return; } var sp = Sprites.Mob(e.Sprite, e.Kind == Road.Shrine ? 275 : 0, .6, .5, (int)(e.Age * 7) % 8 + (e.Kind == Road.Shrine && e.Used ? 12 : 0)); double a = Math.Min(1, e.Age * 3); bool can = e.Kind == Road.Merchant && G.S.Shop.Count > 0 || e.Kind == Road.Shrine && !e.Used, hot = HoverEvent && can;
+        if (e.Kind == Road.Camp) { Fire(c, e, x, y, s); return; } var sp = e.Kind == Road.Smith ? Sprites.Mob(e.Sprite, 0, .6, .5, Fluent.Loop(e.Age * 7, Mobs.SmithRound, G.S.Set.Smooth, 2)) : Sprites.Mob(e.Sprite, e.Kind == Road.Shrine ? 275 : 0, .6, .5, (int)(e.Age * 7) % 8 + (e.Kind == Road.Shrine && e.Used ? 12 : 0)); double a = Math.Min(1, e.Age * 3); bool can = e.Kind == Road.Merchant && G.S.Shop.Count > 0 || e.Kind == Road.Shrine && !e.Used, hot = HoverEvent && can;
         uint col = e.Kind switch { Road.Merchant => 0xFFFFD75E, Road.Shrine => 0xFFC070FF, _ => 0xFFFFA050 }; Shadow(c, x, y, 12, s, 0); c.Glow(x, y - 12 * s, 22, 18, s, col, (hot ? .5 : .2 + .06 * Math.Sin(e.Age * 4)) * a); c.Sprite(sp, x - sp.W * s / 2, y - (sp.H - 1) * s, s, false, a, hot ? .2 : 0);
         if (e.Age > 9 && !hot) return; int k = s == 1 ? 1 : Math.Max(2, s - 1), ty = y - (sp.H + 4) * s; void L(string z, int yy, uint q, double al) { int w = Canvas.TextW(z, k); c.Text(z, Math.Clamp(x - w / 2, 4, Math.Max(4, G.T.Width - w - 4)), yy, k, q, al); }
         L(e.Title, ty - 7 * k, col, a); if (can) L(e.Kind == Road.Merchant ? "KLICK: WAREN ANSEHEN" : "KLICK: MEHR GEFAHR, MEHR BEUTE", ty, 0xFFFFFFFF, a * (.65 + .35 * Math.Sin(e.Age * 6)));

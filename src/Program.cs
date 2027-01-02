@@ -24,7 +24,7 @@ static class Program
         if (a.Length > 1 && a[0] == "--gruppen") return Measure.Teams(a[1]);
         if (a.Length > 1 && a[0] == "--riesen") return Measure.Giants(a);
         if (a.Length > 1 && a[0] == "--klein") return Measure.Little(a[1]);
-        if (a.Length > 3 && a[0] == "--seite") return Measure.Page(a[1], int.Parse(a[2]), a[3]);
+        if (a.Length > 3 && a[0] == "--seite") return Measure.Page(a[1], int.Parse(a[2]), a[3], a[4..]);
         if (a.Length > 1 && a[0] == "--weiter") return Measure.Onward(a);
         if (a.Length > 1 && a[0] == "--kampf") return Measure.Run(a);
         if (a.Length > 0 && a[0] == "--shot") return Dev.Shot(a[1]);

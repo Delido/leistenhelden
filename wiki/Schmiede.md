@@ -1,8 +1,8 @@
 # Schmiede
 
-![Die Schmiede zeigt, wer was trägt und was sich lohnt](../bilder/schmiede.png)
+![Die Schmiede zeigt, wer was trägt und was du jetzt machen kannst](../bilder/schmiede.png)
 
-Ab Stufe 2-2 schmiedest du unter **Lager → Schmiede** eigene Teile. Die Seite zeigt deine ganze Gruppe mit allem, was sie trägt, und schlägt die Verbesserungen vor, die gerade am meisten bringen.
+Ab Stufe 2-2 schmiedest du unter **Stärker werden → Schmiede** eigene Teile. Oben siehst du deine ganze Gruppe mit allem, was sie trägt. Darunter steht unter **Das kannst du jetzt machen** alles, wofür Teile, Material und Gold schon reichen: für wen es ist, was es bringt und was es kostet.
 
 Klick auf ein Teil, und du siehst, was damit geht: etwas Besseres aus dem Beutel anlegen, auffrischen oder neu schmieden. Beim Schmieden sind Seltenheit und Wunschwert schon passend gewählt, du kannst beides ändern. Der Rest ist Glück. Der Wunschwert entscheidet, welches Material du brauchst.
 
@@ -42,9 +42,9 @@ Jedes geschmiedete Teil bringt Erfahrung für deinen Schmiederang.
 
 Ein altes Lieblingsteil hebst du damit auf deine höchste Stufe. Seltenheit, Werte und Kraft bleiben genau so, wie sie sind. Es kostet halb so viel Material und Gold wie ein neues Teil.
 
-## Gruppe ausrüsten
+## Alles auf einmal
 
-Ein Knopf für alles: Er legt der ganzen Gruppe das Beste aus dem Beutel an und frischt veraltete Teile auf, solange das Material reicht. Preis und Zuwachs stehen vorher da. Gesperrte Teile bleiben, wo sie sind, und neu geschmiedet wird nichts.
+Der Knopf **Alles auf einmal** legt der ganzen Gruppe das Beste aus dem Beutel an und frischt veraltete Teile auf, solange das Material reicht. Preis und Zuwachs stehen vorher da. Gesperrte Teile bleiben, wo sie sind, und neu geschmiedet wird nichts.
 
 ## Tauschen und holen lassen
 

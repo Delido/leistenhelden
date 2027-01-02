@@ -15,26 +15,41 @@ static class Mobs
     public const uint GlowR = 0xFFFF3E2A, GlowY = 0xFFFFE83E, GlowG = 0xFF6CFF5C, GlowC = 0xFF70F4FF, GlowM = 0xFFFF5CE0;
     static uint Eyes(int v) => v switch { 1 => GlowY, 4 => GlowG, _ => GlowR };
     /// <summary>Böse Augen mit tief gezogenen Brauen; x, y = linke obere Ecke</summary>
-    static void Glare(Brush4 b, double x, double y, uint c, int gap = 5) { uint[] g = [c, c, c, c]; b.Stamp(x - 1, y - 1, "kkk..|k1kk.|k11kk|kk11k|.kkkk", g); b.Stamp(x + gap - 1, y - 1, "..kkk|.kk1k|kk11k|k11kk|kkkk.", g); }
-    /// <summary>Aufgerissenes Maul mit spitzen Zähnen</summary>
-    static void Maw(Brush4 b, double x, double y, int w, int h)
+    internal static void Glare(Brush4 b, double x, double y, uint c, double gap = 5)
     {
+        if (b.Soft != null)
+        {   // schräg gestellte Augen in dunklen Höhlen, hell in der Mitte
+            uint[] hot = [c, c, c, c], core = [Sprites.Mix(c, Wh, .75), 0, 0, 0]; core[1] = core[2] = core[3] = core[0]; uint[] pit = [0xFF0C0712, 0xFF0C0712, 0xFF0C0712, 0xFF0C0712];
+            foreach (int d in new[] { 1, -1 }) { double o = d > 0 ? x : x + gap + 2.6; b.Poly2(pit, o - d * 1.5, y - 1.7, o + d * 3.9, y + 1.1, o + d * 3.4, y + 3.3, o + d * .8, y + 3.4, o - d * 1.2, y + 1.5); b.Poly2(hot, o - d * .5, y - .1, o + d * 3.1, y + 1.7, o + d * 2.4, y + 2.6, o + d * .6, y + 2.3); b.Poly2(core, o + d * .5, y + .9, o + d * 2.2, y + 1.7, o + d * 1.2, y + 2); } return;
+        }
+        uint[] g = [c, c, c, c]; b.Stamp(x - 1, y - 1, "kkk..|k1kk.|k11kk|kk11k|.kkkk", g); b.Stamp(x + gap - 1, y - 1, "..kkk|.kk1k|kk11k|k11kk|kkkk.", g);
+    }
+    /// <summary>Aufgerissenes Maul mit spitzen Zähnen</summary>
+    internal static void Maw(Brush4 b, double x, double y, int w, int h)
+    {
+        if (b.Soft != null)
+        {   // Rachen mit Zunge, oben und unten unterschiedlich lange Reißzähne
+            uint[] F(uint c) => [c, c, c, c]; double cx = x + w / 2.0, hh = h + 1.2; b.Poly2(F(0xFF12060E), x - 1.3, y - 1.2, x + 1, y - .5, x + w - 1, y - .5, x + w + 1.3, y - 1.4, x + w + .6, y + hh * .55, x + w - 1.4, y + hh, x + 1.4, y + hh, x - .6, y + hh * .55);
+            if (h > 2) b.Poly2(F(0xFF6A1024), x + .8, y + 1, x + w - .8, y + 1, x + w - 2, y + hh - .6, x + 2, y + hh - .6); if (h > 3) b.Poly2(F(0xFFC8405A), cx - w * .28, y + hh - .7, cx - w * .1, y + hh - 1.9, cx + w * .15, y + hh - 1.9, cx + w * .3, y + hh - .7);
+            int n = Math.Max(3, (int)Math.Round(w / 2.2)); double g = w / (double)n; for (int i = 0; i < n; i++) { double tx = x + g * (i + .5), len = (i == 0 || i == n - 1 ? 1.25 : i % 2 == 0 ? .95 : .7) * Math.Min(3, h * .62 + .5); b.Poly2(F(0xFFFFF6DC), tx - g * .46, y - .7, tx + g * .46, y - .7, tx, y - .7 + len); b.Poly2(F(0xFFD0BC94), tx + g * .08, y - .7, tx + g * .46, y - .7, tx, y - .7 + len); }
+            if (h > 2) for (int i = 0; i < n - 1; i++) { double tx = x + g * (i + 1), len = (i % 2 == 0 ? 1 : .7) * Math.Min(2.4, h * .45); b.Poly2(F(0xFFF2E4C2), tx - g * .4, y + hh, tx + g * .4, y + hh, tx, y + hh - len); } return;
+        }
         b.Dot(x, y - 1, K, w, h + 2); b.Dot(x - 1, y - 1, K, w + 2, h); if (h > 2) b.Dot(x + 1, y + 1, 0xFF6A1024, w - 2, h - 2); if (h > 4) b.Dot(x + 2, y + h - 2, 0xFFC03048, w - 5, 1);
         for (int i = 0; i < w; i++) { if (i % 3 == 0) { b.Dot(x + i, y, 0xFFFFF8E0, 1, h > 3 ? 3 : 2); if (i + 1 < w) b.Dot(x + i + 1, y, 0xFFD8C8A0); } else if (i % 3 == 2 && h > 2) { b.Dot(x + i, y + h - 2, 0xFFFFF8E0, 1, 2); } }
     }
     /// <summary>Reihe von Stacheln, jeweils Fußpunkt x, y und Spitze</summary>
     static void Spikes(Brush4 b, uint[] r, double w, params double[] p) { for (int i = 0; i < p.Length; i += 4) b.Poly(r, .15, p[i] - w, p[i + 1], p[i + 2], p[i + 3], p[i] + w, p[i + 1]); }
-    static void Claw(Brush4 b, double x, double y, int d) { for (int i = 0; i < 3; i++) { b.Dot(x + d * (i == 1 ? 3 : 2), y - 2 + i * 2, 0xFFFFF8E0); b.Dot(x + d * (i == 1 ? 2 : 1), y - 2 + i * 2, 0xFFD8C8A0); } }
+    static void Claw(Brush4 b, double x, double y, int d) { if (b.Soft != null) { for (int i = -1; i < 2; i++) b.Poly(Bone, .1, x + d * .6, y + i * 1.9 - 1, x + d * (i == 0 ? 4.4 : 3.6), y + i * 2.5 + .5, x + d * .6, y + i * 1.9 + .9); return; } for (int i = 0; i < 3; i++) { b.Dot(x + d * (i == 1 ? 3 : 2), y - 2 + i * 2, 0xFFFFF8E0); b.Dot(x + d * (i == 1 ? 2 : 1), y - 2 + i * 2, 0xFFD8C8A0); } }
     /// <summary>Düstere Farbstufen: satte Mitte, tiefe Schatten</summary>
-    static uint[] Grim(double h, double s, double l) => [Sprites.Hsl((h + 12) % 360, s, Math.Min(.78, l * 1.3 + .04)), Sprites.Hsl(h, s, l * .86), Sprites.Hsl((h + 342) % 360, s * .95, l * .5), Sprites.Hsl((h + 325) % 360, s * .9, l * .27)];
+    internal static uint[] Grim(double h, double s, double l) => [Sprites.Hsl((h + 12) % 360, s, Math.Min(.78, l * 1.3 + .04)), Sprites.Hsl(h, s, l * .86), Sprites.Hsl((h + 342) % 360, s * .95, l * .5), Sprites.Hsl((h + 325) % 360, s * .9, l * .27)];
     public static bool Tame(string id) => id is "pinguin" or "katze" or "fuchs" or "eule" or "roboter" or "drache" or "kobold" or "haendler" or "schrein" or "schmied";
 
     /// <param name="v">laufende Nummer der Variante innerhalb der Art, bestimmt Beiwerk</param>
     /// <param name="frame">0-7 Ruhe, 8-11 Angriff, 12-19 Laufen</param>
-    public static uint[] Draw(string id, double hue, double sat, double light, int v, int frame)
+    public static uint[] Draw(string id, double hue, double sat, double light, int v, int frame, int zart = 1, bool soft = false)
     {
-        var b = new Brush4(W, H) { Ox = Ox, Oy = Oy, Zoom = id is "drache" or "eule" or "roboter" ? .76 : id is "pinguin" or "katze" or "fuchs" ? .88 : 1 }; (frame, double part, bool fine) = Fluent.Read(frame); bool hit = frame is >= 8 and < 12, walk = frame >= 12; double t = hit ? .25 : ((walk ? frame - 12 : frame) + part) / 8.0;
-        double Rd(double v) => fine ? v : Math.Round(v); double s = Rd(Math.Sin(t * Math.Tau) * 1.2), c = Rd(Math.Cos(t * Math.Tau) * 1.2), A = hit ? Fluent.Strike(frame - 8, part, fine) : 0, l = walk ? Math.Sin(t * Math.Tau) * 2.4 : 0; var m = Tame(id) ? R(hue, sat, light) : Grim(hue, sat, light); if (hit) s = 0;
+        var b = new Brush4(W, H, zart) { Ox = Ox, Oy = Oy, Zoom = id is "drache" or "eule" or "roboter" ? .76 : id is "pinguin" or "katze" or "fuchs" ? .88 : 1 }; if (soft) b.Mold(); (frame, double part, bool fine) = Fluent.Read(frame); bool hit = frame is >= 8 and < 12, walk = frame >= 12; double t = hit ? .25 : ((walk ? frame - 12 : frame) + part) / 8.0;
+        double Rd(double v) => fine ? v : Math.Round(v); double s = Rd(Math.Sin(t * Math.Tau) * 1.2), c = Rd(Math.Cos(t * Math.Tau) * 1.2), A = hit ? Fluent.Strike(frame - 8, part, fine) : 0, l = walk ? Math.Sin(t * Math.Tau) * 2.4 : 0; var m = Tame(id) ? R(hue, sat, light) : Grim(hue, sat, light); if (hit) s = 0; if (soft && !Tame(id)) b.Mute = m[0];
         switch (id)
         {
             case "slime": Slime(b, m, s, A, v); break; case "bug": Bug(b, m, s, l, A, v); break; case "bat": Bat(b, m, c, A, v); break; case "cookie": Cookie(b, m, s, l, A, v); break;
@@ -44,7 +59,7 @@ static class Mobs
             case "wolke": Cloud(b, m, s, c, A, v); break; case "drohne": Drone(b, m, s, frame, A, v); break; case "ritter": Knight(b, m, s, l, A, v); break; case "spinne": Spider(b, m, s, l, A, v); break;
             case "pilz": Shroom(b, m, s, l, A, v); break; case "schlange": Snake(b, m, s, c, A, v); break; case "pflanze": Plant(b, m, s, c, A, v); break; case "kristall": Crystal(b, m, s, c, A, v); break; case "glitch": Glitch(b, m, s, l, frame, A, v); break;
             case "pinguin": Penguin(b, m, s, l); break; case "katze": Cat(b, m, s, l, false); break; case "fuchs": Cat(b, m, s, l, true); break; case "eule": Owl(b, m, s, l); break; case "roboter": Robot(b, m, s, l, frame); break; case "drache": Dragonet(b, m, s, c, l); break;
-            case "kobold": Kobold(b, m, s, l, v); break; case "haendler": Merchant(b, s, c); break; case "schrein": Shrine(b, s, c, walk); break; case "schmied": Smith(b, frame); break;
+            case "kobold": Kobold(b, m, s, l, v); break; case "haendler": Merchant(b, s, c); break; case "schrein": Shrine(b, s, c, walk); break; case "schmied": Smith(b, frame, part); break;
             default: throw new ArgumentException(id);
         }
         return b.Px;
@@ -267,12 +282,35 @@ static class Mobs
         b.Ell(18, 14, 5.4, 4.8, Bone); b.Poly(Bone, .1, 14, 17, 22, 17, 21, 21, 15, 21); b.Dot(14, 13, K, 3, 3); b.Dot(19, 13, K, 3, 3); b.Dot(16, 19, K, 1, 2); b.Dot(18, 19, K, 1, 2); b.Dot(20, 19, K, 1, 2); if (used) return; b.Dot(15, 14, 0xFFFF6FC8, 1, 1); b.Dot(20, 14, 0xFFFF6FC8, 1, 1);
         b.Poly(Hex, .2, 13, 5, 11 + s * .5, -1, 15, 1, 17 + c, -3, 20, 1, 24 + s, -2, 24, 5); foreach (int x in new[] { 7, 29 }) { b.Limb(x, 5, 1, x, 2, 1, Bone); b.Dot(x - 1, -1 + (x == 7 ? s : c) * .5, Hex[1], 2, 2); b.Dot(x - 1, -2 + (x == 7 ? s : c) * .5, Hex[0]); }
     }
-    static void Smith(Brush4 b, int frame)
+    /// <summary>Der Schmied hämmert in vier Runden zu je acht Bildern: ausholen, kurz halten, zuschlagen, abprallen. In der vierten wischt er sich die Stirn.</summary>
+    public const int SmithRound = 32;
+    static void Smith(Brush4 b, int frame, double part)
     {
-        int q = frame % 8; double a = new[] { 0, .5, 1, 1, .4, -.15, 0, 0 }[q]; b.Poly(Iron, .2, -2, 18, 13, 18, 11, 21.5, 8, 22, 8, 25, 11, 28, 0, 28, 3, 25, 3, 22); b.Limb(1, 17, .8, 9, 17, .8, Fire); if (q == 5) { b.Dot(3, 13, Ye, 2, 2); b.Dot(8, 11, Wh); b.Dot(0, 12, Ye); b.Dot(10, 14, 0xFFFF9A3C, 2); }
-        b.Limb(18, 25, 2.2, 17, 27, 1.8, Dark); b.Limb(25, 25, 2.2, 25, 27, 1.8, Dark); b.Ell(21.5, 20, 7, 6.6, Cloth_); b.Poly(Wood, .1, 16, 17, 24, 17, 25, 26, 16, 26); b.Ell(20, 9, 7, 6.4, [0xFFFFE0B8, 0xFFF0B888, 0xFFC08058, 0xFF805038]); b.Poly([0xFFFFB070, 0xFFE07030, 0xFFA84420, 0xFF6E2A1A], .1, 12, 11, 27, 10, 26, 18, 19, 23, 13, 18); b.Dot(15, 8, K, 2, 2); b.Dot(20, 8, K, 2, 2); b.Ell(16.5, 11.5, 1.8, 1.5, [0xFFFFD0A0, 0xFFF0A880, 0xFFC08058, 0xFF805038]); b.Poly(Iron, .2, 12, 6, 14, 0, 25, -1, 28, 7); b.Limb(12, 6, 1, 28, 6.5, 1, Gold);
-        double hx = 13 - a * 1, hy = 16 - a * 11, tx = 5 + a * 3, ty = 15 - a * 16; b.Limb(19, 18, 2, hx, hy, 1.9, Cloth_); b.Limb(hx, hy, .9, tx, ty, .9, Wood); b.Limb(tx - 2, ty + (a > .3 ? 2 : -1), 2, tx + 1, ty + (a > .3 ? -1 : -1), 2, Steel);
+        int round = frame / 8 % 4; double t = (frame % 8 + part) / 8, u = Math.Max(0, (t - .6) / .4), a = 0, lean = 0, dip = 0, wipe = 0; double Ease(double x) => x * x * (3 - 2 * x); bool rest = round == 3;
+        if (rest) { wipe = Ease(Math.Clamp(Math.Min(t / .28, (1 - t) / .25), 0, 1)); lean = wipe * .9; dip = Math.Sin(t * Math.Tau) * .3; }
+        else if (t < .6) { a = t < .36 ? Ease(t / .36) : t < .48 ? 1 + Math.Sin((t - .36) / .12 * Math.PI) * .06 : 1 - 1.12 * Math.Pow((t - .48) / .12, 2); lean = a > 0 ? a * 1.3 : 0; if (t > .48) lean -= 1.5 * (t - .48) / .12; dip = -a * .5; }
+        else { a = -.12 * (1 - u) + .2 * Math.Sin(u * Math.PI) * (1 - u); lean = -1.5 * (1 - u) * (1 - u); dip = 1.1 * (1 - u) * (1 - u) * Math.Cos(u * 7); }
+        bool struck = !rest && t >= .6; double hot = struck ? Math.Max(0, 1 - u * 1.6) : 0, turn = round == 1 ? Math.Sin(t * Math.PI) * .6 : 0;
+        // Amboss mit glühendem Werkstück
+        b.Poly(Iron, .2, -2, 18, 13, 18, 11, 21.5, 8, 22, 8, 25, 11, 28, 0, 28, 3, 25, 3, 22); b.Limb(1, 17 - turn, .9, 9, 17 + turn * .3, .9, [Sprites.Mix(Fire[0], Wh, hot), Sprites.Mix(Fire[1], Wh, hot * .8), Sprites.Mix(Fire[2], Ye, hot), Fire[3]]);
+        // hintere Hand hält die Zange
+        b.Limb(18 + lean * .6, 18.5 + dip, 2, 12.6, 19.4 + dip * .4, 1.7, Cloth_); b.Limb(12, 18.8 + dip * .4, .6, 8.4, 17, .6, Iron); b.Ell(12.2, 19 + dip * .4, 1.5, 1.4, Flesh);
+        // Beine, Bauch, Schürze
+        b.Limb(18, 25, 2.2, 17, 27, 1.8, Dark); b.Limb(25, 25, 2.2, 25, 27, 1.8, Dark); double bx = lean * .5, by = dip * .7; b.Ell(21.5 + bx, 20 + by, 7, 6.6, Cloth_); b.Poly(Wood, .1, 16 + bx, 17 + by, 24 + bx, 17 + by, 25 + bx * .3, 26, 16 + bx * .3, 26); b.Dot(18 + bx, 21 + by, Wood[2], 4, 1);
+        // Kopf, Bart schwingt nach
+        double hx = lean * 1.15, hy = dip + (struck ? .5 * (1 - u) : 0) - wipe * .4, sway = rest ? Math.Sin(t * 9) * .4 : struck ? -1.6 * (1 - u) * Math.Cos(u * 6) : -a * .7; b.Ell(20 + hx, 9 + hy, 7, 6.4, Flesh); b.Poly([0xFFFFB070, 0xFFE07030, 0xFFA84420, 0xFF6E2A1A], .1, 12 + hx, 11 + hy, 27 + hx, 10 + hy, 26 + hx + sway * .3, 18 + hy, 19 + hx + sway, 23 + hy, 13 + hx + sway * .6, 18 + hy); b.Dot(18 + hx + sway * .5, 17 + hy, 0xFFA84420, 1, 3); b.Dot(21 + hx + sway * .5, 16 + hy, 0xFFA84420, 1, 3);
+        bool shut = rest ? t is > .2 and < .8 : hot > .45; foreach (int e in new[] { 15, 20 }) { if (shut) b.Dot(e + hx, 9 + hy, Flesh[3], 2); else { b.Dot(e + hx, 8 + hy, K, 2, 2); b.Dot(e + hx, 8 + hy, Wh); } b.Dot(e - .4 + hx, 6.6 + hy - (rest ? .6 : a * .6), 0xFFA84420, 3); }
+        b.Ell(16.5 + hx, 11.5 + hy, 1.8, 1.5, [0xFFFFD0A0, 0xFFF0A880, 0xFFC08058, 0xFF805038]); b.Poly(Iron, .2, 12 + hx, 6 + hy, 14 + hx, hy, 25 + hx, -1 + hy, 28 + hx, 7 + hy); b.Limb(12 + hx, 6 + hy, 1, 28 + hx, 6.5 + hy, 1, Gold);
+        // Hammer: Stiel dreht sich um die Hand, der Kopf steht quer dazu
+        double gx = 13 - a * 1.6 + lean * .5, gy = 15.4 - a * 8.1 + (rest ? 0 : dip * .5), an = (6 + 76 * a) * Math.PI / 180, c = Math.Cos(an), s = Math.Sin(an), tx = gx - c * 8, ty = gy - s * 8; if (rest) { gx = 13; gy = 15.4; tx = 5; ty = 14.6; c = 1; s = 0; }
+        void Hammer() { b.Limb(gx + c * 1.4, gy + s * 1.4, .9, tx, ty, .9, Wood); b.Limb(tx + s * 1.5, ty - c * 1.5, 2.1, tx - s * 1.1, ty + c * 1.1, 2.1, Steel); } double ax = 19 + lean * .7, ay = 17.6 + dip * .8;
+        if (rest) { Hammer(); double wx = gx + (15.5 + hx + Math.Sin(t * 20) * 2.2 - gx) * wipe, wy = gy + (6.4 + hy - gy) * wipe; b.Curve(Cloth_, ax, ay, 2, (ax + wx) / 2 + 1.5 * wipe, (ay + wy) / 2 + 1.5, 1.9, wx, wy, 1.7); b.Ell(wx, wy, 1.8, 1.7, Flesh); if (t > .55) for (int i = 0; i < 2; i++) { double d = (t - .55) * (i == 0 ? 1 : .8); b.Dot(12 - d * 14 - i * 2, 7 - d * 8 + d * d * 50 + i, 0xFF9FE0FF); } return; }
+        b.Curve(Cloth_, ax, ay, 2, (ax + gx) / 2 + 1, (ay + gy) / 2 + 1.4, 2, gx, gy, 1.7); if (struck && u < .22) { double r = 3.6 * (1 - u * 3); b.Ell(4.4, 16, r * 1.7, r * .6, [Wh, Wh, Ye, Ye], false); } Hammer(); b.Ell(gx, gy, 1.8, 1.7, Flesh);
+        // Funken: fliegen im Bogen weg und verglühen
+        if (!struck) return;
+        for (int i = 0; i < 11; i++) { double r1 = (i * 37 + round * 53) % 100 / 100.0, r2 = (i * 61 + round * 29) % 100 / 100.0, life = .45 + r2 * .55; if (u > life) continue; double dx = (i % 2 == 0 ? -1 : 1) * (4 + r1 * 9), dy = -10 - r2 * 12; b.Dot(4.4 + dx * u, 15 + dy * u + 20 * u * u, u < life * .3 ? Wh : u < life * .6 ? Ye : u < life * .85 ? 0xFFFF9A3C : 0xFFD04A28); }
     }
+    static readonly uint[] Flesh = [0xFFFFE0B8, 0xFFF0B888, 0xFFC08058, 0xFF805038];
 
     // ---------- Haustiere ----------
     static void Penguin(Brush4 b, uint[] m, double s, double l)

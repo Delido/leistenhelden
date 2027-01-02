@@ -36,7 +36,7 @@ sealed partial class Panel
     FrameworkElement TripPage()
     {
         var bench = G.Bench.Concat(S.Trips.Select(t => t.Cls)).Distinct().Order().ToList(); if (bench.Count == 0) return Box(T("Sobald du mehr Helden hast, als aufs Feld passen, kannst du die übrigen Material holen lassen.", 14, Txt), 14); int want = _tripMat >= 0 && G.Knows(_tripMat) ? _tripMat : Enumerable.Range(0, 8).Where(G.Knows).MinBy(m => S.Mats[m]); bool full = S.Trips.Count >= Game.TripMax;
-        var p = V(T("Wer holt was?", 20, null, true), T($"Wer auf der Ersatzbank sitzt, kann Material holen. Höchstens {Game.TripMax} zugleich, und es läuft weiter, wenn das Spiel aus ist.", 13, Dim)); if (!full)
+        var p = V(T("Wer holt was?", 20, null, true)); if (!full)
         {
             var row = new WrapPanel { Margin = new Thickness(0, 7, 0, 0) }; var cap = T("Was fehlt?", 13, Txt, true); cap.VerticalAlignment = VerticalAlignment.Center; cap.Margin = new Thickness(0, 0, 10, 0); row.Children.Add(cap);
             for (int m = 0; m < 8; m++) if (G.Knows(m)) { int k = m; var n = T(Fmt.N(S.Mats[m]), 13, null, true); n.VerticalAlignment = VerticalAlignment.Center; var b = Btn(H(Pic(Smithy.Pic(m), 2), Pad(n, 5)), () => Do(() => _tripMat = k), m == want); b.Padding = new Thickness(8, 3, 9, 3); b.Margin = new Thickness(0, 0, 5, 0); b.ToolTip = $"{Smithy.All[m].Name}, du hast {Fmt.N(S.Mats[m])}"; AutomationProperties.SetName(b, "Holen: " + Smithy.All[m].Name); row.Children.Add(b); }

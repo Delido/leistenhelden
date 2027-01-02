@@ -31,7 +31,15 @@ static class Acting
         [new(70, -2, 3, -2, -2, 4), new(80, -3, 2, -2.6, -3, 4), new(85, -3, 3, 3.4, 8, 3), new(85, -3, 3, 5, 11, 2), new(70, -2, 3, 4, 9, 3), new(20, 3, 5, 1, 0, 6)],
         [new(70, -1, 3, 0, 4, 4), new(60, -1, 3, -1, 6, 3), new(55, -1, 3, -1, 7, 2), new(55, -1, 3, -1, 7, 2), new(55, -1, 4, -1, 6, 3), new(10, 4, 5, 0, 0, 6)],
     ];
-    public static Pose At(Motion m, int q) => Poses[(int)m][q];
+    public static Pose At(Motion m, int q) { var p = Poses[(int)m][q]; return p with { Lean = p.Lean * 1.35 }; }
+    /// <summary>Schläge aus der Nähe: mit Ausfallschritt und viel Gewicht</summary>
+    public static bool Melee(Motion m) => m is Motion.Hieb or Motion.Stich or Motion.Aufwärts or Motion.Rundum or Motion.Spalten or Motion.Doppelstich or Motion.Schildstoß or Motion.Wurf;
+    static readonly double[] Hard = [-.5, -1.3, .8, 2.4, 2, .6], Calm = [.3, -.5, .4, .8, .5, .1], Lift = [1.2, -.4, -1.3, -1.4, -1, 0];
+    /// <summary>Wie tief der Oberkörper geht: erst strecken, dann in den Schlag hinein</summary>
+    public static double Drop(Motion m, int q, double part, bool fine)
+    {
+        var t = m == Motion.Erheben ? Lift : Melee(m) || m is Motion.Stampfen or Motion.Wall ? Hard : Calm; if (!fine) return t[q]; if (q == 0) return part < .5 ? t[0] * part * 2 : t[0] + (t[1] - t[0]) * (part * 2 - 1); double b = q < 5 ? t[q + 1] : 0; return t[q] + (b - t[q]) * part;
+    }
     /// <summary>Haltung zwischen zwei Bildern. Der Anfang kommt aus der Ruhe, das Ende geht dorthin zurück.</summary>
     public static Pose At(Motion m, int q, double part, bool fine, int cls)
     {
@@ -60,7 +68,7 @@ static class Acting
     public static (Motion M, int Q) Read(int cls, int frame) => frame < 22 ? (Basic[cls], frame - 16) : ((Motion)((frame - 22) / 6), (frame - 22) % 6);
     public static int Step(double u, bool skill) => skill ? u switch { < .06 => 0, < .2 => 1, < .28 => 2, < .5 => 3, < .82 => 4, _ => 5 } : u switch { < .1 => 0, < .24 => 1, < .34 => 2, < .5 => 3, < .76 => 4, _ => 5 };
     /// <summary>Hand und Richtung der Waffe im Bild der Figur</summary>
-    public static (double X, double Y, double An) Grip(Motion m, int q, double part = 0, bool fine = false, int cls = 0) { var p = At(m, q, part, fine, cls); return (18 + p.Lean + 6 + p.X + Chibi.Ox, 11.8 + p.Y + Chibi.Oy, (m is Motion.Bogen or Motion.Bogenregen ? p.Deg : 45 + p.Deg) * Math.PI / 180); }
+    public static (double X, double Y, double An) Grip(Motion m, int q, double part = 0, bool fine = false, int cls = 0) { var p = At(m, q, part, fine, cls); return (18 + p.Lean + 6 + p.X + Chibi.Ox, 11.8 + Drop(m, q, part, fine) + p.Y + Chibi.Oy, (m is Motion.Bogen or Motion.Bogenregen ? p.Deg : 45 + p.Deg) * Math.PI / 180); }
 }
 
 sealed partial class Game

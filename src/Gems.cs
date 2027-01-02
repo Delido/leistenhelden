@@ -113,12 +113,13 @@ sealed partial class Game
     /// <summary>Was ein Stein einem Helden wirklich bringt. Beim Ritter zählt Zähigkeit so viel wie Schaden.</summary>
     double Merit(HeroSave h) { var r = HeroStats.Of(S, h); return h.Cls == 0 ? r.Score * Math.Sqrt(r.Hp * (1 + r.Def / 30 / Math.Max(1, r.Hp / 150)) * r.HoldX) : r.Score; }
     /// <summary>Für eine Fassung den Stein aus dem Vorrat suchen, der die meiste Kampfkraft bringt</summary>
-    bool Better(Seat q)
+    int Pick(Seat q)
     {
         var h = S.Heroes[q.Cls]; int was = GemAt(q); double base_ = Merit(h), top = base_ * 1.002; int pick = 0; var gear = q.Gear >= 0 ? h.Gear[q.Gear]! : null;
         foreach (var k in S.Gems.Keys.GroupBy(k => k / 100).Select(g => g.Max()).ToList()) { if (!Allowed(q, k)) continue; if (gear == null) h.Gems[q.At] = k; else if (was > 0) gear.Gems[q.At] = k; else gear.Gems.Add(k); double m = Merit(h); if (gear == null) h.Gems[q.At] = was; else if (was > 0) gear.Gems[q.At] = was; else gear.Gems.RemoveAt(gear.Gems.Count - 1); if (m > top || was == 0 && pick == 0 && m >= base_) { top = Math.Max(m, top); pick = k; } }
-        return pick > 0 && PutGem(was == 0 && gear != null ? q with { At = gear.Gems.Count } : q, pick);
+        return pick;
     }
+    bool Better(Seat q) => Pick(q) is > 0 and var k && PutGem(GemAt(q) == 0 && q.Gear >= 0 ? q with { At = S.Heroes[q.Cls].Gear[q.Gear]!.Gems.Count } : q, k);
     public int AutoGems()
     {
         int n = MergeGems(); if (S.Gems.Count > 0) for (int pass = 0; pass < 2; pass++) { int m = 0; foreach (bool hero in new[] { true, false }) foreach (int c in S.Party) foreach (var q in Seats(c).Where(q => q.Gear < 0 == hero).ToList()) if (Better(q)) m++; n += m; if (m == 0) break; }
@@ -171,7 +172,7 @@ sealed partial class Panel
     /// <summary>Der gewählte Stein: was er wo bringt, schleifen, tauschen</summary>
     FrameworkElement GemDetail()
     {
-        if (_gem == 0) return V(T("Wähle einen Stein", 20, null, true), T("Klick links auf einen Stein und dann unten auf eine Fassung. Oder klick unten auf einen eingesetzten Stein, um ihn zu schleifen oder herauszunehmen.", 13, Txt), T("Derselbe Stein wirkt je nach Platz anders: Ein Rubin gibt dem Helden Angriff, entzündet in der Waffe die Gegner und schützt in der Rüstung bei wenig Leben.", 13, Dim, false, 6));
+        if (_gem == 0) return V(T("Wähle einen Stein", 20, null, true), T("Klick links auf einen Stein und dann unten auf eine Fassung. Oder klick unten auf einen eingesetzten Stein, um ihn zu schleifen oder herauszunehmen.", 13, Txt));
         int k = _gem, kind = Jewel.Kind(k), lv = Jewel.Level(k); var seat = _gemAt; var p = new StackPanel(); var head = H(Pic(Sprites.GemIcon(kind), 4), Pad(V(T($"{Jewel.Name(kind)}, Stufe {lv}", 20, B(Ui.Lit(Jewel.Color(kind))), true), T(seat is { } s ? $"Steckt bei {Data.Classes[s.Cls].Name}, {(s.Gear < 0 ? "Heldenfassung" : ((Slot)s.Gear).ToString())}" : Jewel.Boss(k) ? "Im Vorrat" : $"{S.Gems.GetValueOrDefault(k)} im Vorrat", 13, Dim)), 12)); var row = new DockPanel(); if (seat is { } q0) { var o = Look(Btn("Herausnehmen", () => Do(() => { G.PullGem(q0); _gemAt = null; _gem = k; })), Blue, IcDown); o.VerticalAlignment = VerticalAlignment.Top; DockPanel.SetDock(o, Dock.Right); row.Children.Add(o); } row.Children.Add(head); p.Children.Add(row);
         var spots = new StackPanel { Margin = new Thickness(0, 7, 0, 0) }; foreach (var (pl, n) in Spots.Take(Jewel.Boss(k) ? 1 : 4)) { bool here = seat is { } z && pl == (z.Gear < 0 ? Nook.Hero : Jewel.PlaceOf((Slot)z.Gear)); var v = T(Jewel.Tell(k, pl), 13, here ? Good : Txt, true); var help = string.Join("\n", Jewel.Gives(k, pl).Select(x => Jewel.Help[(int)x.What]).Where(x => x != "")); var r = Cols(8, (Px(252), T(n, 13, here ? Good : Dim)), (Star(), v)); r.Background = Brushes.Transparent; if (help != "") r.ToolTip = help; r.Margin = new Thickness(0, 2, 0, 0); spots.Children.Add(r); } p.Children.Add(spots);
         if (Jewel.Boss(k)) return p;

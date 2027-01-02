@@ -2,7 +2,7 @@
 
 ## Edelsteine
 
-Ab Stufe 2-1 findest du bei der Beute die **Edelsteintasche**. Dort liegen alle Steine, und du siehst bei jedem Helden, was wo steckt.
+Ab Stufe 2-1 kannst du Edelsteine einsetzen. Die Fassungen eines Helden siehst du oben links auf seiner Seite: Klick auf eine, und die passenden Steine stehen zur Wahl. Über **Alle Steine ansehen und schleifen** kommst du in die **Edelsteintasche** mit dem ganzen Vorrat.
 
 - **Fassungen:** Jeder Held bekommt eine auf Level 10, 30, 60, 100. Ausrüstung hat eine ab **Selten**, zwei ab **Legendär**, drei ab **Uralt**.
 - **Jede Art einmal:** je Held und je Teil passt von jeder Art nur ein Stein.

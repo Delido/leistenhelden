@@ -64,7 +64,7 @@ sealed partial class Panel
     {
         var top = H(); foreach (var (i, n) in new[] { (0, "Diese Stufe"), (1, "Letzter Bosskampf"), (2, "Seit dem Start") }) { int k = i; var b = Btn(n, () => Do(() => _tally = k), _tally == i, i != 1 || G.BossT != null); b.Margin = new Thickness(0, 0, 6, 0); AutomationProperties.SetName(b, "Bericht: " + n); top.Children.Add(b); }
         var body = new ContentControl { Focusable = false }; int beat = 0; void U() => body.Content = Report(_tally switch { 1 => G.BossT ?? G.NowT, 2 => G.AllT, _ => G.NowT }); U(); _live.Add(() => { if (++beat % 5 == 0) U(); });
-        var rep = V(T("Wer macht was?", 20, null, true), T("Gezählt wird nur die Zeit im Kampf. Die Werte sind je Sekunde, der Balken zeigt den Anteil an der Gruppe.", 13, Dim), Pad(top, 0, 0, 8), body); var p = new StackPanel(); if (G.Stuck) p.Children.Add(Box(StuckBox(), 12)); var r = Box(rep, 12); r.Margin = new Thickness(0, G.Stuck ? 12 : 0, 0, 0); p.Children.Add(r); return Scroll(p);
+        var rep = V(T("Wer macht was?", 20, null, true), Pad(top, 0, 0, 8), body); var p = new StackPanel(); if (G.Stuck) p.Children.Add(Box(StuckBox(), 12)); var r = Box(rep, 12); r.Margin = new Thickness(0, G.Stuck ? 12 : 0, 0, 0); p.Children.Add(r); return Scroll(p);
     }
     FrameworkElement Report(Tally t)
     {

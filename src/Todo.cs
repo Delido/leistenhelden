@@ -30,9 +30,9 @@ sealed partial class Panel
             if (!S.Set.AutoSkill && h.Points > 0 && Enumerable.Range(0, 4).Any(q => h.Skills[q] < Data.SkillMax(Data.Classes[k].Skills[q].Kind))) l.Add(new(0, k, 0, h.Points, $"{n}: {Count(h.Points, "Punkt", "Punkte")} für Fähigkeiten", () => At(k, 0)));
             int gems = Data.Open(S, "Edelsteine") ? Math.Min(stock, Math.Min(Enumerable.Range(0, h.GemSlots).Count(q => h.Gems[q] == 0), S.Gems.Keys.Where(q => !Game.Clash(h.Gems, q)).Select(Jewel.Kind).Distinct().Count())) : 0; stock -= gems; if (gems > 0) l.Add(new(18, k, -1, gems, $"{n}: {Count(gems, "Edelstein", "Edelsteine")} einsetzen", () => { _gemHero = k; ShowTab(18); }));
             var free = Enum.GetValues<Slot>().Where(q => h.Gear[(int)q] == null && S.Bag.Any(i => i.Slot == q && Game.Fits(h, i))).ToArray(); foreach (var i in S.Bag) if (free.Contains(i.Slot) && Game.Fits(h, i)) used.Add(i);
-            if (free.Length > 0) l.Add(new(1, k, -1, 0, free.Length == 1 ? $"{n}: {free[0]} fehlt noch" : $"{n}: {free.Length} leere Plätze", () => { Pick(h, free[0]); ShowTab(1); }));
+            if (free.Length > 0) l.Add(new(1, k, -1, 0, free.Length == 1 ? $"{n}: {free[0]} fehlt noch" : $"{n}: {free.Length} leere Plätze", () => { ShowTab(0); _hero = k; Shut(); _for = k; Show(null, free[0]); Refresh(); }));
         }
-        int fresh = S.Bag.Count(x => x.New && !used.Contains(x)); if (fresh > 0) l.Add(new(1, -1, -1, 0, Count(fresh, "neues Teil", "neue Teile") + " ansehen", () => { _filter = -1; ShowTab(1); }));
+        int fresh = S.Bag.Count(x => x.New && !used.Contains(x)); if (fresh > 0) l.Add(new(1, -1, -1, 0, Count(fresh, "neues Teil", "neue Teile") + " ansehen", Sack));
         if (G.WorldReady && G.Run == null) l.Add(new(13, -1, -1, 0, $"Weltboss ({Count(S.WorldTries, "Anlauf", "Anläufe")})", () => ShowTab(13)));
         if (G.TrialOpen && S.TrialWeek > 0 && S.TrialBest == 0 && G.Run == null) l.Add(new(14, -1, -1, 0, $"Wochenprüfung: {Trials.Of(S).Name}", () => ShowTab(14)));
         int quests = S.Quests.Count(q => G.QuestProgress(q) >= q.Goal) + Guide.Now(S).Count(a => Guide.Done(S, a)); if (quests > 0) l.Add(new(4, -1, -1, quests, Count(quests, "Belohnung", "Belohnungen") + " abholen", () => ShowTab(4)));
@@ -41,6 +41,8 @@ sealed partial class Panel
         if (Up?.State == UpState.Found) l.Add(new(10, -1, -1, 1, $"Version {Up.New!.Version} ist da", () => ShowTab(10)));
         return l;
     }
+    /// <summary>Zum Beutel des Helden</summary>
+    void Sack() { Shut(); _sub = 6; ShowTab(0); }
     int TodoN(int cls, int sub = -1) => _todo.Where(t => t.Page == 0 && t.Cls == cls && (sub < 0 || t.Sub == sub)).Sum(t => t.N);
     /// <summary>Rote Zahl in die obere rechte Ecke setzen</summary>
     static FrameworkElement Badge(FrameworkElement e, int n)
@@ -58,10 +60,10 @@ sealed partial class Panel
     /// <summary>Der Wegweiser oben auf der Auftragsseite</summary>
     FrameworkElement GuideBox()
     {
-        int got = S.Aims.Count(id => Guide.All.Any(a => a.Id == id)), all = Guide.All.Length; var p = V(T("Deine nächsten Ziele", 18, Txt, true), T(got == all ? "Alle Ziele geschafft. Du kennst jetzt wirklich jede Ecke." : $"Jedes geschaffte Ziel macht Platz für das nächste. {got} von {all} geschafft.", 13, Dim));
+        int got = S.Aims.Count(id => Guide.All.Any(a => a.Id == id)), all = Guide.All.Length; var p = V(H(T("Deine nächsten Ziele", 18, Txt, true), Pad(T(got == all ? "alle geschafft" : $"{got} von {all} geschafft", 13, Dim), 12, 0, 8)));
         foreach (bool aside in new[] { false, true })
         {
-        var row = Guide.Row(S, aside).ToList(); if (row.Count == 0) continue; if (aside) p.Children.Add(T("Nebenbei, wenn es sich ergibt", 14, Txt, true, 14)); var g = new UniformGrid { Columns = 3, Margin = new Thickness(0, aside ? 5 : 10, 0, 0) }; foreach (var a in row)
+        var row = Guide.Row(S, aside).ToList(); if (row.Count == 0) continue; if (aside) { var tg = Btn(_asides ? "Nebenziele ausblenden" : $"Nebenziele zeigen ({row.Count})", () => Do(() => _asides = !_asides)); tg.HorizontalAlignment = HorizontalAlignment.Left; tg.Padding = new Thickness(10, 1, 10, 2); tg.Margin = new Thickness(0, 10, 0, 0); p.Children.Add(tg); if (!_asides) row = row.Where(a => Guide.Done(S, a)).ToList(); if (row.Count == 0) continue; } var g = new UniformGrid { Columns = 3, Margin = new Thickness(0, aside ? 5 : 10, 0, 0) }; foreach (var a in row)
         {
             using var _ = new Ui.Mode(true); var q = a; bool done = Guide.Done(S, q), open = q.Tab < 0 || Data.Open(S, Tabs[q.Tab]); var c = new ContentControl { Focusable = false }; void U() => c.Content = V(T($"{Fmt.N(Math.Min(q.Goal, Math.Floor(q.Value(S))))} von {Fmt.N(q.Goal)}", 12, Dim, false, 4), Progress(Math.Min(1, q.Value(S) / q.Goal), done ? Good : Accent)); U(); _live.Add(() => { U(); if (!done && Guide.Done(S, q)) { done = true; Dispatcher.BeginInvoke(Refresh); } });
             var b = done ? Btn("Belohnung abholen", () => Do(() => G.ClaimAim(q)), true) : Btn(q.Id is "truhe" or "kobold" or "event" or "fluch" ? "Achte auf die Leiste" : q.Tab < 0 ? "Läuft im Kampf" : "Hingehen  ›", () => GoAim(q), false, q.Tab >= 0 && open); AutomationProperties.SetName(b, "Ziel: " + q.Id); b.HorizontalAlignment = HorizontalAlignment.Stretch; b.Margin = new Thickness(0, 9, 0, 0);

@@ -5,13 +5,42 @@ using System.Linq;
 namespace Leistenhelden;
 
 /// <summary>W und H in Kunst-Pixeln. Px ist das grobe Raster (GW breit), Hi liefert die ausgearbeitete Fassung in jeder Auflösung.</summary>
+sealed record Tight(int X, int Y, int W, int H, uint[] Px)
+{
+    public static Tight Of(uint[] p, int w, int h)
+    {
+        int x0 = w, y0 = h, x1 = -1, y1 = -1; for (int i = 0; i < p.Length; i++) if (p[i] != 0) { int x = i % w, y = i / w; x0 = Math.Min(x0, x); x1 = Math.Max(x1, x); y0 = Math.Min(y0, y); y1 = Math.Max(y1, y); } if (x1 < 0) return new(0, 0, 0, 0, []);
+        int a = x1 - x0 + 1, b = y1 - y0 + 1; var o = new uint[a * b]; for (int y = 0; y < b; y++) Array.Copy(p, (y0 + y) * w + x0, o, y * a, a); return new(x0, y0, a, b, o);
+    }
+    public uint[] Full(int w, int h) { var o = new uint[w * h]; int a = Math.Max(0, -X), b = Math.Min(W, w - X); if (b > a) for (int y = Math.Max(0, -Y); y < H && Y + y < h; y++) Array.Copy(Px, y * W + a, o, (Y + y) * w + X + a, b - a); return o; }
+}
+
 sealed class Sprite
 {
     public int W, H, GW, Top; public bool Flat;   // Flat = Make vergrößert nur, die Leiste zeichnet dann aus dem kleinen Bild
     public uint[] Px = []; public (float X, float Y, uint C)[] Eyes = []; public Func<int, uint[]>? Make; readonly Dictionary<int, uint[]> _hi = new();
     /// <summary>Wie Hi, merkt sich das Ergebnis aber nicht. Fürs Menü, das eigene Bilder daraus macht</summary>
-    public uint[]? Once(int k) => _hi.TryGetValue(k, out var p) ? p : k == 1 ? Hi(1) : Make?.Invoke(k);
-    public uint[]? Hi(int k) { if (Make == null) return null; if (!_hi.TryGetValue(k, out var p)) _hi[k] = p = Make(k); return p; }
+    public uint[]? Once(int k) => Draw != null ? (_tight.TryGetValue(k, out var b) ? b : Draw(k)).Full(W * k, H * k) : _hi.TryGetValue(k, out var p) ? p : k == 1 ? Hi(1) : Make?.Invoke(k);
+    /// <summary>Nur der bemalte Ausschnitt, damit viele fein gezeichnete Bilder wenig Speicher brauchen</summary>
+    public Func<int, Tight>? Draw; readonly Dictionary<int, Tight> _tight = new();
+    /// <summary>Gehört zu derselben Figur in anderer Haltung</summary>
+    public object? Kin; static readonly Dictionary<(object, int), Tight> Shown = new();
+    /// <summary>Millisekunden je Leistenbild für Figuren, die es noch nicht gibt, und was davon schon verbraucht ist</summary>
+    public const double Budget = 5; public static double Spent;
+    static long _held; static int _round; int _mine;
+    /// <summary>Alle gemerkten Ausschnitte zusammen bleiben unter 64 MB, danach entstehen sie nach Bedarf neu</summary>
+    /// <param name="live">auf der Leiste: ist die Zeit für neue Bilder verbraucht, gilt kurz noch die vorige Haltung derselben Figur</param>
+    public Tight? Box(int k, bool live = false)
+    {
+        if (live && Draw != null && Kin != null)
+        {
+            var was = Shown.GetValueOrDefault((Kin, k)); if (Spent >= Budget && was != null && !(_mine == _round && _tight.ContainsKey(k))) return was; long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); var now = Box(k); Spent += System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
+            if (!ReferenceEquals(was, now)) { if (Shown.Count > 200) Shown.Clear(); Shown[(Kin, k)] = now!; } return now;
+        }
+        if (Draw == null) return null; if (_mine != _round) { _tight.Clear(); _mine = _round; } if (_tight.TryGetValue(k, out var b)) return b;
+        b = Draw(k); _held += b.Px.Length * 4; if (_held > 64 << 20) { _held = 0; _mine = ++_round; _tight.Clear(); } return _tight[k] = b;
+    }
+    public uint[]? Hi(int k) { if (Draw != null) return Box(k)!.Full(W * k, H * k); if (Make == null) return null; if (!_hi.TryGetValue(k, out var p)) _hi[k] = p = Make(k); return p; }
 }
 
 /// <summary>Alle Grafiken als Textraster. 1/2/3 = helle/mittlere/dunkle Hauptfarbe, wird je Variante eingefärbt.</summary>
@@ -136,13 +165,14 @@ static class Sprites
     public static Sprite Crop(string key, Sprite s, int x, int y, int w, int h) => Get("c" + key, () => Cut(s, x, y, w, h));
     public static Sprite Cut(Sprite s, int x, int y, int w, int h) => new() { W = w, H = h, GW = w, Make = k =>
     {
+        if (s.Box(k) is { } t) return (t with { X = t.X - x * k, Y = t.Y - y * k }).Full(w * k, h * k);
         var src = s.Hi(k)!; var o = new uint[w * k * h * k]; for (int b = 0; b < h * k; b++) for (int a = 0; a < w * k; a++) { int xx = a + x * k, yy = b + y * k; if (xx >= 0 && yy >= 0 && xx < s.W * k && yy < s.H * k) o[b * w * k + a] = src[yy * s.W * k + xx]; } return o;
     } };
     static Sprite Get(string key, Func<Sprite> make) { if (!Cache.TryGetValue(key, out var s)) Cache[key] = s = make(); return s; }
 
     /// <param name="mat">Material der getragenen Waffe, bestimmt die Klingenfarbe</param>
     public static Sprite Hero(int cls, int frame, int skin = 0, int mat = 1, uint aura = 0) => Get($"h{cls}.{frame}.{skin}.{mat}.{aura}", () =>
-new Sprite { W = Chibi.W, H = Chibi.H, GW = Chibi.W, Flat = true, Make = k => Zoom(Chibi.Draw(cls, frame, skin, new Kit(mat, aura, 0, 0)), Chibi.W, Chibi.H, k) });
+Puppet.Of(cls, frame, skin, new Kit(mat, aura, 0, 0)));
     static readonly string[] PropGrids =
     [
         "..rrr..|.rwrrr.|rrrrrwr|..eee..|..ewe..", "...22...|.222222.|22122212|22222222|.222222.", ".y.|yoy|.y.|.L.|LL.|.L.", 
@@ -159,7 +189,7 @@ new Sprite { W = Chibi.W, H = Chibi.H, GW = Chibi.W, Flat = true, Make = k => Zo
     /// <param name="frame">0-7 Ruhe, 8-11 Angriff</param>
     public static Sprite Boss(string id, double hue, double sat, double light, int frame) => Get($"B{id}.{hue}.{sat}.{light}.{frame}", () =>
     {
-        var p = Bosses.Draw(id, hue, sat, light, frame); return new Sprite { W = Bosses.W, H = Bosses.H, GW = Bosses.W, Flat = true, Px = p, Eyes = FindEyes(p, Bosses.W), Top = Math.Max(0, Array.FindIndex(p, c => c != 0) / Bosses.W), Make = k => Zoom(p, Bosses.W, Bosses.H, k) };
+        var p = Bosses.Draw(id, hue, sat, light, frame); return new Sprite { Kin = (id, hue, sat, light, true), W = Bosses.W, H = Bosses.H, GW = Bosses.W, Flat = true, Px = p, Eyes = FindEyes(p, Bosses.W), Top = Math.Max(0, Array.FindIndex(p, c => c != 0) / Bosses.W), Draw = k => Tight.Of(k == 1 ? p : Bosses.Draw(id, hue, sat, light, frame, k), Bosses.W * k, Bosses.H * k) };
     });
     static readonly Dictionary<(string, double, double, double), int> Variants = Number();
     static Dictionary<(string, double, double, double), int> Number()
@@ -169,8 +199,15 @@ new Sprite { W = Chibi.W, H = Chibi.H, GW = Chibi.W, Flat = true, Make = k => Zo
     /// <param name="frame">0-7 Ruhe, 8-11 Angriff, 12-19 Laufen</param>
     public static Sprite Mob(string id, double hue, double sat, double light, int frame) => Get($"m{id}.{hue}.{sat}.{light}.{frame}", () =>
     {
-        var p = Mobs.Draw(id, hue, sat, light, Variants.GetValueOrDefault((id, hue, sat, light)), frame); int w = Mobs.W, h = Mobs.H; if (Mobs.Tame(id)) { var q = new uint[44 * 32]; for (int y = 0; y < 32; y++) Array.Copy(p, (y + h - 32) * w + (w - 44) / 2, q, y * 44, 44); p = q; w = 44; h = 32; }
-        return new Sprite { W = w, H = h, GW = w, Flat = true, Px = p, Eyes = FindEyes(p, w), Top = Math.Max(0, Array.FindIndex(p, c => c != 0) / w), Make = k => Zoom(p, w, h, k) };
+        int v = Variants.GetValueOrDefault((id, hue, sat, light)), w = Mobs.W, h = Mobs.H; bool tame = Mobs.Tame(id); if (tame) { w = 44; h = 32; }
+        uint[] At(int k) { var a = Mobs.Draw(id, hue, sat, light, v, frame, k, k > 1); if (!tame) return a; var q = new uint[w * k * h * k]; for (int y = 0; y < h * k; y++) Array.Copy(a, (y + (Mobs.H - h) * k) * Mobs.W * k + (Mobs.W - w) * k / 2, q, y * w * k, w * k); return q; }
+        var p = At(1);
+        return new Sprite { Kin = (id, hue, sat, light, false), W = w, H = h, GW = w, Flat = true, Px = p, Eyes = Puppet.Foe(id) ? [(24, 11, id == "imp" ? Mobs.GlowY : v % 3 == 1 ? Mobs.GlowG : id == "ritter" && v % 3 == 2 ? Mobs.GlowM : Mobs.GlowR)] : FindEyes(p, w), Top = Math.Max(0, Array.FindIndex(p, c => c != 0) / w), Draw = k => k > 1 && Puppet.Foe(id) ? Puppet.Foe(id, Mobs.Grim(hue, sat, light), v, frame, k) : Tight.Of(k == 1 ? p : At(k), w * k, h * k) };
+    });
+    /// <summary>Der Schmied in Ruhe betrachtet: zweimal so fein gezeichnet, für das Menü</summary>
+    public static Sprite BigSmith(int frame) => Get($"schmied2.{frame}", () =>
+    {
+        const int z = 2, w = 44 * z, h = 32 * z; int full = Mobs.W * z, all = Mobs.H * z; var p = Mobs.Draw("schmied", 0, .6, .5, 0, frame, z); var q = new uint[w * h]; for (int y = 0; y < h; y++) Array.Copy(p, (y + all - h) * full + (full - w) / 2, q, y * w, w); return new Sprite { W = w, H = h, GW = w, Flat = true, Px = q, Make = k => Zoom(q, w, h, k) };
     });
     /// <summary>Schwerpunkte der glühenden Augen, damit die Leiste dort ein Licht setzen kann</summary>
     static (float, float, uint)[] FindEyes(uint[] p, int w)
@@ -202,7 +239,7 @@ new Sprite { W = Chibi.W, H = Chibi.H, GW = Chibi.W, Flat = true, Make = k => Zo
     public static Sprite Monster(string id, double hue, double sat, double light, bool big)
     {
         if (big) return Crop($"B{id}.{hue}.{sat}.{light}", Boss(id, hue, sat, light, 0), Bosses.Ox, 0, 64, Bosses.H); var s = Mob(id, hue, sat, light, 0);
-        int x0 = s.W, x1 = 0, y0 = s.H, y1 = 0; for (int i = 0; i < s.Px.Length; i++) if (s.Px[i] != 0) { int x = i % s.W, y = i / s.W; x0 = Math.Min(x0, x); x1 = Math.Max(x1, x); y0 = Math.Min(y0, y); y1 = Math.Max(y1, y); }
+        var t = s.Box(4)!; int x0 = (int)Math.Floor(t.X / 4.0), x1 = (int)Math.Ceiling((t.X + t.W) / 4.0) - 1, y0 = (int)Math.Floor(t.Y / 4.0), y1 = (int)Math.Ceiling((t.Y + t.H) / 4.0) - 1;
         return Crop($"m{id}.{hue}.{sat}.{light}", s, x0, y0, x1 - x0 + 1, y1 - y0 + 1);
     }
     public static Sprite Misc(string id) => Get("x" + id, () => id == "chest" ? Fixed(Loot.ChestW, Loot.ChestH, Loot.Box()) : Parse(M[id], Ramp(0)));
