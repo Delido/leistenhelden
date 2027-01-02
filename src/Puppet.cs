@@ -6,7 +6,7 @@ namespace Leistenhelden;
 /// <summary>Haltung einer kleinen Figur, alles in Einheiten der großen Figur: Waffenhand, Richtung der Waffe, hintere Hand, Füße mit Höhe</summary>
 /// <param name="Lean">So weit sind die Schultern nach vorne geneigt</param>
 /// <param name="Flow">So stark wehen Umhang und Gewand nach hinten</param>
-readonly record struct Pose2(double Hx, double Hy, double Ax, double Ay, double Bx, double By, double Lean, double Drop, double Head, double Nod, double Front, double FrontUp, double Rear, double RearUp, double Flow, double Dy, double Draw, bool Walk, double FrontTilt = 0, double RearTilt = 0);
+readonly record struct Pose2(double Hx, double Hy, double Ax, double Ay, double Bx, double By, double Lean, double Drop, double Head, double Nod, double Front, double FrontUp, double Rear, double RearUp, double Flow, double Dy, double Draw, bool Walk, double FrontTilt = 0, double RearTilt = 0, double Waft = 0, double Wave = 0, double Twist = 0, bool Run = false);
 
 /// <summary>Die Helden auf der Leiste, im Lager und auf Kärtchen: dieselben wie auf dem Podest, nur klein und in Bewegung. Die Haltungen kommen aus Life und Acting.</summary>
 static class Puppet
@@ -29,13 +29,13 @@ static class Puppet
         var pose = hit ? Acting.At(move, q, part, fine, cls) : default; var rig = hit ? default : Life.Of(cls, frame, part); var gait = Life.Walk(cls); double step = walk ? Life.Step(frame) + part : 0, an = step * Math.PI / 4;
         double drop = hit ? Acting.Drop(move, q, part, fine) : rig.Drop, lean = hit ? pose.Lean : rig.Lean, cx = 18 + lean, sy = 10 + drop, deg = hit ? pose.Deg : rig.Deg;
         // Hände wie bisher, damit Waffenspur und Zauberlicht genau an der Waffe bleiben
-        double hx = cx + 6 + (hit ? pose.X : rig.X), hy = sy + 1.8 + (hit ? pose.Y : rig.Y), sw = walk ? Math.Cos(an) * gait.Arm * (run ? 1.5 : 1) : 0, bx = cx - 7.7 + sw + rig.Bx, by = sy + 8.5 + rig.By; if (cls == 1) { bx = cx - 1 + rig.Bx; by = sy + 5 + rig.By; }
+        double hx = cx + 6 + (hit ? pose.X : rig.X), hy = sy + 1.8 + (hit ? pose.Y : rig.Y), sw = walk ? Math.Cos(an) * Life.Arm(cls, mode) : 0, bx = cx - 7.7 + sw + rig.Bx, by = sy + 8.5 + rig.By; if (cls == 1 && !run) { bx = cx - 1 + rig.Bx; by = sy + 5 + rig.By; }
         bool back = hit && !double.IsNaN(pose.Bx); if (back) { bx = cx + pose.Bx; by = sy + pose.By + (cls == 1 ? 0 : 1.8); } double a = (cls == 1 ? 90 + deg : 45 + deg) * Math.PI / 180;
         // Füße
         double fx, rx, fu = 0, ru = 0, ft = 0, rt = 0; if (walk) { (fx, fu, ft) = Life.Foot(cls, step / 8, mode); (rx, ru, rt) = Life.Foot(cls, step / 8 + .5, mode); fx += 18; rx += 17.4; }
         else { bool close = Acting.Melee(move); double Wide(int i) => i is >= 2 and < 5 ? close ? 4 : 2.5 : 0; double w = hit ? Wide(q) + (Wide(q + 1) - Wide(q)) * part : 0; fx = 22 + w + rig.Front; rx = 13.2 - w * .8; fu = hit && close && q is 1 or 2 ? 1.6 * Math.Sin((q - 1 + part) * Math.PI / 2) : rig.Lift; }
-        double rush = run ? (mode == 2 ? .6 : .42) + .05 * Math.Sin(an * 2) : walk ? joy ? .06 : .2 + .03 * Math.Sin(an * 2) : hit ? .05 + Math.Max(-.1, pose.Lean * .035) : rig.Lean * .012, wind = (walk ? an * 2 : (frame + part) * Math.PI / 4) + cls;
-        var m = new Pose2(Ux(hx), Uy(hy), Math.Cos(a), -Math.Sin(a), Ux(bx), Uy(by), lean / Unit, drop / Unit + 5, hit ? pose.Lean * .2 / Unit : rig.Head * .8 / Unit, hit ? 0 : rig.Nod / Unit, Ux(fx), fu / Unit, Ux(rx), ru / Unit, rush, 0, cls == 1 && hit && back ? 1 : 0, walk, ft, rt);
+        double rush = run ? (mode == 2 ? .5 : .36) + .05 * Math.Sin(an * 2) : walk ? joy ? .06 : .2 + .03 * Math.Sin(an * 2) : hit ? .05 + Math.Max(-.1, pose.Lean * .035) : rig.Lean * .012, wind = (walk ? an * 2 : (frame + part) * Math.PI / 4) + cls;
+        var m = new Pose2(Ux(hx), Uy(hy), Math.Cos(a), -Math.Sin(a), Ux(bx), Uy(by), lean / Unit, drop / Unit + 5, hit ? pose.Lean * .2 / Unit : rig.Head * .8 / Unit, hit ? 0 : rig.Nod / Unit, Ux(fx), fu / Unit, Ux(rx), ru / Unit, rush, 0, cls == 1 && hit && back ? 1 : 0, walk, ft, rt, run ? (mode == 2 ? .42 : .27) : walk ? .1 : 0, wind, run && cls != Life.Ghost ? -2.6 * Math.Cos(an) : 0, run);
         var c = new Clay((int)(Wide * k), (int)(Tall * k), Unit * k, (18 + Chibi.Ox + Side - Statue.Cx * Unit) * k, (28 + Chibi.Oy + Over - Statue.Foot * Unit) * k) { Low = foe == null ? Short : 1, Floor = Statue.Foot }; Statue.Small(c, cls, skin, kit, new Stance(0, wind, 0, !hit && rig.Blink, 0), m, foe);
         if (geste) { var e = new Brush4(Wide, Tall, (int)Math.Ceiling(k)) { Ox = Chibi.Ox + Side, Oy = Chibi.Oy + Over }; Life.Extras(e, cls, frame - Life.Gesture + part, hx + Math.Cos(a) * 15, hy - Math.Sin(a) * 15, bx, by); double g = Math.Ceiling(k) / k; for (int y = 0; y < c.Hd; y++) for (int x = 0; x < c.Wd; x++) { uint u = e.Px[(int)(y * g) * e.W + (int)(x * g)]; if (u != 0) c.Px[y * c.Wd + x] = u; } }
         return c.Px;
@@ -87,13 +87,13 @@ sealed partial class Statue
     void Act(Pose2 m)
     {
         var kind = Body; string back = way >= 0 ? Chibi.Looks[way].Back : cls switch { 4 => "Scarf", 7 => "Pack", 6 => "Rags", _ => "Cape" }; double tilt = m.Lean / 81; void Top(double x = 0, double y = 0) { x0 = x; y0 = m.Drop + y; c.Tilt = tilt; c.Fat = 1.24; c.Bulk = 1.12; At(0); } void Free() { x0 = y0 = 0; c.Tilt = c.Flow = 0; c.Fat = 1; c.Bulk = 1.3; At(0); }
-        Top(); c.Flow = m.Flow; Behind(back); Free();
+        Top(); c.Flow = m.Flow; c.Waft = m.Waft; c.Wave = m.Wave; Behind(back); c.Waft = 0; Free();
         // Beine: das hintere dunkler
         bool dead = foe is { Bones: true }; if (dead) { c.Dark = .1; Shank(75 + m.Lean * .3, m.Rear, m.RearUp, m.Drop * .5, m.RearTilt); c.Dark = 0; Shank(89 + m.Lean * .3, m.Front, m.FrontUp, m.Drop * .5, m.FrontTilt); }
-        else if (kind == Kind.Robe) { c.Dark = .12; Shoe(m.Rear, m.RearUp, m.RearTilt); c.Dark = 0; Shoe(m.Front, m.FrontUp, m.FrontTilt); Top(0, m.Walk ? -5 : -m.Drop * .6); c.Flow = m.Flow * .45; Robe(); c.Flow = 0; }
+        else if (kind == Kind.Robe) { void Shin(double hip, double at, double up, double tilt) { if (!m.Run) return; var q = Roll(at, up, tilt, at, 134 - up); c.Put(c.Chain(hip, 104, 7, q[0], q[1], 4.6), Under, 6, .05); } c.Dark = .12; Shin(76, m.Rear, m.RearUp, m.RearTilt); Shoe(m.Rear, m.RearUp, m.RearTilt); c.Dark = 0; Shin(87, m.Front, m.FrontUp, m.FrontTilt); Shoe(m.Front, m.FrontUp, m.FrontTilt); Top(0, m.Run ? -9 : m.Walk ? -5 : -m.Drop * .6); c.Flow = m.Flow * .45; c.Waft = m.Waft * .2; c.Wave = m.Wave; Robe(); c.Flow = c.Waft = 0; }
         else { c.Dark = .14; Leg(kind, 72 + m.Lean * .3, m.Rear, m.RearUp, m.Drop * .5, m.RearTilt); c.Dark = 0; Leg(kind, 91 + m.Lean * .3, m.Front, m.FrontUp, m.Drop * .5, m.FrontTilt); Top(0, -m.Drop * .5); c.Flow = m.Flow * .5; Skirt(kind); c.Flow = 0; }
         Top(); if (dead) Ribs(); else { Chest(kind); Belt(kind); Top(); Neck(kind); }
-        double rx = 110 + m.Lean, lx = 52 + m.Lean, sy = 62 + m.Drop; if (dead) kind = Kind.Bare; var sleeve = kind switch { Kind.Plate => V(vest, M), Kind.Bare => S, _ => C };
+        double rx = 110 + m.Lean + m.Twist, lx = 52 + m.Lean - m.Twist, sy = 62 + m.Drop; if (dead) kind = Kind.Bare; var sleeve = kind switch { Kind.Plate => V(vest, M), Kind.Bare => S, _ => C };
         void Near() { Free(); var (ex, ey) = Joint(rx, sy, m.Hx, m.Hy, 24, (_, y) => y > 0); if (dead) { Limb(rx, sy, ex, ey); Limb(ex, ey, m.Hx, m.Hy); } else Arm(kind, sleeve, rx, sy, ex, ey, m.Hx, m.Hy, 1); if (m.Draw > 0) nock = (m.Bx, m.By); c.Bulk = 1.1; c.Ink = aura != 0 ? Sprites.Mix(aura, 0xFF17101F, .45) : 0; Weapon(m.Hx, m.Hy, m.Ax * 78, m.Ay * 78); c.Ink = 0; c.Bulk = 1.3; c.Grow(1.25, m.Hx, m.Hy); Hand(m.Hx, m.Hy, true); c.Grow(1); }
         void Far() { Free(); var (ex, ey) = Joint(lx, sy, m.Bx, m.By, 22, (x, y) => cls == 1 ? y > 0 : x < 0); c.Dark = .05; if (dead) { Limb(lx, sy, ex, ey); Limb(ex, ey, m.Bx, m.By); } else Arm(kind, sleeve, lx, sy, ex, ey, m.Bx, m.By, -1); if (cls != 0) Hand(m.Bx, m.By, false); c.Dark = 0; }
         if (cls == 1) { Near(); Far(); } else { Far(); Near(); }

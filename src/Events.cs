@@ -69,7 +69,7 @@ sealed partial class Game
     }
     void CurseReward()
     {
-        if (!Cursed) return; S.CursesBeaten++; var it = RollItem(Math.Max(S.Stage, S.MaxStage - 5), 2.5, 0, Lim(3)); Receive(it); AddGold(MinuteGold * 4); GainGem(1 + S.MaxStage / 25); S.Fame++; Say($"Fluch gebrochen: {Data.ItemName(it)}, ein Edelstein und 1 Ruhm", 0xFFD090FF); Play(Sfx.Rare);
+        if (!Cursed) return; S.CursesBeaten++; var it = Found(RollItem(Math.Max(S.Stage, S.MaxStage - 5), 2.5, 0, Lim(3)), true); Receive(it); AddGold(MinuteGold * 4); GainGem(1 + S.MaxStage / 25); S.Fame++; Say($"Fluch gebrochen: {Data.ItemName(it)}, ein Edelstein und 1 Ruhm", 0xFFD090FF); Play(Sfx.Rare);
     }
     // ---------- Lagerfeuer und Siegesjubel ----------
     public const double CampTime = 9, RestTime = 300, RestXp = 1.2, CheerTime = 1.7; public double Rested; bool _cheer;
@@ -101,7 +101,7 @@ sealed partial class Game
     void GoblinHit(Unit m) { if (R.NextDouble() < .35) { AddGold(MinuteGold * .04); if (Visual) Fx.Add(new Particle { Coin = true, X = m.X, Y = m.Y + 8, Vx = R.Next(-38, 39), Vy = R.Next(45, 105), G = 200, Life = 3, Max = 3, Color = 0xFFFFD75E, Size = 2 }); } }
     void GoblinLoot(Unit m)
     {
-        S.Goblins++; double g = MinuteGold * 5; AddGold(g); GainGem(1 + S.MaxStage / 22); DropItem(m.X, m.Y, RollItem(S.MaxStage, 2, 0, Lim(3))); if (R.NextDouble() < .3) DropItem(m.X + 6, m.Y, RollItem(S.MaxStage, 2, 0, 2)); Drops.Add(new Drop { Chest = true, X = Math.Min(T.W - 8, m.X + 8), Y = m.Y + 10, Vy = 70, Life = 25, Quality = 3 });
+        S.Goblins++; double g = MinuteGold * 5; AddGold(g); GainGem(1 + S.MaxStage / 22); DropItem(m.X, m.Y, Found(RollItem(S.MaxStage, 2, 0, Lim(3)), true)); if (R.NextDouble() < .3) DropItem(m.X + 6, m.Y, Found(RollItem(S.MaxStage, 2, 0, 2))); Drops.Add(new Drop { Chest = true, X = Math.Min(T.W - 8, m.X + 8), Y = m.Y + 10, Vy = 70, Life = 25, Quality = 3 });
         Say($"Kobold gefasst! +{Fmt.N(g)} Gold und Beute", 0xFFFFD75E); Play(Sfx.Rare); Add(Vfx.Explosion, m.X, m.Y + 8, 0xFFFFD75E, .6, 22);
     }
     // ---------- Händler ----------

@@ -9,9 +9,9 @@ namespace Leistenhelden;
 sealed class Affix { public Stat Stat; public double Value; }
 sealed class Item
 {
-    public Slot Slot; public int Cls, Shape, Mat, Level, Rarity, Power = -1; public List<Affix> Affixes = new(); public bool Locked, New = true; [System.Text.Json.Serialization.JsonIgnore] public string By = "";   /* nur für Messungen: woher das Teil seine Seltenheit hat */ public int Rerolls, Set = -1; public List<int> Gems = new();   // eingesetzte Edelsteine, siehe Jewel
+    public Slot Slot; public int Cls, Shape, Mat, Level, Rarity, Power = -1; public List<Affix> Affixes = new(); public bool Locked, New = true; [System.Text.Json.Serialization.JsonIgnore] public string By = "";   /* nur für Messungen: woher das Teil seine Seltenheit hat */ public int Rerolls, Up, Fine, Set = -1;   /* Up = so viele Stufen wurde es schon aufgefrischt, Fine = Güte: so viele Prozent mehr Grundwert, nur bei Fundstücken */ public List<int> Gems = new();   // eingesetzte Edelsteine, siehe Jewel
     // Grundwerte skalieren wie die Monster, Seltenheit legt obendrauf
-    double Main => Data.Scale(Level) * Data.RarityMul[Rarity] * (1 + Shape * .03);
+    double Main => Data.Scale(Level) * Data.RarityMul[Rarity] * (1 + Shape * .03) * (1 + Fine / 100.0);
     public double Atk => Slot switch { Slot.Waffe => 5 * Main, Slot.Handschuhe => 1.2 * Main, Slot.Ring => 1.5 * Main, Slot.Amulett => 1 * Main, _ => 0 };
     public double Hp => Slot switch { Slot.Helm => 12 * Main, Slot.Rüstung => 24 * Main, Slot.Stiefel => 10 * Main, Slot.Amulett => 12 * Main, _ => 0 };
     public double Def => Slot switch { Slot.Helm => 1.4 * Main, Slot.Rüstung => 2.6 * Main, Slot.Handschuhe => 1 * Main, Slot.Stiefel => 1 * Main, _ => 0 };

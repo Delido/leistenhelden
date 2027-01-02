@@ -26,21 +26,33 @@ static class Life
         (6.2, 2, 1.3, 1.1, 2.6, 38, 4, 3.4, 4.4), (4.8, 1, .6, 1.6, 1.2, -4, 4, 3.4, 5.4), (5.8, 1.5, 1.1, .8, 2.4, -12, 6, 3, 6.4), (5, 1.1, .8, .9, 1.6, 8, 4, 3.6, 5),
     ];
     public static (double Stride, double Lift, double Arm) Walk(int cls) => (Gait[cls].Stride, Gait[cls].Lift, Gait[cls].Arm);
+    /// <summary>Rennen je Klasse: Schrittweite, wie hoch das Knie kommt, Federn, Neigung, Armschwung, Ausschlag der Waffe, Wiegen zur Seite und höchstens so viele Bilder je Sekunde</summary>
+    static readonly (double Stride, double Knee, double Bob, double Lean, double Arm, double Swing, double Rock, double Beat)[] Dash =
+    [
+        (6, 4.4, 2, .5, 2.2, 9, .3, 16), (7.2, 5.4, 2.2, 1.2, 3.4, 7, 0, 20), (5, 3.6, 1.3, .4, 2.4, 7, .3, 19), (5, 3.4, 1.2, .5, 2.2, 8, .2, 18), (7.4, 4.6, 1, 3, 1.5, 5, 0, 23),
+        (7, 6, 3, 1, 3.8, 20, .6, 18), (5, 0, 1, .8, .8, 5, 0, 8), (5, 4.6, 1.9, .3, 3.2, 14, 1.1, 20), (6, 4, 1.8, .7, 2.6, 9, .4, 17),
+    ];
+    /// <summary>Der Nekromant rennt nicht, er schwebt</summary>
+    public const int Ghost = 6;
+    public static double Arm(int cls, int mode) => mode == 0 ? Gait[cls].Arm : cls == 0 ? 1.1 : Dash[cls].Arm;   // der Schild bleibt vorne
+    public static double Beat(int cls, int mode) => mode == 0 ? 22 : Dash[cls].Beat;
+    static double Reach(int cls, int mode) => mode == 0 ? Gait[cls].Stride : Dash[cls].Stride;
     /// <summary>So lange steht ein Fuß am Boden, als Anteil eines Doppelschritts</summary>
     const double Stand = .6, Push = .42, Leap = .25;   // beim Rennen kürzer, dazwischen sind beide Füße in der Luft
     /// <summary>Bilder je Pixel Weg. Genau so viel, dass der stehende Fuß am Boden haftet.</summary>
-    public static double Rate(int cls, int mode = 0) => 8 * (mode == 2 ? Leap : mode == 1 ? Push : Stand) / (2 * Gait[cls].Stride);
+    public static double Rate(int cls, int mode = 0) => 8 * (mode == 2 ? Leap : mode == 1 ? Push : Stand) / (2 * Reach(cls, mode));
     /// <summary>Ein Fuß im Schritt: aufsetzen, stehen, über die Zehen abrollen, nach vorne schwingen. u = 0 beim Aufsetzen, Tilt über 0 hebt die Ferse, unter 0 die Zehen</summary>
     public static (double X, double Up, double Tilt) Foot(int cls, double u, int mode = 0)
     {
         var g = Gait[cls]; u -= Math.Floor(u); double Ease(double v) { v = Math.Clamp(v, 0, 1); return v * v * (3 - 2 * v); }
         if (mode > 0)
         {
-            double on = mode == 2 ? Leap : Push, high = mode == 2 ? 2.8 * Air(u) : 0; if (u < on) return (g.Stride * (1 - 2 * u / on), 0, u < .06 ? -.15 * (1 - u / .06) : .8 * Ease((u - on / 2) / (on / 2)));
-            double f = (u - on) / (1 - on); return ((g.Stride + (mode == 2 ? 2 * Math.Sin(Math.PI * f) : 0)) * (2 * Ease(f) - 1), high + (1.6 + g.Lift * 1.5) * Math.Sin(Math.PI * Math.Pow(f, .75)), .8 + .5 * Math.Sin(Math.PI * Math.Min(1, f * 1.6)) - .95 * Ease(f * 1.1));   // Ferse hoch, dann das Knie nach vorne
+            if (cls == Ghost) return (-2.2 + .5 * Math.Sin(u * Math.Tau), 2.6, .7); var (stride, knee, _, _, _, _, _, _) = Dash[cls];
+            double on = mode == 2 ? Leap : Push, high = mode == 2 ? 1.8 * Air(u) : 0; if (u < on) return (stride * (1 - 2 * u / on), 0, u < .06 ? -.15 * (1 - u / .06) : .8 * Ease((u - on / 2) / (on / 2)));
+            double f = (u - on) / (1 - on); return ((stride + (mode == 2 ? 1.5 * Math.Sin(Math.PI * f) : 0)) * (2 * Ease(f) - 1), high + knee * Math.Sin(Math.PI * Math.Pow(f, .75)), .8 + .5 * Math.Sin(Math.PI * Math.Min(1, f * 1.6)) - .95 * Ease(f * 1.1));   // Ferse hoch, dann das Knie nach vorne
         }
         if (u < Stand) return (g.Stride * (1 - 2 * u / Stand), 0, u < .1 ? -.28 * (1 - u / .1) : .62 * Ease((u - .36) / (Stand - .36)));
-        double s = (u - Stand) / (1 - Stand); return (g.Stride * (2 * Ease(s) - 1), g.Lift * Math.Sin(Math.PI * s), .62 - .9 * Ease(s * 1.15));
+        double s = (u - Stand) / (1 - Stand); return (g.Stride * (2 * Ease(s) - 1), 1.5 * g.Lift * Math.Sin(Math.PI * s), .62 - .9 * Ease(s * 1.15));
     }
     static double Home(int cls) => cls == 1 ? 0 : cls is 2 or 3 or 6 or 8 ? -14 : -6;
     static Rig Still(int cls) => new(0, 0, 0, 0, Home(cls), cls == 1 ? 3.5 : 3, cls == 1 ? 3.2 : 6.2, 0, 0, 0, 0, false);
@@ -63,8 +75,14 @@ static class Life
         if (Walks(frame))
         {
             var g = Gait[cls]; bool joy = Joys(frame); double a = (Step(frame) + part) * Math.PI / 4, hop = .5 - .5 * Math.Cos(2 * a);
-            double to = -Math.Cos(a); var w = new Rig(-g.Bob * hop * (joy ? 1.3 : 1), g.Lean, .4, .25 * hop, g.Deg + g.Swing * to, g.X + to * g.Arm * .5, g.Y - .3 * to, 0, 0, 0, 0, false);   // Arme pendeln hin und her, sie kreisen nicht
-            if (Runs(frame)) { bool fly = Mode(frame) == 2; double air = fly ? Air(a / Math.Tau) : .5 + .5 * Math.Cos(2 * (a - .46 * Math.Tau)); w = w with { Drop = fly ? .8 - 3.8 * air : .5 - 1.9 * air, Lean = g.Lean * .6 + (fly ? 3.6 : 2.6), Head = .9, Nod = .3 * (1 - air), Deg = w.Deg + g.Swing * to - 5, X = g.X + to * g.Arm * .8, Y = w.Y - 1, By = cls == 0 ? -1 : -2.2 }; hop = air; }
+            double to = -Math.Cos(a); var w = new Rig(-.9 - g.Bob * hop * (joy ? 1.3 : 1), g.Lean, .4, .25 * hop, g.Deg + g.Swing * to, g.X + to * g.Arm * .5, g.Y - .3 * to, 0, 0, 0, 0, false);   // Arme pendeln hin und her, sie kreisen nicht
+            if (Runs(frame))
+            {
+                var d = Dash[cls]; double air = Mode(frame) == 2 ? Air(a / Math.Tau) : .5 + .5 * Math.Cos(2 * (a - .46 * Math.Tau));
+                if (cls == Ghost) w = w with { Drop = -2.4 - d.Bob * Math.Sin(a), Lean = d.Lean, Head = .5, Deg = g.Deg + d.Swing * Math.Sin(a), X = g.X + 1, Y = g.Y - 1, By = -1.5 - .6 * Math.Sin(a) };
+                else w = w with { Drop = -1.7 - d.Bob * air, Lean = d.Lean + d.Rock * to, Head = .4 - d.Rock * to * .6, Nod = .35 * (1 - air), Deg = g.Deg + d.Swing * to, X = g.X - (cls == 4 ? 1.5 : 0) + to * d.Arm, Y = g.Y - 1 - .45 * d.Arm * Math.Max(0, to), Bx = cls == 4 ? -2.5 : .8, By = (cls == 0 ? -1 : -2) - .5 * Arm(cls, 1) * Math.Max(0, -to) };
+                hop = air;
+            }
             return !joy ? w : w with { Lean = Runs(frame) ? 1.6 : 0, Deg = (cls == 1 ? 25 : 42) + 9 * Math.Sin(2 * a), X = 3.4, Y = (cls switch { 1 => -6, 0 or 4 or 7 => -4.6, _ => -7 }) - hop, Bx = cls is 0 or 1 ? 0 : -1, By = cls is 0 or 1 ? 0 : -12 - hop };
         }
         {

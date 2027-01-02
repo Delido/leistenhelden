@@ -20,7 +20,7 @@ sealed partial class Game
     /// <summary>Rechnet alles durch und stellt danach jedes Teil wieder zurück</summary>
     public Plan Outfit(bool renew = true)
     {
-        var team = S.Party.Select(c => S.Heroes[c]).ToList(); var gear = team.Select(h => (Item?[])h.Gear.Clone()).ToList(); var lv = new List<(Item I, int Level)>(); var steps = new List<(int, Item, bool)>(); var before = team.Select(Power).ToArray(); int left = 0, was; var pay = new int[9]; double gold = 0, gain = 0;
+        var team = S.Party.Select(c => S.Heroes[c]).ToList(); var gear = team.Select(h => (Item?[])h.Gear.Clone()).ToList(); var lv = new List<(Item I, int Level, int Up)>(); var steps = new List<(int, Item, bool)>(); var before = team.Select(Power).ToArray(); int left = 0, was; var pay = new int[9]; double gold = 0, gain = 0;
         try
         {
             // Beutel: immer das Teil zuerst, das am meisten bringt. Abgelegtes darf der Nächste nehmen.
@@ -35,16 +35,16 @@ sealed partial class Game
                 var old = team[k].Gear[(int)it.Slot]; team[k].Gear[(int)it.Slot] = it; pool.Remove(it); if (old != null) pool.Add(old); steps.Add((team[k].Cls, it, false)); for (int q = 0; q < team.Count; q++) if (q == k || best[q].It == it || old != null && Fits(team[q], old)) Look(q);
             }
             // Auffrischen: was am meisten bringt zuerst, solange Vorrat und Gold reichen
-            var tired = new List<(HeroSave H, Item I, double G)>(); if (renew) foreach (var h in team) { double cur = Power(h); foreach (var i in h.Gear) if (i != null && i.Level < S.MaxStage) { double g = HeroStats.Of(S, h, Renewed(i)).Score / cur - 1; if (g > RenewWorth) tired.Add((h, i, g)); } }
+            var tired = new List<(HeroSave H, Item I, double G)>(); if (renew) foreach (var h in team) { double cur = Power(h); foreach (var i in h.Gear) if (i != null && FreshLevel(i) > i.Level) { double g = HeroStats.Of(S, h, Renewed(i)).Score / cur - 1; if (g > RenewWorth) tired.Add((h, i, g)); } }
             foreach (var (h, i, _) in tired.OrderByDescending(x => x.G))
             {
                 int m = Smithy.RefreshStuff(i), n = Smithy.RefreshNeed(i), e = Smithy.RefreshHearts(i); double c = Smithy.Gold(S, i.Rarity) / 2; if (S.Mats[m] < pay[m] + n || S.Mats[Smithy.Heart] < pay[Smithy.Heart] + e || S.Gold < gold + c) { left++; continue; }
-                pay[m] += n; pay[Smithy.Heart] += e; gold += c; lv.Add((i, i.Level)); i.Level = S.MaxStage; steps.Add((h.Cls, i, true));
+                pay[m] += n; pay[Smithy.Heart] += e; gold += c; lv.Add((i, i.Level, i.Up)); int to = FreshLevel(i); i.Up += to - i.Level; i.Level = to; steps.Add((h.Cls, i, true));
             }
             } while (steps.Count > was && steps.Count < 120);   // Aufgefrischtes verschiebt, was sonst noch passt: bis nichts mehr übrig ist
             for (int k = 0; k < team.Count; k++) gain += Power(team[k]) / before[k] - 1;
         }
-        finally { foreach (var (i, l) in lv) i.Level = l; for (int k = 0; k < team.Count; k++) Array.Copy(gear[k], team[k].Gear, 7); }
+        finally { lv.Reverse(); foreach (var (i, l, u) in lv) { i.Level = l; i.Up = u; } for (int k = 0; k < team.Count; k++) Array.Copy(gear[k], team[k].Gear, 7); }
         return new(steps, pay, gold, gain / team.Count, left);
     }
     /// <summary>Führt den Plan aus, frisch gerechnet, falls sich inzwischen etwas geändert hat</summary>

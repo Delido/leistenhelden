@@ -198,7 +198,7 @@ sealed partial class Panel : Window
     Button Tile(Item? i, Slot slot, int cls, Action a, bool on = false, double size = 58, double dim = 1, int owner = -1, bool up = false)
     {
         var g = new Grid { Width = size, Height = size }; if (i != null) g.Children.Add(ItemPic(i, size >= 110 ? 4 : size >= 78 ? 3 : 2)); else g.Children.Add(Pic(Sprites.Icon(slot == Slot.Waffe ? cls : 8 + (int)slot, 3), 2, .2));
-        if (i != null) { g.Children.Add(new Border { Child = new TextBlock { Text = (i.Locked ? "🔒" : "") + i.Level, FontFamily = Head, FontSize = size >= 110 ? 30 : 20, Foreground = B(0xFFF8F4EA) }, Background = B(0xC0170F12), Padding = new Thickness(3, 0, 3, 0), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 5, 5) }); }
+        if (i != null) { g.Children.Add(new Border { Child = new TextBlock { Text = (i.Locked ? "🔒" : "") + (i.Fine >= Game.Superb ? "★" : "") + i.Level, FontFamily = Head, FontSize = size >= 110 ? 30 : 20, Foreground = B(0xFFF8F4EA) }, Background = B(0xC0170F12), Padding = new Thickness(3, 0, 3, 0), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 5, 5) }); }
         if (i != null)
         {
             TextBlock Mark(string s, Brush c, double fs) => new() { Text = s, FontSize = fs, FontWeight = FontWeights.Bold, Foreground = c }; void Put(UIElement e, HorizontalAlignment ha) => g.Children.Add(new Border { Child = e, Background = B(0xD00E0A07), CornerRadius = new CornerRadius(3), Padding = new Thickness(3, 0, 3, 1), HorizontalAlignment = ha, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(5) });
@@ -221,6 +221,7 @@ sealed partial class Panel : Window
     }
     static void AddStats(StackPanel p, Item i)
     {
+        if (i.Fine > 0) { var fine = (FrameworkElement)Row("Güte", $"+{i.Fine} % Grundwerte", i.Fine >= Game.Superb ? Shine : Good); fine.ToolTip = "Nur gefundene Teile haben Güte. Sie bleibt beim Veredeln und Auffrischen erhalten."; p.Children.Add(fine); } if (i.Up > 0) p.Children.Add(Row("Aufgefrischt", $"{i.Up} von {Smithy.Reach} Stufen"));
         if (i.Atk > 0) p.Children.Add(Row("Angriff", "+" + Fmt.N(i.Atk))); if (i.Hp > 0) p.Children.Add(Row("Leben", "+" + Fmt.N(i.Hp))); if (i.Def > 0) p.Children.Add(Row("Rüstung", "+" + Fmt.N(i.Def)));
         foreach (var a in i.Affixes) p.Children.Add(Row(Data.Stats[(int)a.Stat].Name, $"+{Num(a.Value)} %", Accent)); GemLines(p, i); if (i.Power >= 0) p.Children.Add(T($"{Data.Powers[i.Power].Name}: {Data.Powers[i.Power].Desc}", 12, Shine, false, 6)); if (i.Set >= 0) p.Children.Add(T("Set: " + Data.Sets[i.Set].Name, 12, Good, true, 6));
     }

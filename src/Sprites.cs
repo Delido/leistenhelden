@@ -27,18 +27,25 @@ sealed class Sprite
     public object? Kin; static readonly Dictionary<(object, int), Tight> Shown = new();
     /// <summary>Millisekunden je Leistenbild für Figuren, die es noch nicht gibt, und was davon schon verbraucht ist</summary>
     public const double Budget = 5; public static double Spent;
-    static long _held; static int _round; int _mine;
-    /// <summary>Alle gemerkten Ausschnitte zusammen bleiben unter 64 MB, danach entstehen sie nach Bedarf neu</summary>
+    /// <summary>Nur für Messungen: neu gezeichnete Bilder und wie viel Speicher das dabei verbraucht hat</summary>
+    public static long Built, Waste;
+    /// <summary>Gemerkte Ausschnitte leben in zwei Generationen zu je 48 MB. Ist die neue voll, fliegt nur raus, was seit der vorigen niemand mehr gebraucht hat.</summary>
+    const long Half = 48 << 20; static long _held; static int _round = 1; int _mine; static List<Sprite> _now = new(), _before = new();
+    void Keep(Tight? fresh)
+    {
+        if (_mine != _round) { _mine = _round; _now.Add(this); foreach (var t in _tight.Values) _held += t.Px.Length * 4; } else if (fresh != null) _held += fresh.Px.Length * 4;
+        if (_held < Half) return; foreach (var s in _before) if (s._mine < _round) s._tight.Clear(); _before = _now; _now = new(); _round++; _held = 0;
+    }
     /// <param name="live">auf der Leiste: ist die Zeit für neue Bilder verbraucht, gilt kurz noch die vorige Haltung derselben Figur</param>
     public Tight? Box(int k, bool live = false)
     {
         if (live && Draw != null && Kin != null)
         {
-            var was = Shown.GetValueOrDefault((Kin, k)); if (Spent >= Budget && was != null && !(_mine == _round && _tight.ContainsKey(k))) return was; long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); var now = Box(k); Spent += System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
+            var was = Shown.GetValueOrDefault((Kin, k)); if (Spent >= Budget && was != null && !_tight.ContainsKey(k)) return was; long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); var now = Box(k); Spent += System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
             if (!ReferenceEquals(was, now)) { if (Shown.Count > 200) Shown.Clear(); Shown[(Kin, k)] = now!; } return now;
         }
-        if (Draw == null) return null; if (_mine != _round) { _tight.Clear(); _mine = _round; } if (_tight.TryGetValue(k, out var b)) return b;
-        b = Draw(k); _held += b.Px.Length * 4; if (_held > 64 << 20) { _held = 0; _mine = ++_round; _tight.Clear(); } return _tight[k] = b;
+        if (Draw == null) return null; if (_tight.TryGetValue(k, out var b)) { Keep(null); return b; }
+        long a0 = GC.GetAllocatedBytesForCurrentThread(); b = Draw(k); Built++; Waste += GC.GetAllocatedBytesForCurrentThread() - a0; _tight[k] = b; Keep(b); return b;
     }
     public uint[]? Hi(int k) { if (Draw != null) return Box(k)!.Full(W * k, H * k); if (Make == null) return null; if (!_hi.TryGetValue(k, out var p)) _hi[k] = p = Make(k); return p; }
 }

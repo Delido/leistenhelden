@@ -34,7 +34,9 @@ static class Smithy
     public static int Need(int rarity) => Mats[rarity]; public static int HeartsFor(int rarity) => Hearts[rarity]; public static int RankOf(int rarity) => RankFor[rarity];
     public static double XpFor(int rank) => Math.Round(20 * Math.Pow(rank, 1.7));
     public static double Gold(Save s, int rarity) => Math.Ceiling(50 * Data.Scale(s.MaxStage) * (1 + rarity));
-    /// <summary>Auffrischen hebt ein Teil auf die eigene höchste Stufe, alles andere daran bleibt</summary>
+    /// <summary>So viele Stufen lässt sich ein Teil insgesamt auffrischen. Danach ist es am Ende, und es braucht ein neues.</summary>
+    public static readonly int Reach = (int)Tune.Reach;
+    /// <summary>Auffrischen hebt ein Teil in Richtung der eigenen höchsten Stufe, alles andere daran bleibt</summary>
     public static int RefreshStuff(Item i) => i.Affixes.Count > 0 ? For(i.Affixes[0].Stat) : 0;
     public static int RefreshNeed(Item i) => (int)Math.Ceiling(Need(i.Rarity) * .5); public static int RefreshHearts(Item i) => Hearts[i.Rarity] / 2;
 }
@@ -62,10 +64,12 @@ sealed partial class Game
     double Wished(Stat wish, int rarity) => Math.Round(Data.Stats[(int)wish].Max * (1 + rarity * .12) * (1 + Math.Min(50, S.ForgeRank) * .005), 1);
     /// <summary>Was beim Schmieden mindestens herauskommt: Grundwerte und Wunschwert, ohne das Glück obendrauf</summary>
     public Item Sure(Slot slot, int cls, Stat wish, int rarity) => new() { Slot = slot, Cls = cls, Level = S.MaxStage, Rarity = rarity, Affixes = [new Affix { Stat = wish, Value = Wished(wish, rarity) }] };
-    /// <summary>Dasselbe Teil auf der eigenen höchsten Stufe</summary>
-    public Item Renewed(Item i) => new() { Slot = i.Slot, Cls = i.Cls, Shape = i.Shape, Mat = i.Mat, Rarity = i.Rarity, Level = Math.Max(i.Level, S.MaxStage), Affixes = i.Affixes, Power = i.Power, Set = i.Set, Gems = i.Gems };
-    public bool CanRefresh(Item i) => i.Level < S.MaxStage && S.Mats[Smithy.RefreshStuff(i)] >= Smithy.RefreshNeed(i) && S.Mats[Smithy.Heart] >= Smithy.RefreshHearts(i) && S.Gold >= Smithy.Gold(S, i.Rarity) / 2;
-    public bool Refresh(Item i) { if (!CanRefresh(i) || !PayForge(Smithy.RefreshStuff(i), Smithy.RefreshNeed(i), Smithy.RefreshHearts(i), Smithy.Gold(S, i.Rarity) / 2)) return false; i.Level = S.MaxStage; if (Visual) Play(Sfx.Rare); Changed(); return true; }
+    /// <summary>Bis zu dieser Stufe lässt sich das Teil jetzt auffrischen</summary>
+    public int FreshLevel(Item i) => Math.Max(i.Level, Math.Min(S.MaxStage, i.Level + Math.Max(0, Smithy.Reach - i.Up)));
+    /// <summary>Dasselbe Teil, so weit aufgefrischt wie möglich</summary>
+    public Item Renewed(Item i) => new() { Slot = i.Slot, Cls = i.Cls, Shape = i.Shape, Mat = i.Mat, Rarity = i.Rarity, Level = FreshLevel(i), Up = i.Up + FreshLevel(i) - i.Level, Fine = i.Fine, Affixes = i.Affixes, Power = i.Power, Set = i.Set, Gems = i.Gems };
+    public bool CanRefresh(Item i) => FreshLevel(i) > i.Level && S.Mats[Smithy.RefreshStuff(i)] >= Smithy.RefreshNeed(i) && S.Mats[Smithy.Heart] >= Smithy.RefreshHearts(i) && S.Gold >= Smithy.Gold(S, i.Rarity) / 2;
+    public bool Refresh(Item i) { if (!CanRefresh(i) || !PayForge(Smithy.RefreshStuff(i), Smithy.RefreshNeed(i), Smithy.RefreshHearts(i), Smithy.Gold(S, i.Rarity) / 2)) return false; int to = FreshLevel(i); i.Up += to - i.Level; i.Level = to; Renews++; if (Visual) Play(Sfx.Rare); Changed(); return true; }
 }
 
 sealed partial class Panel
@@ -198,7 +202,8 @@ sealed partial class Panel
         Button Go(string n, string auto, Action a, Func<bool> can) { var b = Btn(n, a, true, can()); b.Height = 36; b.FontSize = Pt(15); b.Margin = new Thickness(0, 9, 0, 0); AutomationProperties.SetName(b, auto); _live.Add(() => b.IsEnabled = can()); return b; }
         if (BestInBag(h, slot) is { } bag) { var b = Part("Im Beutel liegt etwas Besseres", Gain(h, bag)); var bn = T($"{Data.ItemName(bag)}, Stufe {bag.Level}", 13, B(Data.RarityColor[bag.Rarity]), true, 1); bn.ToolTip = CompareTip(bag, h); b.Children.Add(bn); b.Children.Add(T(Effect(h, bag), 13, Txt, false, 2)); b.Children.Add(Go("Anlegen", "Aus dem Beutel anlegen", () => Do(() => G.Equip(h, bag)), () => true)); }
         if (it != null && it.Level >= S.MaxStage) p.Children.Add(T("Auffrischen ist nicht nötig, das Teil ist schon auf deiner höchsten Stufe.", 12, Dim, false, 9));
-        else if (it != null) { var b = Part("Auffrischen", Gain(h, G.Renewed(it))); b.Children.Add(T($"Stufe {it.Level} → {S.MaxStage}, sonst bleibt alles gleich.", 12, Dim)); b.Children.Add(T(Effect(h, G.Renewed(it)), 13, Txt, false, 2)); int rm = Smithy.RefreshStuff(it), rn2 = Smithy.RefreshNeed(it), rh = Smithy.RefreshHearts(it); double rg = Smithy.Gold(S, it.Rarity) / 2;
+        else if (it != null && G.FreshLevel(it) <= it.Level) p.Children.Add(T($"Dieses Teil ist ausgereizt: Es wurde schon {it.Up} Stufen aufgefrischt, mehr geht nicht. Halte nach einem neuen Ausschau.", 13, Bad, true, 9));
+        else if (it != null) { var b = Part("Auffrischen", Gain(h, G.Renewed(it))); b.Children.Add(T($"Stufe {it.Level} → {G.FreshLevel(it)}, sonst bleibt alles gleich. Danach {(Smithy.Reach - G.Renewed(it).Up is > 0 and var rest ? $"gehen noch {rest} Stufen" : "ist das Teil ausgereizt")}.", 12, Dim)); b.Children.Add(T(Effect(h, G.Renewed(it)), 13, Txt, false, 2)); int rm = Smithy.RefreshStuff(it), rn2 = Smithy.RefreshNeed(it), rh = Smithy.RefreshHearts(it); double rg = Smithy.Gold(S, it.Rarity) / 2;
             if (!G.CanRefresh(it)) b.Children.Add(T("Geht noch nicht. Dir fehlt: " + string.Join(", ", new[] { S.Mats[Smithy.Heart] < rh ? $"{rh - S.Mats[Smithy.Heart]} {(rh - S.Mats[Smithy.Heart] == 1 ? "Bossherz" : "Bossherzen")}" : "", S.Mats[rm] < rn2 ? $"{rn2 - S.Mats[rm]} {Smithy.All[rm].Name}" : "", S.Gold < rg ? $"{Fmt.N(rg - S.Gold)} Gold" : "" }.Where(x => x != "")), 13, Bad, true, 4));
             else { b.Children.Add(Price(rm, rn2, rh, rg)); b.Children.Add(Go("Auffrischen", "Jetzt auffrischen", () => Do(() => { if (G.Refresh(it)) Strike(it, $"JETZT STUFE {it.Level}"); }), () => G.CanRefresh(it))); } }
         // Neu schmieden: Seltenheit und Wert sind schon passend gewählt

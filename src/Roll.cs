@@ -12,6 +12,20 @@ sealed partial class Game
     bool _emerge; double _openT, _shutT = -9, _exitT; float _gain;
     /// <summary>Wie weit das Tor offen steht, aus dem die Gruppe kommt</summary>
     public double EntryOpen => Entry < -40 ? 0 : _emerge ? Math.Clamp((Time - _openT) * 4, 0, 1) : Math.Clamp(1 - (Time - _shutT) * 2.5, 0, 1);
+    /// <summary>So schnell ist jede Klasse zu Fuß, 1 = Durchschnitt: Der Schurke zieht voraus, der Ritter schleppt seine Rüstung</summary>
+    public static readonly float[] Feet = [.88f, 1.12f, .93f, .95f, 1.25f, 1.1f, 1, .9f, 1.02f];
+    /// <summary>Platz von Held i unterwegs. Beim Laufen zieht sich die Gruppe auseinander, Schnelle laufen vor, Langsame fallen zurück. Kurz vor dem Kampf stehen alle wieder in Reihe.</summary>
+    float Spot(int i)
+    {
+        float f = _pause > 0 ? 0 : Math.Clamp((_goal - Lead) / (March * .55f), 0, 1) * Math.Clamp((March - 24) / 30, 0, 1) * Math.Clamp((float)PhaseT * 1.6f, 0, 1), wide = Math.Clamp((Anchor - 24) / (Gap * Heroes.Count), 1, 1.4f); int c = Heroes[i].Cls;
+        float at = Lead - Gap * i * (1 + (wide - 1) * f) + f * (Math.Clamp((Feet[c] - 1) * 30, -4, 6) + 1.8f * MathF.Sin((float)Time * (.9f + Feet[c]) + c * 2)); at = Math.Max(at, Math.Min(Lead - Gap * i, 10)); return at;
+    }
+    /// <summary>Jeder läuft in seinem Tempo zu seinem Platz. Wer zu weit vorne ist, wird langsamer, bleibt unterwegs aber nie stehen.</summary>
+    void Stride(Unit h, int i, double dt)
+    {
+        float to = Camping(i) ?? Spot(i), v = Math.Max(58, March * 1.35f) * Feet[h.Cls], slow = March * .6f; if (_pause <= 0 && Lead < _goal - .1f && to < h.X + slow * (float)dt) { to = h.X + 1.3f; v = slow; }
+        MoveTo(h, to, v, dt);
+    }
     /// <summary>Hier bleibt die Gruppe beim Laufen</summary>
     float Anchor => T.W * .3f;
     /// <summary>Abstand zweier Kämpfe ohne Streckung</summary>
@@ -40,7 +54,7 @@ sealed partial class Game
     void Depart(double dt)
     {
         Lead = Math.Max(Lead, Heroes.Where(h => h.Alive).Select(h => h.X).DefaultIfEmpty(Lead).Max()); float last = Heroes.Where(h => h.Alive && !h.Ghost).Select(h => h.X).DefaultIfEmpty(Exit).Min(), v = Math.Max(Math.Max(60, March), (Exit - last) / (float)Math.Max(.4, 2 - PhaseT));
-        foreach (var h in Heroes) { if (!h.Ghost) MoveTo(h, Exit, v, dt); if (h.X > Exit - 3) h.Ghost = true; }
+        foreach (var h in Heroes) { if (!h.Ghost) MoveTo(h, Exit, v * Math.Max(1, Feet[h.Cls]), dt); if (h.X > Exit - 3) h.Ghost = true; }
         if (PhaseT > 2.6 || PhaseT > .6 && Heroes.All(h => h.Ghost || !h.Alive)) NextStage();
     }
     /// <summary>Einer nach dem anderen tritt aus dem Tor. Wahr, solange Held i noch drin ist.</summary>

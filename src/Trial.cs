@@ -68,7 +68,7 @@ sealed partial class Game
         for (int s = 0; s < 7; s++)
         {
             double best = HeroStats.Of(S, h).Score; var had = h.Gear[s];
-            foreach (var o in S.Heroes) if (o.Cls != cls && o.Gear[s] is { } it) { var try_ = it; if (s == 0) try_ = new Item { Slot = it.Slot, Cls = cls, Shape = it.Shape, Mat = it.Mat, Level = it.Level, Rarity = it.Rarity, Power = it.Power, Set = it.Set, Affixes = it.Affixes, Gems = it.Gems }; h.Gear[s] = try_; double q = HeroStats.Of(S, h).Score; if (q > best) { best = q; had = try_; } }
+            foreach (var o in S.Heroes) if (o.Cls != cls && o.Gear[s] is { } it) { var try_ = it; if (s == 0) try_ = new Item { Slot = it.Slot, Cls = cls, Shape = it.Shape, Mat = it.Mat, Level = it.Level, Up = it.Up, Fine = it.Fine, Rarity = it.Rarity, Power = it.Power, Set = it.Set, Affixes = it.Affixes, Gems = it.Gems }; h.Gear[s] = try_; double q = HeroStats.Of(S, h).Score; if (q > best) { best = q; had = try_; } }
             h.Gear[s] = had;
         }
         // Auch Edelsteine darf er leihen

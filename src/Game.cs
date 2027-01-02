@@ -140,7 +140,7 @@ sealed partial class Game
     {
         // Wer schon läuft, läuft bis ans Ziel. Sonst blieben die Helden hinter dem langsamen Anführer in jedem zweiten Schritt stehen.
         float d = x - u.X; if (Math.Abs(d) < (u.Walk > 0 ? .05f : 1.2f)) return; float step = Math.Min(Math.Abs(d), speed * (float)dt);
-        u.X += Math.Sign(d) * step; u.Moving = true; if (u.Hero) u.Walk += Math.Min(step * (Heroes.Contains(u) ? Life.Rate(u.Cls, u.Fly ? 2 : u.Fast ? 1 : 0) : .5), dt * 22);
+        u.X += Math.Sign(d) * step; u.Moving = true; if (u.Hero) u.Walk += Math.Min(step * (Heroes.Contains(u) ? Life.Rate(u.Cls, u.Fly ? 2 : u.Fast ? 1 : 0) : .5), dt * (Heroes.Contains(u) ? Life.Beat(u.Cls, u.Fly ? 2 : u.Fast ? 1 : 0) : 22));
         if (u.Hero) { double v = step / Math.Max(dt, 1e-6); u.Rush = u.Rush <= 0 ? v : u.Rush + (v - u.Rush) * Math.Min(1, dt * 5); u.Fast = u.Rush > (u.Fast ? 34 : 37); u.Fly = u.Rush > (u.Fly ? 68 : 74); }   // passend zur Schrittweite, dann rutschen die Füße nicht
     }
     /// <summary>Pixel je Sekunde zu Beginn des Spiels</summary>
@@ -157,7 +157,7 @@ sealed partial class Game
         {
             var h = Heroes[i]; h.Ghost = Inside(h, i); h.Hp = Math.Min(h.MaxHp, Math.Max(h.Hp, h.MaxHp * .3) + h.MaxHp * (Run != null ? .015 : .05) * dt);
             for (int k = 0; k < 4; k++) h.SkillCd[k] = Math.Max(0, h.SkillCd[k] - dt);
-            if (!h.Ghost) MoveTo(h, Camping(i) ?? Lead - Gap * i, Math.Max(58, March * 1.3f), dt);
+            if (!h.Ghost) Stride(h, i, dt);
         }
         if (Lead >= _goal - .1f && _pause <= 0) { if (Run == null) SpawnWave(); else EnterRoom(Run.Rooms[Encounter]); }
     }
@@ -212,7 +212,7 @@ sealed partial class Game
         {
             case 0: double g = 420 * Data.Scale(st) * q; AddGold(g); GainXp(260 * Data.Scale(st) * q); text = $"+{Fmt.N(g)} Gold und viel Erfahrung"; break;
             case 1: int n = Math.Max(part < 1 ? 1 : 3, (int)((4 + r.Level * .4) * q)); for (int i = 0; i < n; i++) GainGem(1 + r.Level / 9, true); text = $"{n} Edelsteine"; break;
-            case 2: int m = part < 1 ? 0 : 1 + (R.NextDouble() < .3 * r.Loot ? 1 : 0); for (int i = 0; i < m; i++) { var it = RollItem(st, 1.6, 0, Lim(Math.Min(7, 2 + r.Level / 5))); it.Set = R.Next(Data.Sets.Length); Receive(it); } text = m > 0 ? $"{m} Set-{(m == 1 ? "Gegenstand" : "Gegenstände")}" : "leider nichts"; break;
+            case 2: int m = part < 1 ? 0 : 1 + (R.NextDouble() < .3 * r.Loot ? 1 : 0); for (int i = 0; i < m; i++) { var it = RollItem(st, 1.6, 0, Lim(Math.Min(7, 2 + r.Level / 5))); it.Set = R.Next(Data.Sets.Length); Receive(Found(it)); } text = m > 0 ? $"{m} Set-{(m == 1 ? "Gegenstand" : "Gegenstände")}" : "leider nichts"; break;
             case 3: double d = 45 * (1 + st * .14) * q; S.Dust += d; text = $"+{Fmt.N(d)} Staub"; break;
             default: if (part >= 1) { FindPet(Heroes[0].X, Heroes[0].Y); if (R.NextDouble() < .25 * r.Loot) FindPet(Heroes[0].X, Heroes[0].Y); text = "Haustier gefunden"; } else text = "Die Tiere sind geflohen"; break;
         }
@@ -323,7 +323,7 @@ sealed partial class Game
             for (int k = 0; k < 4; k++) h.SkillCd[k] = Math.Max(0, h.SkillCd[k] - dt * (1 + h.St.Cdr / 100) * (Law == Law.Magic ? 2 : 1));
             var t = Nearest(foes, h.X); if (t == null) continue;
             float d = Math.Abs(t.X - h.X), reach = (h.Range < 40 ? h.Range + 6 + 15 * team.TakeWhile(o => o != h).Count(o => o.Range < 40) : 74 + 16 * team.TakeWhile(o => o != h).Count(o => o.Range >= 40)) + (t.Giant ? 26 : t.Boss ? 10 : 0);
-            if (d > reach) { MoveTo(h, t.X - Math.Sign(t.X - h.X) * reach * .95f, Math.Max(40, PhaseT < .6 ? March : Stroll * (float)Pace), dt); }
+            if (d > reach) { MoveTo(h, t.X - Math.Sign(t.X - h.X) * reach * .95f, Math.Max(40, PhaseT < .6 ? March : Stroll * (float)Pace) * Feet[h.Cls], dt); }
             if (d <= reach + 6) TrySkills(h, t, foes, team);
             if ((h.Cd -= dt * h.St.Speed * haste) <= 0 && d <= reach + 2) { h.Cd = 1; Swing(h, t); if (h.St.Powers.Contains(4) && R.NextDouble() < .25) h.Cd = .12; }
         }
@@ -434,7 +434,7 @@ sealed partial class Game
         if (proc && hero.St.Powers.Contains(1)) { Burst(m.X, m.Y + 6, 0xFFF08A3C, 14); Add(Vfx.Explosion, m.X, m.Y + 6, 0xFFF08A3C, .4, 14); foreach (var o in Mobs.Where(o => o.Alive && Math.Abs(o.X - m.X) < 46).ToList()) Hit(hero, o, hero.Atk * .8, false, 0xFFF08A3C, 1, false); }
         if (Run?.Trial != null) return;   // in der Prüfung zählt nur, wie weit man kommt
         double chance = m.Boss ? 1 : m.Elite ? .45 : .06; if (Cursed) chance *= 2;
-        if (R.NextDouble() < chance) DropItem(m.X, m.Y, RollItem(Lvl, m.Boss ? 2.5 : m.Elite ? 1.6 : 1, mf));
+        if (R.NextDouble() < chance) DropItem(m.X, m.Y, Found(RollItem(Lvl, m.Boss ? 2.5 : m.Elite ? 1.6 : 1, mf), m.Boss));
         DropStuff(m, mf);
         if (m.Boss || m.Elite && R.NextDouble() < .35) Drops.Add(new Drop { Chest = true, X = Math.Min(T.W - 8, m.X + 6), Y = m.Y + 10, Vy = 70, Life = 25, Quality = m.Boss ? 2 : 1 });
         if (m.Boss && Run == null && R.NextDouble() < .12 && S.Keys < 99 && Data.Open(S, "Dungeons")) { S.Keys++; Say("Schlüssel gefunden!", 0xFFFFE27A); }
@@ -525,6 +525,10 @@ sealed partial class Game
         int n = Math.Max(0, Data.MaxAffixes(r) - R.Next(0, 2)); for (int k = 0; k < n; k++) AddAffix(i);
         if (r >= 4) i.Power = R.Next(Data.Powers.Length); if (r >= 3 && R.NextDouble() < .1) i.Set = R.Next(Data.Sets.Length); return i;
     }
+    /// <summary>Nur was man selbst findet, hat Güte: meist wenig, selten fast alles. Bosse würfeln zweimal. Schmiede und Händler liefern immer null.</summary>
+    public Item Found(Item i, bool boss = false) { double q = R.NextDouble(); if (boss) q = Math.Max(q, R.NextDouble()); i.Fine = (int)Math.Round(Tune.Fine * q * q); return i; }
+    /// <summary>Ab hier bekommt ein Teil im Beutel einen Stern</summary>
+    public const int Superb = 25;
     void AddAffix(Item i)
     {
         var free = Enum.GetValues<Stat>().Where(s => i.Affixes.All(a => a.Stat != s)).ToArray(); var st = free[R.Next(free.Length)]; var d = Data.Stats[(int)st];
@@ -560,7 +564,9 @@ sealed partial class Game
         }
         if (best == null) return false; var old = best.Gear[(int)i.Slot]; best.Gear[(int)i.Slot] = i; i.New = false; if (old != null) { if (old.Rarity < S.Set.SalvageBelow) { S.Dust += old.Dust; TakeOut(old); } else S.Bag.Add(old); } return true;
     }
-    public void Equip(HeroSave h, Item i) { if (!Fits(h, i) || !S.Bag.Remove(i)) return; var old = h.Gear[(int)i.Slot]; h.Gear[(int)i.Slot] = i; i.New = false; if (old != null) S.Bag.Add(old); Changed(); }
+    /// <summary>Nur für Messungen: alles, was je angelegt wurde, und wie oft aufgefrischt</summary>
+    public readonly HashSet<Item> Worn = new(ReferenceEqualityComparer.Instance); public int Renews;
+    public void Equip(HeroSave h, Item i) { if (!Fits(h, i) || !S.Bag.Remove(i)) return; var old = h.Gear[(int)i.Slot]; h.Gear[(int)i.Slot] = i; i.New = false; Worn.Add(i); if (old != null) S.Bag.Add(old); Changed(); }
     public void Unequip(HeroSave h, Slot s) { if (h.Gear[(int)s] is { } i) { h.Gear[(int)s] = null; S.Bag.Add(i); Changed(); } }
     public int EquipBest()
     {
@@ -592,7 +598,7 @@ sealed partial class Game
             while (true)
             {
                 var l = S.Bag.Where(b => !b.Locked && b.Rarity == r).OrderBy(b => b.Level).Take(Data.FuseNeed[r]).ToList(); if (l.Count < Data.FuseNeed[r]) break;
-                foreach (var i in l) { S.Bag.Remove(i); TakeOut(i); if (!Forged.Remove(i)) Melted.Add(i); } int lvl = l.Max(b => b.Level); var made = RollItem(lvl, 1, 0, r + 1); made.Rarity = r + 1; if (made.Rarity < 4) made.Power = -1; while (made.Affixes.Count > Data.MaxAffixes(r + 1)) made.Affixes.RemoveAt(0);
+                foreach (var i in l) { S.Bag.Remove(i); TakeOut(i); if (!Forged.Remove(i)) Melted.Add(i); } int lvl = l.Max(b => b.Level); var made = RollItem(lvl, 1, 0, r + 1); made.Rarity = r + 1; made.Fine = (int)l.Average(b => b.Fine); if (made.Rarity < 4) made.Power = -1; while (made.Affixes.Count > Data.MaxAffixes(r + 1)) made.Affixes.RemoveAt(0);
                 S.Bag.Add(made); Forged.Add(made); S.BestRarity = Math.Max(S.BestRarity, r + 1); S.Fusions++; n++;
             }
         Changed(); return n;
@@ -621,7 +627,7 @@ sealed partial class Game
     {
         if (!Drops.Remove(d)) return; if (byHand) { S.ChestsClicked++; Play(Sfx.Chest); } double g = 25 * Data.Scale(Lvl) * d.Quality * (byHand ? 2 : 1); AddGold(g);
         S.Dust += 3 * d.Quality * (1 + Lvl * .1) * (byHand ? 2 : 1); Burst(d.X, d.Y + 5, 0xFFFFD75E, 26); Add(Vfx.Pillar, d.X, d.Y, 0xFFFFD75E, .7, 6); Texts.Add(new Floater { X = d.X, Y = d.Y + 14, Text = "+" + Fmt.N(g), Color = 0xFFFFD75E, Size = 2 });
-        if (byHand || byPet || R.NextDouble() < .4) DropItem(d.X, d.Y, RollItem(Lvl, byHand ? 2 : 1.3, 0)); if (d.Kept && Drops.LastOrDefault() is { Item: not null, Kept: false } got && got.X == d.X) { got.Kept = true; got.Fly = 2; got.Y = d.Y + 14; }   // die Beute bleibt über der Pille stehen, statt mit der Welt wegzuziehen
+        if (byHand || byPet || R.NextDouble() < .4) DropItem(d.X, d.Y, Found(RollItem(Lvl, byHand ? 2 : 1.3, 0))); if (d.Kept && Drops.LastOrDefault() is { Item: not null, Kept: false } got && got.X == d.X) { got.Kept = true; got.Fly = 2; got.Y = d.Y + 14; }   // die Beute bleibt über der Pille stehen, statt mit der Welt wegzuziehen
     }
     void CheckAchievements() { foreach (var a in Data.Achievements) if (!S.Achieved.Contains(a.Id) && a.Value(S) >= a.Goal) { S.Achieved.Add(a.Id); S.Fame += .5; Say("Erfolg: " + a.Name, 0xFFFFE27A); Changed(); } }
 

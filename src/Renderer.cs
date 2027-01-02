@@ -5,6 +5,7 @@ using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Drawing.Text;
 using System.Linq;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 
 namespace Leistenhelden;
@@ -104,9 +105,10 @@ sealed partial class Renderer
             if (!dead) { Shadow(c, PX(h.X + dir * lunge), PY(t.At(h.X)), 9, s, h.Y + rise - t.At(h.X)); if (aura != 0) c.Glow(PX(h.X + dir * (lunge + 15)), y + 26 * s, 12, 11, s, aura, .16 + .06 * Math.Sin(G.Time * 5 + i)); }
             if (h.Veil > 0) a *= .45; double full = h.Save.Path > 0 ? G.Charge[h.Cls] / 100 : 0; if (HoverHero == h) c.Glow(PX(h.X), PY(h.Y) - 9 * s, 22, 22, s, 0xFFFFE27A, .9); else if (!dead && full >= 1) c.Glow(PX(h.X), PY(h.Y) - 9 * s, 15, 15, s, Ways.Of(h.Cls, h.Save.Path).Color, .3 + .15 * Math.Sin(G.Time * 9));
             if (play is { Echo: > 0 } ec && G.S.Set.FullFx) for (int k = ec.Echo; k > 0; k--) c.Sprite(sp, x - fwd * k * 7 * hs, y, hs, flip, .3 / k * a, .5);
+            if (h.Cls == Life.Ghost && h.Fast && h.Walk > 0 && play == null && !dead) c.Glow(PX(h.X), PY(h.Y) - s, 11, 4, s, 0xFF7CFF6A, .45);   // schwebt auf Seelenlicht
             if (h.Fly && h.Walk > 0 && play == null && !dead && G.S.Set.FullFx)   // Nachbilder und Fahrtwind
             {
-                for (int k = 2; k > 0; k--) c.Sprite(sp, x - dir * k * 5 * hs, y, hs, flip, .2 / k * a, .35);
+                c.Sprite(sp, x - dir * 7 * hs, y, hs, flip, .09 * a, .35);   // nur ein Hauch, sonst verschwimmen die Beine
                 for (int k = 0; k < 4; k++) { double f = (G.Time * 2.6 + k * .37 + i * .21) % 1; int len = (int)((6 + k % 3 * 4) * (1 - f) * hs); if (len > 0) c.Light(PX(h.X) - dir * (int)((8 + f * 20) * hs) - (dir > 0 ? len : 0), PY(h.Y) - (4 + (k * 7 + i * 5) % 24) * hs, len, hs, 0xFFE8F4FF, .3 * (1 - f)); }
             }
             c.Sprite(sp, x, y, hs, flip, a, HoverHero == h ? .45 : h.Flash * .32); if (play is { } fl) Flourish(c, h, fl, x + sp.W * hs / 2, PY(h.Y + rise), hs, dir); if (!dead && h.Spawn <= 0 && gear is { Rarity: >= 2 }) Glint(c, gear.Rarity, x + sp.W * hs / 2 + dir * 10 * hs, y + 28 * hs, dir, hs, i); y += 9 * hs; if (!dead && h.Save.Path > 0 && G.Phase == Phase.Fight) { uint uc = Ways.Of(h.Cls, h.Save.Path).Color; int bx = PX(h.X) - 6 * s, by = PY(h.Y) + s; c.Rect(bx - s, by, 14 * s, s, 0xFF120E1A, .8); c.Rect(bx, by, (int)(12 * s * full), s, full >= 1 || G.Ready(h) && G.Time % .5 < .25 ? 0xFFFFFFFF : uc); } if (!dead && h.Stun > 0) Held(c, h, PX(h.X), PY(h.Y), s);
@@ -114,7 +116,7 @@ sealed partial class Renderer
             if (!dead && h.Ward > 0) { Bar(c, PX(h.X), y - 6 * s, 12, s, h.Ward / Math.Max(1, h.WardMax), 0xFF9CE8FF); c.Glow(PX(h.X), PY(h.Y) - 9 * s, 12, 13, s, 0xFF9CE8FF, .28 + .06 * Math.Sin(G.Time * 6)); }
             if (icons && !dead) { Status.Of(h, _cond); Conds(c, PX(h.X), y - (h.Ward > 0 ? 14 : h.Hp < h.MaxHp * .995 ? 11 : 7) * s, s, 2, 0); }
         }
-        Countdown(c, t, s);
+        Warm(s); Countdown(c, t, s);
         if (icons && G.Phase != Phase.Dead && G.Heroes.Any(h => h.Alive && !h.Ghost))   // was für alle gilt, steht einmal über der Mitte der Gruppe
         {
             var up = G.Heroes.Where(h => h.Alive && !h.Ghost).ToList(); float mid = (up.Min(h => h.X) + up.Max(h => h.X)) / 2; Status.Team(G, _cond); int w = (_cond.Count * 8 + 1) * s, gx = Math.Clamp(PX(mid), w / 2, Math.Max(w / 2, t.Width - w / 2)), gy = PY(t.At(mid)) - 57 * s; foreach (var q in _rows) if (q.L < gx + w / 2 && q.R > gx - w / 2) gy = Math.Min(gy, q.Y - 10 * s); gy = Math.Max(s, gy);
@@ -133,7 +135,20 @@ sealed partial class Renderer
         }
         foreach (var f in G.Texts) { int px = s == 1 ? 1 + (f.Size > 1 && f.Life > .9 ? 1 : 0) : Math.Max(2, s - 1) + (f.Size > 1 ? 1 : 0) + (f.Life > .9 ? 1 : 0); c.Text(f.Text, PX(f.X) - Canvas.TextW(f.Text, px) / 2, PY(f.Y), px, f.Color, Math.Min(1, f.Life * 2.5)); }
     }
-    readonly Dictionary<Unit, (double Hp, double At)> _pain = new();
+    readonly Dictionary<Unit, (double Hp, double At)> _pain = new(); int _warm, _warmFor;
+    /// <summary>Zeichnet Laufbilder und Kulissen schon vorab, höchstens ein neues Bild auf einmal. Sonst gleitet ein Held nach dem Start oder mit neuer Rüstung in starrer Haltung dahin.</summary>
+    void Warm(int s)
+    {
+        bool fine = G.S.Set.Smooth; int part = fine ? 4 : 1, n = G.Heroes.Count * 16 * part; if (n == 0) return;
+        var now = new HashCode(); now.Add((s, fine, G.S.Set.Landscape, G.Act, G.Run?.Def_.Theme ?? -1)); foreach (var h in G.Heroes) if (h.Save != null) now.Add((h.Cls, h.Save.Look, Kit.Of(G.S, h.Save))); int key = now.ToHashCode();
+        if (key != _warmFor) { _warmFor = key; _warm = 0; } if (_warm >= n + 6) return;   // einmal genügt, sonst würde nach jedem Aufräumen alles neu gezeichnet
+        for (int k = 0; k < 8 && Sprite.Spent < 1; k++)
+        {
+            if (_warm >= n + 6) return; int i = _warm++; long t0 = Stopwatch.GetTimestamp(); if (i >= n) { if (G.S.Set.Landscape == 2) { if (G.Run != null) Scenery.Get(true, G.Run.Def_.Theme, (i - n) % Scenery.Kinds); else Scenery.Get(false, G.Act, (i - n) % Scenery.Marks); } }
+            else if (s <= 3 && G.Heroes[i % G.Heroes.Count] is { Save: { } sv } h) { int step = i / G.Heroes.Count, f = (step < 8 * part ? Life.Fly : Life.Run) + step / part % 8; Wear.Hero(h.Cls, fine ? Fluent.Code(f, step % part / (double)part) : f, sv.Look, Kit.Of(G.S, sv)).Box(s); }
+            Sprite.Spent += Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
+        }
+    }
     /// <summary>Zuckt der Held gerade vor einem kräftigen Treffer zurück? 0 bis 1, sonst -1</summary>
     double Wince(Unit h)
     {

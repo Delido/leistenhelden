@@ -23,7 +23,7 @@ sealed partial class Game
         double max = (S.Has("offline") ? 24 : 12) * 3600, gone = (DateTime.UtcNow - S.LastSeen).TotalSeconds, sec = Math.Min(max, gone); if (sec < 120 || S.GoldRate <= 0) return null;
         double g = S.GoldRate * sec * AwayShare, x = S.XpRate * sec * AwayShare, dust = sec / 60 * (1 + S.Stage * .1) * .3; AddGold(g); _goldAcc = 0; var levels = new List<(int, int, int)>();
         foreach (int c in S.Party) { var h = S.Heroes[c]; int from = h.Level; double cap = -h.Xp - 1; for (int i = 0; i <= AwayLevels; i++) cap += XpNeed(from + i); GiveXp(h, Math.Min(x, cap)); levels.Add((c, from, h.Level)); }
-        var loot = new List<Item>(); int n = (int)Math.Min(20, sec / 900), keys = S.Keys; for (int i = 0; i < n; i++) { var it = RollItem(S.Stage, 1.2, 0); loot.Add(it); Receive(it); } if (S.FocusLeft > 0) { S.FocusLeft = 0; S.FocusMinutes = 0; }
+        var loot = new List<Item>(); int n = (int)Math.Min(20, sec / 900), keys = S.Keys; for (int i = 0; i < n; i++) { var it = Found(RollItem(S.Stage, 1.2, 0)); loot.Add(it); Receive(it); } if (S.FocusLeft > 0) { S.FocusLeft = 0; S.FocusMinutes = 0; }
         if (Data.Open(S, "Dungeons")) S.Keys = Math.Max(S.Keys, Math.Min(S.KeyMax, S.Keys + (int)(sec / 1800)));
         S.Dust += dust; Changed(); return new(TimeSpan.FromSeconds(gone), g, dust, S.Keys - keys, loot, levels, gone > max);
     }

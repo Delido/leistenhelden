@@ -40,7 +40,13 @@ Jedes geschmiedete Teil bringt Erfahrung für deinen Schmiederang.
 
 ## Auffrischen
 
-Ein altes Lieblingsteil hebst du damit auf deine höchste Stufe. Seltenheit, Werte und Kraft bleiben genau so, wie sie sind. Es kostet halb so viel Material und Gold wie ein neues Teil.
+Ein altes Lieblingsteil hebst du damit näher an deine höchste Stufe. Seltenheit, Werte und Kraft bleiben genau so, wie sie sind. Es kostet halb so viel Material und Gold wie ein neues Teil.
+
+Jedes Teil lässt sich insgesamt höchstens **10 Stufen** auffrischen. Danach ist es ausgereizt, und du brauchst ein neues.
+
+## Güte
+
+Nur Teile, die du selbst findest, haben Güte: bis zu 40 % mehr Grundwerte. Meist ist es wenig, selten sehr viel, und Bosse würfeln zweimal. Ab 25 % steht ein Stern auf dem Teil. Geschmiedetes und Gekauftes hat keine Güte. Beim Veredeln und Auffrischen bleibt sie erhalten, beim Verschmelzen zählt der Durchschnitt.
 
 ## Alles auf einmal
 

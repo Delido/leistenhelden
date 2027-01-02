@@ -80,7 +80,7 @@ sealed partial class Panel
         if (_note.Length > 0) { var n = T(_note, 13, Good, true, 6); DockPanel.SetDock(n, Dock.Bottom); d.Children.Add(n); } d.Children.Add(Scroll(V(body))); return d;
     }
     Border Framed(Item? x, Slot s, int cls, double z) { uint c = x != null ? Data.RarityColor[x.Rarity] : 0xFF8A7464; return new Border { Child = x != null ? ItemPic(x, z > 90 ? 4 : 3) : Pic(Sprites.Icon(s == Slot.Waffe ? cls : 8 + (int)s, 3), 3, .25), Width = z, Height = z, Background = B(Sprites.Mix(Ui.Ink, c, .3)), BorderBrush = B(c), BorderThickness = new Thickness(3), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, ToolTip = x != null ? Tip(x) : null }; }
-    TextBlock Kind_(Item i) => T($"{Data.Rarities[i.Rarity]} · Stufe {i.Level}" + (i.Locked ? " · gesperrt" : ""), 13, B(Ui.Lit(Data.RarityColor[i.Rarity])), true);
+    TextBlock Kind_(Item i) => T($"{Data.Rarities[i.Rarity]} · Stufe {i.Level}" + (i.Fine > 0 ? $" · Güte +{i.Fine} %" : "") + (i.Locked ? " · gesperrt" : ""), 13, B(Ui.Lit(Data.RarityColor[i.Rarity])), true);
     Button Act(string n, string tip, Action a, uint col, string ic, bool en = true) { var b = Look(Btn(n, () => Do(a), false, en), col, ic); b.Padding = new Thickness(7, 4, 8, 6); b.ToolTip = tip; ToolTipService.SetShowOnDisabled(b, true); b.Margin = new Thickness(0, 0, 5, 6); AutomationProperties.SetName(b, n); return b; }
     Button LockBtn(Item i) => Act(i.Locked ? "Entsperren" : "Sperren", "Gesperrte Teile werden nie ersetzt, zerlegt oder verschmolzen", () => i.Locked = !i.Locked, i.Locked ? Gold : Blue, i.Locked ? IcOpen : IcLock);
     static IEnumerable<FrameworkElement> Perks(HeroSave h, Item i)

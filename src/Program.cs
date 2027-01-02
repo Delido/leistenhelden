@@ -30,6 +30,8 @@ static class Program
         if (a.Length > 0 && a[0] == "--shot") return Dev.Shot(a[1]);
         if (a.Length > 1 && a[0] == "--sprites") return Dev.Export(a[1]);
         if (a.Length > 1 && a[0] == "--wiki") return Wiki.Write(a[1]); if (a.Length > 1 && a[0] == "--film") return Wiki.Film(a[1], a.Length > 2 ? a[2] : null);
+        if (a.Length > 1 && a[0] == "--lauf") return Dev.Gaits(a[1]);
+        if (a.Length > 1 && a[0] == "--kulisse") return Dev.Backdrops(a[1]);
         if (a.Length > 1 && a[0] == "--probe") return Dev.Probe(a[1]);
         string id = Save.Test ? "Leistenhelden.Test." + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(Save.Dir)))[..12] + "." : "Leistenhelden.";   // Tests laufen neben dem echten Spiel
         using var mutex = new Mutex(true, id + "Einzelinstanz", out bool first);
