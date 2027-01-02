@@ -124,6 +124,14 @@ Jeder Boss tritt mit Gebrüll auf. Trefft ihr euch kurz darauf wieder, fällt de
 | **Herz des Nullraums** | 8-5 | **Nullstrahl:** Ein Strahl durchbohrt die ganze Gruppe.<br>**Kristallschild:** Umgibt sich mit einem Schild. |
 | **Root, der erste Administrator** | 8-10 | **Hammer des Root:** Erschüttert den Boden und betäubt alle.<br>**Prozess beenden:** Vernichtender Schlag auf den schwächsten Helden.<br>**Systemwiederherstellung:** Stellt eigenes Leben wieder her. |
 
+## Lauftempo
+
+Je stärker eure Gruppe wird, desto schneller kommt sie voran. Erst geht sie, dann rennt sie, und irgendwann fliegt sie fast. Sie bleibt dabei ungefähr an ihrem Platz, und die Welt zieht an ihr vorbei. Wer schneller ist, legt in einer Stufe auch mehr Weg zurück: am Anfang gut einen Bildschirm, später fast zwei. Am Ende jeder Stufe steht rechts ein Portal, durch das es weitergeht. Truhen, die du liegen lässt, warten über der Pille auf deinen Klick. Gezählt wird immer vom Anfangstempo:
+
+- **Level:** 1 % je Level, im Durchschnitt der Helden auf dem Feld, höchstens 150 %.
+- **Ruhm:** Die Freischaltungen Wanderstiefel und Siebenmeilenstiefel bringen je 25 %.
+- **Leichte Stufen:** Ab der doppelten empfohlenen Kampfkraft wird die Gruppe noch einmal schneller, bis zu 60 %. Das gilt nur auf der Weltkarte.
+
 ## Kampfkraft und Hürden
 
 Die **Kampfkraft** fasst Schaden und Zähigkeit deiner Gruppe in einer Zahl zusammen. Du siehst sie im Heldenlager. Auf der Weltkarte und bei den Dungeons steht, wie viel empfohlen wird: Grün reicht meistens, Gelb wird knapp, Rot ist noch zu schwach.

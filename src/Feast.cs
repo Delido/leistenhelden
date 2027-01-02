@@ -103,14 +103,15 @@ static unsafe class Festive
     static readonly uint[] Bright = [0xFFFFD75E, 0xFFFF6A7A, 0xFF7DE8F2, 0xFF9CE070, 0xFFC88CFF, 0xFFFF9A50];
 
     public static Sprite Icon(string id) { var p = id switch { "neujahr" => Rocket, "valentin" => Heart, "ostern" => Eggs[0], "sommer" => Lamp, "halloween" => Pumpkin, _ => Fir }; return Sprites.Once("fest" + id, p.W, p.H, p.G.SelectMany(r => r.Select(p.Of)).ToArray()); }
+    static double Wrap(double x, double w) => x - Math.Floor(x / w) * w;
     static void Put(Canvas c, Prop p, int x, int y, int s, double a) { for (int j = 0; j < p.H; j++) for (int i = 0; i < p.W; i++) if (p.Of(p.G[j][i]) is not 0 and var v) c.Rect(x + (i - p.W / 2) * s, y - (p.H - j) * s, s, s, v, a); }
 
     /// <summary>Hinter den Figuren. n = Ortszeit, a = wie deutlich (0 bis 1), full = mit Leuchten und Partikeln</summary>
-    public static void Draw(Canvas c, Terrain t, Feast f, DateTime n, double time, double a, bool full)
+    public static void Draw(Canvas c, Terrain t, Feast f, DateTime n, double time, double a, bool full, double roll = 0)
     {
         int s = t.Scale; double w = t.W, h = t.GroundY / (double)s; int PX(double x) => (int)Math.Round(x * s); int PY(double y) => t.GroundY - (int)Math.Round(y * s); double At(double x) => t.At((float)x);
-        void Ground(int gap, int seed, Action<int, double, int, int> put) { for (int i = 0; i * gap < w; i++) { double x = i * gap + 14 + Rnd(i, seed) * (gap - 28); if (x < w - 8) put(i, x, PX(x), PY(At(x))); } }
-        void Chain(int gap, double top, Action<int, int, int> bulb) { for (int i = 0; i * gap < w; i++) { double x0 = i * gap + 6; for (int k = 0; k <= gap; k++) { double u = k / (double)gap, x = x0 + k; if (x >= w) break; double y = Math.Min(top, h - 6) - Math.Sin(u * Math.PI) * 5; c.Rect(PX(x), PY(y), s, s, 0xFF3A3450, .8 * a); if (k % 8 == 4) bulb(i * gap / 8 + k / 8, PX(x), PY(y)); } double g = At(x0); c.Rect(PX(x0), PY(Math.Min(top, h - 6)), s, PY(g) - PY(Math.Min(top, h - 6)), 0xFF4A3A3C, .85 * a); } }
+        void Ground(int gap, int seed, Action<int, double, int, int> put) { for (int i = Math.Max(0, (int)(roll / gap) - 1); i * gap - roll < w + 20; i++) { double x = i * gap + 14 + Rnd(i, seed) * (gap - 28) - roll; if (x > -20 && x < w + 20) put(i, x, PX(x), PY(At(x))); } }
+        void Chain(int gap, double top, Action<int, int, int> bulb) { for (int i = (int)(roll / gap) - 1; i * gap - roll < w; i++) { if (i < 0) continue; double x0 = i * gap + 6 - roll; for (int k = 0; k <= gap; k++) { double u = k / (double)gap, x = x0 + k; if (x >= w) break; double y = Math.Min(top, h - 6) - Math.Sin(u * Math.PI) * 5; c.Rect(PX(x), PY(y), s, s, 0xFF3A3450, .8 * a); if (k % 8 == 4) bulb(i * gap / 8 + k / 8, PX(x), PY(y)); } double g = At(x0); c.Rect(PX(x0), PY(Math.Min(top, h - 6)), s, PY(g) - PY(Math.Min(top, h - 6)), 0xFF4A3A3C, .85 * a); } }
         switch (f.Id)
         {
             case "neujahr":
@@ -119,14 +120,14 @@ static unsafe class Festive
                 Ground(95, 2, (_, _, x, y) => Put(c, Rose, x, y, s, a)); for (int i = 0; i < w / 60; i++) { double life = 7 + 4 * Rnd(i, 3), q = time / life + Rnd(i, 4); int turn = (int)q; double u = q - turn, x = Rnd(i, turn * 7 + 5) * w + Math.Sin(time * 1.3 + i) * 3, y = 6 + u * (h - 14), fade = Math.Min(1, Math.Min(u * 6, (1 - u) * 4)) * a * .75; Put(c, Heart, PX(x), PY(y), i % 3 == 0 ? s : Math.Max(1, s - 1), fade); } break;
             case "ostern": Ground(48, 6, (i, _, x, y) => { Put(c, Eggs[(i * 3 + 1) % Eggs.Length], x, y, s, a); if (i % 3 == 0) Put(c, Eggs[(i + 3) % Eggs.Length], x + 6 * s, y, s, a); for (int k = -4; k < 5; k++) c.Rect(x + k * 2 * s, y - (k & 1) * s - s, s, 2 * s, 0xFF6AB04C, a); }); break;
             case "sommer":
-                Chain(84, 40, (i, x, y) => { if (i % 2 == 0) { if (full) c.Glow(x, y + 5 * s, 9, 9, s, 0xFFFFB050, (.16 + .05 * Math.Sin(time * 2 + i)) * a); Put(c, Lamp, x, y + 8 * s, s, a); } }); if (full) for (int i = 0; i < w / 30; i++) { double x = Rnd(i, 8) * w + Math.Sin(time * .5 + i * 2) * 9, y = 5 + Rnd(i, 9) * 20 + Math.Sin(time * .8 + i) * 3, b = Math.Max(0, Math.Sin(time * 1.6 + i * 2.4)); c.Glow(PX(x), PY(y), 3, 3, s, 0xFFD8FF70, .5 * b * a); c.Rect(PX(x), PY(y), s, s, 0xFFF0FFA0, b * a); } break;
+                Chain(84, 40, (i, x, y) => { if (i % 2 == 0) { if (full) c.Glow(x, y + 5 * s, 9, 9, s, 0xFFFFB050, (.16 + .05 * Math.Sin(time * 2 + i)) * a); Put(c, Lamp, x, y + 8 * s, s, a); } }); if (full) for (int i = 0; i < w / 30; i++) { double x = Wrap(Rnd(i, 8) * w + Math.Sin(time * .5 + i * 2) * 9 - roll * .8, w), y = 5 + Rnd(i, 9) * 20 + Math.Sin(time * .8 + i) * 3, b = Math.Max(0, Math.Sin(time * 1.6 + i * 2.4)); c.Glow(PX(x), PY(y), 3, 3, s, 0xFFD8FF70, .5 * b * a); c.Rect(PX(x), PY(y), s, s, 0xFFF0FFA0, b * a); } break;
             case "halloween":
                 Ground(82, 10, (i, _, x, y) => { if (full) c.Glow(x, y - 4 * s, 12, 9, s, 0xFFFF9030, (.22 + .07 * Math.Sin(time * 7 + i * 3)) * a); Put(c, Pumpkin, x, y, s, a); });
                 for (int i = 0; i < Math.Max(2, w / 130); i++) { double v = 14 + 9 * Rnd(i, 11), x = (Rnd(i, 12) * w + time * v * (i % 2 == 0 ? 1 : -1)) % (w + 30); if (x < 0) x += w + 30; double y = h * (.55 + .3 * Rnd(i, 13)) + Math.Sin(time * 1.7 + i) * 3; Put(c, (int)(time * 7 + i) % 2 == 0 ? BatA : BatB, PX(x - 15), PY(y), s, .85 * a); } break;
             default:
                 Chain(72, 34, (i, x, y) => { uint v = Bright[i % 4]; double on = .55 + .45 * Math.Sin(time * 2.2 + i * 1.7); if (full) c.Glow(x, y + s, 5, 5, s, v, .35 * on * a); c.Rect(x, y + s, s, 2 * s, v, (.5 + .5 * on) * a); });
                 Ground(76, 14, (i, _, x, y) => { switch (i % 4) { case 1: Put(c, Snowman, x, y, s, a); break; case 3: Put(c, Parcel, x, y, s, a); break; default: Put(c, Fir, x, y, s, a); break; } });
-                for (int i = 0; i < (full ? w / 7 : w / 20); i++) { double v = 5 + 6 * Rnd(i, 15), y = h - (time * v + Rnd(i, 16) * h) % h, x = (Rnd(i, 17) * w + Math.Sin(time * .7 + i) * 4 + time * 1.5) % w; if (y > At(x)) c.Rect(PX(x), PY(y), s, s, 0xFFF4FAFF, (.5 + .4 * Rnd(i, 18)) * a); } break;
+                for (int i = 0; i < (full ? w / 7 : w / 20); i++) { double v = 5 + 6 * Rnd(i, 15), y = h - (time * v + Rnd(i, 16) * h) % h, x = Wrap(Rnd(i, 17) * w + Math.Sin(time * .7 + i) * 4 + time * 1.5 - roll * .7, w); if (y > At(x)) c.Rect(PX(x), PY(y), s, s, 0xFFF4FAFF, (.5 + .4 * Rnd(i, 18)) * a); } break;
         }
     }
     /// <summary>Eine Rakete: steigt, platzt und rieselt herunter</summary>

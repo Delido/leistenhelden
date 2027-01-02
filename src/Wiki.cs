@@ -129,7 +129,7 @@ static unsafe class Wiki
             L($"## {a + 1}. {act.Name}"); L(); L(Img($"welt-{a + 1}", act.Name)); L(); L($"*{Data.Story[a]}*"); L(); L($"**Monster:** {string.Join(", ", act.Mobs.Select(m => m.Name))}"); L(); L($"**Material:** {Smithy.All[a].Name}"); L();
             Table("Boss | Stufe | Fähigkeiten", new[] { (act.MidBoss, 5), (act.Boss, 10) }.Select(b => $"**{b.Item1.Name}** | {a + 1}-{b.Item2} | {string.Join("<br>", BossMoves.Of(b.Item1.Sprite).Select(m => $"**{m.Name}:** {m.Desc}"))}"));
         }
-        L("## Kampfkraft und Hürden"); L(); L("Die **Kampfkraft** fasst Schaden und Zähigkeit deiner Gruppe in einer Zahl zusammen. Du siehst sie im Heldenlager. Auf der Weltkarte und bei den Dungeons steht, wie viel empfohlen wird: Grün reicht meistens, Gelb wird knapp, Rot ist noch zu schwach."); L(); L($"Ab Stufe {Stage(Game.Bend + 9)} ist jeder zehnte Boss eine **Hürde**. Er ist deutlich stärker als alles davor. Dort hängt jede Gruppe eine Weile fest und sammelt: bessere Ausrüstung, Training, Edelsteine und Level."); L(); Page("Welten-und-Bosse");
+        L("## Lauftempo"); L(); L("Je stärker eure Gruppe wird, desto schneller kommt sie voran. Erst geht sie, dann rennt sie, und irgendwann fliegt sie fast. Sie bleibt dabei ungefähr an ihrem Platz, und die Welt zieht an ihr vorbei. Wer schneller ist, legt in einer Stufe auch mehr Weg zurück: am Anfang gut einen Bildschirm, später fast zwei. Am Ende jeder Stufe steht rechts ein Portal, durch das es weitergeht. Truhen, die du liegen lässt, warten über der Pille auf deinen Klick. Gezählt wird immer vom Anfangstempo:"); L(); L("- **Level:** 1 % je Level, im Durchschnitt der Helden auf dem Feld, höchstens 150 %."); L("- **Ruhm:** Die Freischaltungen Wanderstiefel und Siebenmeilenstiefel bringen je 25 %."); L("- **Leichte Stufen:** Ab der doppelten empfohlenen Kampfkraft wird die Gruppe noch einmal schneller, bis zu 60 %. Das gilt nur auf der Weltkarte."); L(); L("## Kampfkraft und Hürden"); L(); L("Die **Kampfkraft** fasst Schaden und Zähigkeit deiner Gruppe in einer Zahl zusammen. Du siehst sie im Heldenlager. Auf der Weltkarte und bei den Dungeons steht, wie viel empfohlen wird: Grün reicht meistens, Gelb wird knapp, Rot ist noch zu schwach."); L(); L($"Ab Stufe {Stage(Game.Bend + 9)} ist jeder zehnte Boss eine **Hürde**. Er ist deutlich stärker als alles davor. Dort hängt jede Gruppe eine Weile fest und sammelt: bessere Ausrüstung, Training, Edelsteine und Level."); L(); Page("Welten-und-Bosse");
     }
 
     static void Giants()
@@ -222,7 +222,7 @@ static unsafe class Wiki
     }
 
     /// <summary>Bewegte Szenen als rohe Bilder (RGB, 20 je Sekunde) für die Projektseite. Aufruf: --film Zielordner</summary>
-    public static int Film(string dir)
+    public static int Film(string dir, string? own = null)
     {
         Directory.CreateDirectory(dir); const int W = 1200, H = 230;
         void Shoot(Stream f, Game g, int frames, Func<int> from)
@@ -235,14 +235,25 @@ static unsafe class Wiki
                 f.Write(line);
             }
         }
+        if (own != null)   // 20 Sekunden aus einem echten Spielstand
+        {
+            using var f = File.Create(Path.Combine(dir, "eigen.rgb")); var g = new Game(Save.FromJson(File.ReadAllText(own))!, 5); g.S.Set.Sound = 0; g.S.EventIn = 9999; g.S.AutoDungeon = -1; g.T.H = new float[600]; Array.Fill(g.T.H, 24); g.T.Width = W; g.T.Scale = 2; g.StartStage(); for (int i = 0; i < 60; i++) g.Tick(1 / 30.0); double s0 = g.Scroll; int st = g.S.Stage; Shoot(f, g, 400, () => 0); Console.WriteLine($"Weg {g.Scroll - s0:0} Pixel, Tempo {g.Pace:0.00}, Stufe {st} bis {g.S.Stage}");
+            using var f2 = File.Create(Path.Combine(dir, "tor.rgb")); g.GoTo(19); g.S.AutoAdvance = true; for (int i = 0; i < 9000 && g.Phase != Phase.Portal; i++) g.Tick(1 / 30.0); Shoot(f2, g, 130, () => 0); return 0;
+        }
         using (var f = File.Create(Path.Combine(dir, "kampf.rgb")))
             foreach (var (act, party, pet) in new[] { (0, new[] { 0, 5, 2, 1 }, 0), (3, [0, 4, 7, 3], 2), (6, [8, 5, 6, 1], 5) })
             {
-                var g = new Game(Save.New(), 21 + act); g.S.BestStage = 90; g.S.Party = [.. party]; g.S.Pets[pet] = 1; g.S.Pet = pet; g.S.Stage = g.S.MaxStage = act * 10 + 3; g.S.EventIn = 9999; g.T.HudY = 900;
+                var g = new Game(Save.New(), 21 + act); g.S.BestStage = 90; g.S.Party = [.. party]; g.S.Pets[pet] = 1; g.S.Pet = pet; g.S.Stage = g.S.MaxStage = act * 10 + 3; g.S.EventIn = 9999; g.T.HudY = 900; if (act > 0) { g.S.Owned.Add("march1"); g.S.Owned.Add("march2"); }
                 foreach (var h in g.S.Heroes) { h.Level = act * 9 + 22; h.Skills = [9, 9, 9, 9]; h.Gear[0] = g.RollItem(act * 10 + 3, 1, 0, 3); h.Gear[0]!.Slot = Slot.Waffe; h.Gear[0]!.Cls = h.Cls; }
                 void Hold() { foreach (var h in g.Heroes) { h.MaxHp = 1e6; h.Hp = 9e5; } }
                 g.StartStage(); for (int k = 0; k < 2500 && !(g.Phase == Phase.Fight && g.PhaseT < .1 && g.Encounter > 1); k++) { g.Tick(1 / 30.0); Hold(); }
                 double hit = g.Heroes.Sum(h => h.Atk * h.St.Speed); foreach (var m in g.Mobs) m.Hp = m.MaxHp = hit * 3.2; Shoot(f, g, 90, () => { Hold(); return (int)(g.Heroes.Max(h => h.X) * 3) - 560; });
+            }
+        foreach (bool fast in new[] { false, true })   // dieselbe Gruppe geht und rennt
+            using (var f = File.Create(Path.Combine(dir, fast ? "rennen.rgb" : "gehen.rgb")))
+            {
+                var g = new Game(Save.New(), 9); g.S.BestStage = 90; g.S.Party = [0, 5, 2, 7, 1]; g.S.Stage = g.S.MaxStage = fast ? 23 : 1; g.S.EventIn = 9999; g.T.HudY = 900; if (fast) { g.S.Owned.Add("march1"); g.S.Owned.Add("march2"); foreach (var h in g.S.Heroes) h.Level = 88; }
+                g.StartStage(); for (int i = 0; i < 20; i++) g.Tick(1 / 30.0); Shoot(f, g, 160, () => (int)(g.Heroes.Max(h => h.X) * 3) - 560);
             }
         using (var f = File.Create(Path.Combine(dir, "weltboss.rgb")))
             foreach (int k in new[] { 1, 2 })

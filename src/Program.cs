@@ -29,7 +29,7 @@ static class Program
         if (a.Length > 1 && a[0] == "--kampf") return Measure.Run(a);
         if (a.Length > 0 && a[0] == "--shot") return Dev.Shot(a[1]);
         if (a.Length > 1 && a[0] == "--sprites") return Dev.Export(a[1]);
-        if (a.Length > 1 && a[0] == "--wiki") return Wiki.Write(a[1]); if (a.Length > 1 && a[0] == "--film") return Wiki.Film(a[1]);
+        if (a.Length > 1 && a[0] == "--wiki") return Wiki.Write(a[1]); if (a.Length > 1 && a[0] == "--film") return Wiki.Film(a[1], a.Length > 2 ? a[2] : null);
         if (a.Length > 1 && a[0] == "--probe") return Dev.Probe(a[1]);
         string id = Save.Test ? "Leistenhelden.Test." + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(Save.Dir)))[..12] + "." : "Leistenhelden.";   // Tests laufen neben dem echten Spiel
         using var mutex = new Mutex(true, id + "Einzelinstanz", out bool first);
@@ -87,7 +87,7 @@ sealed class Host : IDisposable
     void Apply(Terrain t)
     {
         _full = t; float f = t.W / G.T.W; G.T = Fit(); if (Math.Abs(f - 1) < .001f) return;
-        G.Lead *= f; foreach (var u in G.Heroes.Concat(G.Mobs)) u.X *= f; foreach (var d in G.Drops) d.X *= f;
+        G.Rescale(f);
     }
     volatile Terrain _full = new(); Cover _cover = Cover.Stay; bool _big;
     /// <summary>Das Gelände, wie es gerade gezeigt wird: normal, als kleine Bühne oder nur mit Pille</summary>

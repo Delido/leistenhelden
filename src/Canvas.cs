@@ -27,7 +27,7 @@ sealed unsafe partial class Canvas
         uint al = (uint)Math.Clamp((argb >> 24) * a, 0, 255);
         return al << 24 | ((argb >> 16 & 255) * al / 255) << 16 | ((argb >> 8 & 255) * al / 255) << 8 | (argb & 255) * al / 255;
     }
-    static uint Over(uint s, uint d)
+    public static uint Over(uint s, uint d)
     {
         uint ia = 255 - (s >> 24);
         if (ia == 0) return s;

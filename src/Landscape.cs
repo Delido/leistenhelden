@@ -3,10 +3,22 @@ using System.Runtime.InteropServices;
 
 namespace Leistenhelden;
 
-/// <summary>Durchgehende Kulisse, Boden und Bewuchs. Wird je Akt und Leistenlayout einmal gemalt und danach nur kopiert.</summary>
+/// <summary>Durchgehende Kulisse, Boden und Bewuchs. Zieht beim Laufen vorbei, die Ferne langsamer als der Boden. Steht die Gruppe, wird nur kopiert.</summary>
 sealed class Landscape
 {
-    uint[]? _px; Terrain? _t; int _act = -1, _mode, _theme; double _veil = 1;
+    uint[]? _px; Terrain? _t; int _act = -1, _mode, _theme; double _veil = 1; long _off = -1; readonly Band _far = new(), _near = new();
+    /// <summary>So schnell ziehen Ferne, Nähe und Mauer vorbei, gemessen am Boden</summary>
+    const double FarPace = .25, NearPace = .55, WallPace = .75;
+    /// <summary>Gemerkte Spalten der Ferne, damit beim Laufen nur die neuen gerechnet werden</summary>
+    sealed class Band
+    {
+        public const int Rows = 110; int[] _at = []; int _key; public int N; public uint[] Px = []; public int[] High = [];
+        public void Fit(int n, int key) { if (n == N && key == _key) return; N = n; _key = key; _at = new int[n]; Array.Fill(_at, int.MinValue); Px = new uint[n * Rows]; High = new int[n]; }
+        public int Col(int w, Func<int, uint[], int, int> paint) { int i = w % N; if (_at[i] != w) { _at[i] = w; High[i] = paint(w, Px, i * Rows); } return i; }
+    }
+    /// <summary>Alle sichtbaren Spalten: x auf der Leiste, w in der Welt. Liegt die Welt zwischen zwei Kunst-Pixeln, teilt sich eine Spalte in zwei Stücke.</summary>
+    static void Each(int n, int s, long off, Action<int, int, int, int> put) { int w = (int)(off / s), r = (int)(off % s); for (int x = 0; x < n; x++) { put(x, w + x, x * s, s - r); if (r > 0) put(x, w + x + 1, x * s + s - r, r); } }
+    static long Off(double roll, double pace, int s) => (long)Math.Round(Math.Max(0, roll) * pace * s);
     static readonly (uint Far, uint Near, uint Rim)[] Tone =
     [
         (0xFF2A5560, 0xFF1F4A34, 0xFF4E9A50), (0xFF4A6890, 0xFF2C4668, 0xFFD8ECFF), (0xFF40345C, 0xFF251C38, 0xFF7A62A8), (0xFF5C2420, 0xFF30141A, 0xFFE06030),
@@ -45,47 +57,59 @@ sealed class Landscape
         return Math.Max(ground, top);
     }
 
-    public unsafe void Load(Canvas c, Terrain t, int act, DungeonDef? dun, int mode, double veil = 1)
+    public unsafe void Load(Canvas c, Terrain t, int act, DungeonDef? dun, int mode, double veil = 1, double roll = 0)
     {
-        int theme = dun == null ? -1 : dun.Theme;
-        if (_px == null || !ReferenceEquals(_t, t) || _act != act || _mode != mode || _theme != theme || _veil != veil || _px.Length != c.W * c.H)
+        int theme = dun == null ? -1 : dun.Theme; long off = mode == 0 ? 0 : Off(roll, 1, t.Scale);
+        if (_px == null || !ReferenceEquals(_t, t) || _act != act || _mode != mode || _theme != theme || _veil != veil || _off != off || _px.Length != c.W * c.H)
         {
-            _t = t; _act = act; _mode = mode; _theme = theme; _veil = veil; _px = new uint[c.W * c.H]; fixed (uint* p = _px) Paint(new Canvas((IntPtr)p, c.W, c.H), t, act, dun, mode);
+            _t = t; _act = act; _mode = mode; _theme = theme; _veil = veil; _off = off; if (_px?.Length != c.W * c.H) _px = new uint[c.W * c.H]; else Array.Clear(_px); fixed (uint* p = _px) Paint(new Canvas((IntPtr)p, c.W, c.H), t, act, dun, mode, roll);
         }
         _px.AsSpan().CopyTo(new Span<uint>(c._p, c.W * c.H));
     }
-    void Paint(Canvas c, Terrain t, int act, DungeonDef? dun, int mode)
+    unsafe void Paint(Canvas c, Terrain t, int act, DungeonDef? dun, int mode, double roll)
     {
         if (mode == 0) return; int s = t.Scale, n = t.H.Length; var a = Data.Acts[act]; var tone = Tone[act]; int baseY = t.BarTop + 4;
         if (mode == 2)
-            for (int x = 0; x < n; x++)
-            {
-                int px = x * s, floor = t.GroundY - (int)(t.H[x] * s); if (t.H[x] > 0 && !float.IsNaN(t.DropAt(x))) floor += (int)t.DropAt(x);
-                if (dun != null) { int hh = 25 + (x % 12 < 7 ? 3 : 0), top = baseY - hh * s; for (int k = 0; top + k * s < floor; k++) c.Rect(px, top + k * s, s, Math.Min(s, floor - top - k * s), Stone(dun, x, hh - k, k, 1), .92 * (top + k * s < t.BarTop ? _veil : 1)); continue; }
-                Ridge(c, act, false, x, px, baseY, floor, s, .62, t.BarTop); Ridge(c, act, true, x, px, baseY, floor, s, .9, t.BarTop);
-            }
-        for (int x = 0; x < n; x++)
         {
-            uint h = Hash(x + act * 977); int px = x * s; uint lit = dun != null ? 0xFFB0A8C0 : Sprites.Mix(a.Grass, 0xFFFFFFFF, .28), mid = dun != null ? 0xFF6C6480 : a.Grass, dark = dun != null ? 0xFF3C3650 : Sprites.Mix(a.Grass, 0xFF10182A, .48);
+            int deep = Math.Min(Band.Rows - 1, (t.GroundY - baseY) / s + 40), key = (act * 16 + (dun?.Theme ?? 9)) * 1000 + deep; void Layer(Band b, double pace, Func<int, uint[], int, int> paint)
+            {
+                b.Fit(n + 2, key); Each(n, s, Off(roll, pace, s), (x, w, px, pw) =>
+                {
+                    int floor = t.GroundY - (int)(t.H[x] * s); if (t.H[x] > 0 && !float.IsNaN(t.DropAt(x))) floor += (int)t.DropAt(x); int i = b.Col(w, paint), top = baseY - b.High[i] * s;
+                    int end = Math.Min(c.H, Math.Min(floor, top + Band.Rows * s)), to = Math.Min(c.W, px + pw); uint faint = (uint)(_veil * 256);
+                    for (int y = Math.Max(0, top); y < end; y++) { uint q = b.Px[i * Band.Rows + (y - top) / s]; uint* line = c._p + y * c.W; if (y < t.BarTop && faint < 256) q = Canvas.Dim(q, faint); for (int xx = px; xx < to; xx++) line[xx] = line[xx] == 0 ? q : Canvas.Over(q, line[xx]); }
+                });
+            }
+            if (dun != null) Layer(_far, WallPace, (w, o, at) => { int hh = 25 + (w % 12 < 7 ? 3 : 0); for (int k = 0; k < Math.Min(Band.Rows, hh + deep - 38); k++) o[at + k] = Canvas.Premul(Stone(dun, w, hh - k, k, 1), .92); return hh; });
+            else { Layer(_far, FarPace, (w, o, at) => Ridge(act, false, w, o, at, deep - 38)); Layer(_near, NearPace, (w, o, at) => Ridge(act, true, w, o, at, deep - 38)); }
+        }
+        Each(n, s, Off(roll, 1, s), (x, w, px, pw) =>
+        {
+            uint h = Hash(w + act * 977); uint lit = dun != null ? 0xFFB0A8C0 : Sprites.Mix(a.Grass, 0xFFFFFFFF, .28), mid = dun != null ? 0xFF6C6480 : a.Grass, dark = dun != null ? 0xFF3C3650 : Sprites.Mix(a.Grass, 0xFF10182A, .48);
             if (t.H[x] <= .01f)
             {
-                bool wallL = x > 0 && t.H[x - 1] > 0, wallR = x < n - 1 && t.H[x + 1] > 0; uint g = dun != null ? 0xFF585068 : a.Ground, gd = dun != null ? 0xFF302A40 : a.GroundDark;
-                int bump = dun != null ? 0 : (int)(Noise(x / 7.0, act + 50) * 2.4); c.Rect(px, t.GroundY - bump * s, s, s, h % 4 == 0 ? mid : lit); c.Rect(px, t.GroundY + (1 - bump) * s, s, (bump + 1) * s, h % 3 == 0 ? dark : mid);
-                c.Rect(px, t.GroundY + s, s, s, h % 6 == 0 ? Sprites.Mix(g, 0xFFFFFFFF, .2) : g); c.Rect(px, t.GroundY + 2 * s, s, s, h % 5 == 0 ? g : gd); if (dun == null && h % 9 == 0) c.Rect(px, t.GroundY - (bump + 1 + (int)(h / 9 % 2)) * s, s, 2 * s, mid);
-                _ = wallL | wallR; continue;
+                uint g = dun != null ? 0xFF585068 : a.Ground, gd = dun != null ? 0xFF302A40 : a.GroundDark;
+                int bump = dun != null ? 0 : (int)(Noise(w / 7.0, act + 50) * 2.4); c.Rect(px, t.GroundY - bump * s, pw, s, h % 4 == 0 ? mid : lit); c.Rect(px, t.GroundY + (1 - bump) * s, pw, (bump + 1) * s, h % 3 == 0 ? dark : mid);
+                c.Rect(px, t.GroundY + s, pw, s, h % 6 == 0 ? Sprites.Mix(g, 0xFFFFFFFF, .2) : g); c.Rect(px, t.GroundY + 2 * s, pw, s, h % 5 == 0 ? g : gd); if (dun == null && h % 9 == 0) c.Rect(px, t.GroundY - (bump + 1 + (int)(h / 9 % 2)) * s, pw, 2 * s, mid);
+                return;
             }
-            float drop = t.DropAt(x); if (float.IsNaN(drop) || drop > 9 * s / 3f) continue; int y = t.GroundY - (int)(t.H[x] * s) + (int)drop;
-            if (dun != null) { c.Rect(px, y, s, s, x % 7 == 0 ? dark : h % 5 == 0 ? lit : mid); if (x % 7 != 0) c.Rect(px, y + s, s, s, dark, .7); continue; }
+            float drop = t.DropAt(x); if (float.IsNaN(drop) || drop > 9 * s / 3f) return; int y = t.GroundY - (int)(t.H[x] * s) + (int)drop;
+            if (dun != null) { c.Rect(px, y, pw, s, w % 7 == 0 ? dark : h % 5 == 0 ? lit : mid); if (w % 7 != 0) c.Rect(px, y + s, pw, s, dark, .7); return; }
             // Bewuchs: läuft an den Rändern dünn aus, Halme stehen einzeln und hängen über die Kante
-            double thick = Noise(x / 11.0, act + 70) * 4.6 + Noise(x / 3.0, act + 90) * 1.6 - 1.7; if (thick < .35) continue; int down = Math.Min(4, (int)Math.Ceiling(thick * (.6 + (h & 255) / 255.0 * .6))), up = thick > 1 && h % 3 == 0 ? act is 0 or 6 ? 1 + (int)(h / 3 % 2) : 1 : 0;
-            for (int k = -up; k < down; k++) c.Rect(px, y + k * s, s, s, k < 0 || k == 0 && up == 0 ? lit : k == down - 1 && down > 1 ? dark : mid, k == down - 1 && down > 2 ? .85 : 1);
-        }
+            double thick = Noise(w / 11.0, act + 70) * 4.6 + Noise(w / 3.0, act + 90) * 1.6 - 1.7; if (thick < .35) return; int down = Math.Min(4, (int)Math.Ceiling(thick * (.6 + (h & 255) / 255.0 * .6))), up = thick > 1 && h % 3 == 0 ? act is 0 or 6 ? 1 + (int)(h / 3 % 2) : 1 : 0;
+            for (int k = -up; k < down; k++) c.Rect(px, y + k * s, pw, s, k < 0 || k == 0 && up == 0 ? lit : k == down - 1 && down > 1 ? dark : mid, k == down - 1 && down > 2 ? .85 : 1);
+        });
         if (dun != null) return;
-        for (int x = 12; x < n - 8; x += 11) if (HasProp(t, act, x, out int i, out int gy)) { var sp = Sprites.Prop(act, i); c.Sprite(sp, x * s - sp.W * s / 2, gy - (sp.H - 1) * s, s, Hash(x) % 5 < 2); }
+        foreach (var (w, px, i, gy) in Props(t, act, roll)) { var sp = Sprites.Prop(act, i); c.Sprite(sp, px - sp.W * s / 2, gy - (sp.H - 1) * s, s, Hash(w) % 5 < 2); }
     }
-    static bool HasProp(Terrain t, int act, int x, out int i, out int gy)
+    /// <summary>Was am Wegrand steht: Stelle in der Welt, Pixel auf der Leiste, Sorte und Höhe. In tiefen Lücken steht mehr. Über schmale Fugen gleitet es hinweg.</summary>
+    static System.Collections.Generic.IEnumerable<(int W, int Px, int Kind, int Y)> Props(Terrain t, int act, double roll)
     {
-        uint h = Hash(x * 7 + act * 131); i = (int)(h / 16 % 3); gy = t.GroundY - (int)(t.H[x] * t.Scale); bool low = t.H[x] <= .01f; if (h % (low ? 2u : 6u) != 0) return false; for (int k = -4; k <= 4; k++) if (Math.Abs(t.H[x + k] - t.H[x]) > .5f || t.DropAt(x + k) is float.NaN or > 2) return false; return true;
+        int s = t.Scale, n = t.H.Length, off = (int)Off(roll, 1, s);
+        for (int w = 12 + Math.Max(0, off / s / 11 - 3) * 11; w * s - off < (n + 14) * s; w += 11)
+        {
+            uint h = Hash(w * 7 + act * 131); int px = w * s - off, x = px / s; if (x < -14) continue; float top = 0; for (int k = -3; k <= 3; k++) top = Math.Max(top, t.At(x + k)); if (h % (top <= .01f ? 2u : 6u) == 0) yield return (w, px, (int)(h / 16 % 3), t.GroundY - (int)(top * s));
+        }
     }
     static double Fbm(double x, double y) => Sculpt.Noise(x, y) * .55 + Sculpt.Noise(x * 2.1, y * 2.1) * .3 + Sculpt.Noise(x * 4.3, y * 4.3) * .15;
     /// <summary>Farbe eines Berg-, Wald- oder Ruinenpunkts: Hänge zum Licht sind hell, nach unten liegt Dunst.</summary>
@@ -100,10 +124,10 @@ sealed class Landscape
         if (k < .7) c = Sprites.Mix(c, t.Rim, .6); if (!near) { if (act == 1 && k < h - 15 - rock * 9) c = Sprites.Mix(c, 0xFFF4FAFF, l > -.1 ? .88 : .5); if (act == 3 && h >= 25 && k < 2) c = 0xFFFF8A30; if (act == 3 && h > 18 && Math.Abs(rock) < .018) c = 0xFFFF6A20; if (act == 5 && h > 14 && (int)u % 5 is 2 && (int)k % 6 is 4 or 5 && k < h - 3 && Hash((int)u * 3 + (int)k / 6) % 3 == 0) c = 0xFFFFE08A; }
         return Sprites.Mix(c, Sprites.Mix(t.Far, t.Rim, .22), Math.Clamp((k - h * .45) / Math.Max(6, h), 0, 1) * (near ? .3 : .5));
     }
-    void Ridge(Canvas c, int act, bool near, double u, int px, int baseY, int floor, int s, double al, int barTop)
+    static int Ridge(int act, bool near, int u, uint[] o, int at, int deep)
     {
-        double F(double x) => near ? Near(act, x) + Sculpt.Noise(x * 1.7, 3) * .9 : Far(act, x) + (Sculpt.Noise(x * .9, 9) - .5) * 1.6; double h = F(u), slope = Math.Clamp(F(u + .8) - F(u - .8), -1.6, 1.6); int top = baseY - (int)h * s;
-for (int k = 0; top + k * s < floor; k++) c.Rect(px, top + k * s, s, Math.Min(s, floor - top - k * s), RidgeColor(act, near, u, k, h, slope, 1), al * (.75 + .25 * Math.Min(1, k / 6.0)) * (top + k * s < barTop ? _veil : 1));
+        double F(double x) => near ? Near(act, x) + Sculpt.Noise(x * 1.7, 3) * .9 : Far(act, x) + (Sculpt.Noise(x * .9, 9) - .5) * 1.6; double h = F(u), slope = Math.Clamp(F(u + .8) - F(u - .8), -1.6, 1.6);
+        for (int k = 0; k < Math.Min(Band.Rows, (int)h + deep); k++) o[at + k] = Canvas.Premul(RidgeColor(act, near, u, k, h, slope, 1), (near ? .9 : .62) * (.75 + .25 * Math.Min(1, k / 6.0))); return (int)h;
     }
     /// <summary>Behauene Mauer mit Fasen, Rissen, Pfeilern und dunklen Nischen. up = Höhe über dem Boden, dn = Abstand von oben</summary>
     static uint Stone(DungeonDef d, double u, double up, double dn, double joint = .3)
@@ -142,18 +166,18 @@ for (int k = 0; top + k * s < floor; k++) c.Rect(px, top + k * s, s, Math.Min(s,
         return o;
     }
     /// <summary>Bewegtes Licht: Fackeln, Kristalle, Lava, Fenster</summary>
-    public static void Lights(Canvas c, Terrain t, int act, DungeonDef? dun, int mode, double time)
+    public static void Lights(Canvas c, Terrain t, int act, DungeonDef? dun, int mode, double time, double roll = 0)
     {
         if (mode == 0) return; int s = t.Scale, n = t.H.Length, baseY = t.BarTop + 4;
         if (dun != null)
         {
-            if (mode == 2) for (int x = 3; x < n; x += 58) { int y = baseY - 14 * s, px = x * s; double f = Math.Sin(time * 11 + x) * .5 + Math.Sin(time * 7.3 + x * 2) * .5; c.Rect(px, y, s, 5 * s, 0xFF7A4A2A); c.Rect(px - s, y - 2 * s, 3 * s, 2 * s, 0xFFF08A3C); c.Rect(px, y - (f > 0 ? 4 : 3) * s, s, 3 * s, 0xFFFFE88A); c.Glow(px + s / 2, y - 2 * s, 16, 14, s, Sprites.Mix(0xFFFF9A40, dun.Color, .35), .4 + .07 * f); }
+            if (mode == 2) for (int wo = (int)Off(roll, WallPace, s), x = 3 + Math.Max(0, wo / s / 58 - 1) * 58; x * s - wo < (n + 10) * s; x += 58) { int y = baseY - 14 * s, px = x * s - wo; double f = Math.Sin(time * 11 + x) * .5 + Math.Sin(time * 7.3 + x * 2) * .5; c.Rect(px, y, s, 5 * s, 0xFF7A4A2A); c.Rect(px - s, y - 2 * s, 3 * s, 2 * s, 0xFFF08A3C); c.Rect(px, y - (f > 0 ? 4 : 3) * s, s, 3 * s, 0xFFFFE88A); c.Glow(px + s / 2, y - 2 * s, 16, 14, s, Sprites.Mix(0xFFFF9A40, dun.Color, .35), .4 + .07 * f); }
             return;
         }
-        for (int x = 12; x < n - 8; x += 11)
+        foreach (var (x, px, i, gy) in Props(t, act, roll))
         {
-            if (!HasProp(t, act, x, out int i, out int gy)) continue; var (col, r) = (act, i) switch { (1, 0) => (0xFF50C8FFu, 7), (2, 1) => (0xFFFFA040u, 9), (3, 1) => (0xFFFF6020u, 9), (5, 1) => (0xFFFF4050u, 5), (5, 2) => (0xFF60F0C0u, 5), (6, 0) => (0xFF50F0E0u, 8), (7, 0) => (0xFFFF70D0u, 7), (7, 1) => (0xFFB060FFu, 8), _ => (0u, 0) };
-            if (r > 0) c.Glow(x * s, gy - 4 * s, r, r, s, col, .28 + .08 * Math.Sin(time * (act == 2 ? 9 : 2.5) + x));
+            var (col, r) = (act, i) switch { (1, 0) => (0xFF50C8FFu, 7), (2, 1) => (0xFFFFA040u, 9), (3, 1) => (0xFFFF6020u, 9), (5, 1) => (0xFFFF4050u, 5), (5, 2) => (0xFF60F0C0u, 5), (6, 0) => (0xFF50F0E0u, 8), (7, 0) => (0xFFFF70D0u, 7), (7, 1) => (0xFFB060FFu, 8), _ => (0u, 0) };
+            if (r > 0) c.Glow(px, gy - 4 * s, r, r, s, col, .28 + .08 * Math.Sin(time * (act == 2 ? 9 : 2.5) + x));
         }
     }
 }

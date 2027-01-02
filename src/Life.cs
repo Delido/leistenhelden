@@ -14,7 +14,7 @@ readonly record struct Rig(double Drop, double Lean, double Head, double Nod, do
 static class Life
 {
     /// <summary>Ab hier liegen die Bilder: 16 für die Geste, 8 für Laufen mit erhobener Waffe, 4 fürs Zurückzucken</summary>
-    public const int Gesture = 120, Cheer = 140, Flinch = 150; public const double GestureTime = 2.6, CheerTime = 1.1, FlinchTime = .26;
+    public const int Gesture = 120, Cheer = 140, Flinch = 150, Run = 160, RunCheer = 170, Fly = 180; public const double GestureTime = 2.6, CheerTime = 1.1, FlinchTime = .26;
     /// <summary>Ruhe je Klasse: wie tief der Atem geht und wie weit die Waffe mitgeht</summary>
     static readonly (double Bob, double Deg)[] Rest = [(.8, 1.5), (.7, 2), (.6, 1.5), (.6, 1.5), (.9, 3), (1.1, 2.5), (.7, 2), (.8, 2.5), (.6, 1.5)];
     /// <summary>Bilder je Sekunde beim Atmen: ein Atemzug dauert gut drei Sekunden, im Kampf knapp zwei</summary>
@@ -27,19 +27,31 @@ static class Life
     ];
     public static (double Stride, double Lift, double Arm) Walk(int cls) => (Gait[cls].Stride, Gait[cls].Lift, Gait[cls].Arm);
     /// <summary>So lange steht ein Fuß am Boden, als Anteil eines Doppelschritts</summary>
-    const double Stand = .6;
+    const double Stand = .6, Push = .42, Leap = .25;   // beim Rennen kürzer, dazwischen sind beide Füße in der Luft
     /// <summary>Bilder je Pixel Weg. Genau so viel, dass der stehende Fuß am Boden haftet.</summary>
-    public static double Rate(int cls) => 8 * Stand / (2 * Gait[cls].Stride);
+    public static double Rate(int cls, int mode = 0) => 8 * (mode == 2 ? Leap : mode == 1 ? Push : Stand) / (2 * Gait[cls].Stride);
     /// <summary>Ein Fuß im Schritt: aufsetzen, stehen, über die Zehen abrollen, nach vorne schwingen. u = 0 beim Aufsetzen, Tilt über 0 hebt die Ferse, unter 0 die Zehen</summary>
-    public static (double X, double Up, double Tilt) Foot(int cls, double u)
+    public static (double X, double Up, double Tilt) Foot(int cls, double u, int mode = 0)
     {
         var g = Gait[cls]; u -= Math.Floor(u); double Ease(double v) { v = Math.Clamp(v, 0, 1); return v * v * (3 - 2 * v); }
+        if (mode > 0)
+        {
+            double on = mode == 2 ? Leap : Push, high = mode == 2 ? 2.8 * Air(u) : 0; if (u < on) return (g.Stride * (1 - 2 * u / on), 0, u < .06 ? -.15 * (1 - u / .06) : .8 * Ease((u - on / 2) / (on / 2)));
+            double f = (u - on) / (1 - on); return ((g.Stride + (mode == 2 ? 2 * Math.Sin(Math.PI * f) : 0)) * (2 * Ease(f) - 1), high + (1.6 + g.Lift * 1.5) * Math.Sin(Math.PI * Math.Pow(f, .75)), .8 + .5 * Math.Sin(Math.PI * Math.Min(1, f * 1.6)) - .95 * Ease(f * 1.1));   // Ferse hoch, dann das Knie nach vorne
+        }
         if (u < Stand) return (g.Stride * (1 - 2 * u / Stand), 0, u < .1 ? -.28 * (1 - u / .1) : .62 * Ease((u - .36) / (Stand - .36)));
         double s = (u - Stand) / (1 - Stand); return (g.Stride * (2 * Ease(s) - 1), g.Lift * Math.Sin(Math.PI * s), .62 - .9 * Ease(s * 1.15));
     }
     static double Home(int cls) => cls == 1 ? 0 : cls is 2 or 3 or 6 or 8 ? -14 : -6;
     static Rig Still(int cls) => new(0, 0, 0, 0, Home(cls), cls == 1 ? 3.5 : 3, cls == 1 ? 3.2 : 6.2, 0, 0, 0, 0, false);
-    public static bool Walks(int frame) => frame is >= 8 and < 16 or >= Cheer and < Cheer + 8;
+    public static bool Walks(int frame) => Step(frame) >= 0;
+    /// <summary>Schritt 0 bis 7 in einem der vier Läufe: gehen, jubelnd gehen, rennen, jubelnd rennen. Sonst -1</summary>
+    public static int Step(int f) => f is >= 8 and < 16 ? f - 8 : f is >= Cheer and < Cheer + 8 ? f - Cheer : f is >= Run and < Run + 8 ? f - Run : f is >= RunCheer and < RunCheer + 8 ? f - RunCheer : f is >= Fly and < Fly + 8 ? f - Fly : -1;
+    public static bool Joys(int f) => f is >= Cheer and < Cheer + 8 or >= RunCheer and < RunCheer + 8; public static bool Runs(int f) => f is >= Run and < Fly + 8;
+    /// <summary>0 gehen, 1 rennen, 2 in weiten Sätzen fliegen</summary>
+    public static int Mode(int f) => f >= Fly && f < Fly + 8 ? 2 : Runs(f) ? 1 : 0;
+    /// <summary>Wie weit in der Luft, 0 bis 1, zwischen zwei Sätzen</summary>
+    public static double Air(double u) { u = (u - Math.Floor(u)) % .5; return u < Leap ? 0 : Math.Sin(Math.PI * (u - Leap) / (.5 - Leap)); }
 
     public static Rig Of(int cls, int frame, double part)
     {
@@ -50,9 +62,10 @@ static class Life
         }
         if (Walks(frame))
         {
-            var g = Gait[cls]; bool joy = frame >= Cheer; double a = ((joy ? frame - Cheer : frame - 8) + part) * Math.PI / 4, hop = .5 - .5 * Math.Cos(2 * a);
+            var g = Gait[cls]; bool joy = Joys(frame); double a = (Step(frame) + part) * Math.PI / 4, hop = .5 - .5 * Math.Cos(2 * a);
             double to = -Math.Cos(a); var w = new Rig(-g.Bob * hop * (joy ? 1.3 : 1), g.Lean, .4, .25 * hop, g.Deg + g.Swing * to, g.X + to * g.Arm * .5, g.Y - .3 * to, 0, 0, 0, 0, false);   // Arme pendeln hin und her, sie kreisen nicht
-            return !joy ? w : w with { Lean = 0, Deg = (cls == 1 ? 25 : 42) + 9 * Math.Sin(2 * a), X = 3.4, Y = (cls switch { 1 => -6, 0 or 4 or 7 => -4.6, _ => -7 }) - hop, Bx = cls is 0 or 1 ? 0 : -1, By = cls is 0 or 1 ? 0 : -12 - hop };
+            if (Runs(frame)) { bool fly = Mode(frame) == 2; double air = fly ? Air(a / Math.Tau) : .5 + .5 * Math.Cos(2 * (a - .46 * Math.Tau)); w = w with { Drop = fly ? .8 - 3.8 * air : .5 - 1.9 * air, Lean = g.Lean * .6 + (fly ? 3.6 : 2.6), Head = .9, Nod = .3 * (1 - air), Deg = w.Deg + g.Swing * to - 5, X = g.X + to * g.Arm * .8, Y = w.Y - 1, By = cls == 0 ? -1 : -2.2 }; hop = air; }
+            return !joy ? w : w with { Lean = Runs(frame) ? 1.6 : 0, Deg = (cls == 1 ? 25 : 42) + 9 * Math.Sin(2 * a), X = 3.4, Y = (cls switch { 1 => -6, 0 or 4 or 7 => -4.6, _ => -7 }) - hop, Bx = cls is 0 or 1 ? 0 : -1, By = cls is 0 or 1 ? 0 : -12 - hop };
         }
         {
             // Ruhiges Atmen: Alles hebt und senkt sich gemeinsam. Zeitversetztes Wiegen sähe aus, als kreisten die Figuren.

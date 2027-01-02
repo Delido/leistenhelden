@@ -59,7 +59,7 @@ sealed partial class Panel
         p.Children.Add(T("Stufen", 15, null, true, 10)); var row = new UniformGrid { Columns = 5, Margin = new Thickness(0, 5, 0, 0) }; for (int s = 0; s < 10; s++)
         {
             int g = _diff * 80 + a * 10 + s; bool boss = s is 4 or 9; var b = Btn(Game.IsGate(g) ? "Hürde" : boss ? $"Boss {s + 1}" : $"{s + 1}", () => Do(() => G.GoTo(g)), S.Stage == g, g <= S.MaxStage, 10); b.Height = 46; b.Margin = new Thickness(0, 0, 6, 6); b.Padding = new Thickness(2, 0, 2, 2); if (S.Stage != g && g <= S.MaxStage && boss) b.Background = Shade(0xFF9A3440);
-            b.ToolTip = $"Empfohlene Kampfkraft: {Fmt.N(Strength.Need(g))}" + (boss && seen ? "\n" + BossMoves.Tip(s == 4 ? act.MidBoss : act.Boss) : ""); ToolTipService.SetShowOnDisabled(b, true); AutomationProperties.SetName(b, $"Stufe {a + 1}-{s + 1}"); row.Children.Add(b);
+            b.ToolTip = $"Empfohlene Kampfkraft: {Fmt.N(Strength.Need(g))}" + (Game.Sprint(own, Strength.Need(g)) is > .05 and var rush ? $"\nIhr seid weit überlegen und lauft hier {rush * 100:0} % schneller" : "") + (boss && seen ? "\n" + BossMoves.Tip(s == 4 ? act.MidBoss : act.Boss) : ""); ToolTipService.SetShowOnDisabled(b, true); AutomationProperties.SetName(b, $"Stufe {a + 1}-{s + 1}"); row.Children.Add(b);
         }
         p.Children.Add(row); if (seen)
         {

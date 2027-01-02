@@ -52,7 +52,7 @@ static class Chibi
         new("Mondwächter", Robe, "Moon", [0xFFA8B8FF, 0xFF6078D0, 0xFF3C4A98, 0xFF242C60], [0xFFF0F4FF, 0xFFB0B8E0, 0xFF6870A8], [0xFFF8F8FF, 0xFFA8B8F0], [0xFFF0F4FF, 0xFFA0B0F0], 0xFFB8D8FF, []),
     ];
     /// <summary>Oberkante des Ausschnitts, der das Gesicht zeigt</summary>
-    public static int FaceTop(int cls, int skin) => Oy - 8;
+    public static int FaceTop(int cls, int skin) => Oy - 5;
     public static string LookName(int cls, int path) => Looks[cls * 2 + path - 1].Name;
     static uint Deep(uint c, double t = .5) => Sprites.Mix(c, 0xFF140C20, t);
     static readonly uint[] SkinTone = [0xFFFFE2BE, 0xFFF6BE92, 0xFFC98560, 0xFF8A5040], Hide = [0xFFC08A5C, 0xFF8A5638, 0xFF583424, 0xFF341E1A];

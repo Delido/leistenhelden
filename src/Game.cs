@@ -13,8 +13,8 @@ sealed class Unit
     public int Affix = -1; public bool Summoned, Raging, Goblin, Struck;
     public bool Giant, Limb; public bool Hero, Boss, Elite, Ghost; public int Cls; public HeroSave? Save; public MonsterDef? Mob; public HeroStats St = new(); public string Name = "";
     public float X, Y, Vy; public double Hp, MaxHp, Atk, Def, Cd, Speed = 1; public float Range = 14;
-    public double[] SkillCd = new double[4]; public double Stun, Poison, PoisonLeft, Flash, Swing, Spawn, Walk, Dying, Fell; public bool Moving; public float OldX = float.NaN, OldY; public double OldWalk;
-    public int Act = -1; public double ActT, ActMax = 1; public float ActX; public double Big, Veil; public MoveDef? Casting; public double CastLeft, CastMax, NextMove = 3.5, Shield, ShieldMax, ShieldLeft; public int MoveIdx; public List<Unit> Targets = [];   // Boss-Fähigkeiten
+    public double[] SkillCd = new double[4]; public double Stun, Poison, PoisonLeft, Flash, Swing, Spawn, Walk, Dying, Fell, Rush; public bool Moving, Fast, Fly; public float OldX = float.NaN, OldY; public double OldWalk;
+    public float Near = -99; public int Act = -1; public double ActT, ActMax = 1; public float ActX; public double Big, Veil; public MoveDef? Casting; public double CastLeft, CastMax, NextMove = 3.5, Shield, ShieldMax, ShieldLeft; public int MoveIdx; public List<Unit> Targets = [];   // Boss-Fähigkeiten
     public Hold Hold; public double HoldFree, Burn, BurnLeft, Mark, Ward, WardMax, WardLeft; public Unit? BurnBy; public uint BurnColor;   // Zustände der Helden
     public bool Alive => Hp > 0 && Dying <= 0;
     /// <summary>Schlagbewegung, reine Anzeige: ein laufender Schlag wird erst zu Ende gezeigt, statt bei jeder Fähigkeit neu anzusetzen</summary>
@@ -38,7 +38,7 @@ enum Vfx { Slash, Impact, Ring, Explosion, Ice, Bolt, Pillar, Arrows, Crack, Whi
 sealed class Effect { public Vfx Kind; public float X, Y, X2, Y2, Size = 20; public double Life, Max; public uint Color; public int Seed, Dir = 1; public double T => 1 - Life / Max; }
 sealed class Particle { public bool Coin, Lit; public float X, Y, Vx, Vy, G = 90; public double Life, Max; public uint Color; public int Size = 1; }
 sealed class Floater { public float X, Y; public string Text = ""; public uint Color; public double Life = 1; public int Size = 1; public Unit? On; public double Sum; }
-sealed class Drop { public float X, Y, Vy; public Item? Item; public bool Chest; public int Mat = -1; public double Life; public int Quality; }
+sealed class Drop { public float X, Y, Vy; public Item? Item; public bool Chest; public bool Kept; public double Fly; public float FromX, FromY; public int Mat = -1; public double Life; public int Quality; }
 
 enum Room { Kampf, Elite, Schatz, Schrein, Falle, Quelle, Boss }
 /// <summary>Ein laufender Dungeon- oder Turmbesuch</summary>
@@ -60,7 +60,6 @@ sealed partial class Game
     double _goldAcc, _xpAcc, _rateT, _pulseT;
 
     public Game(Save s, int? seed = null) { S = s; if (s.KeyEscrow > 0) { s.Keys += s.KeyEscrow; s.KeyEscrow = 0; } R = seed is { } x ? new Random(x) : new Random(); StartStage(); }
-    public float EncAt(int i) => Run?.World != null ? T.W * .3f : T.W * (.10f + .75f * i / (Encounters - 1));
     public void Changed() { Rev++; foreach (var h in Heroes) Recalc(h); }
     void Play(Sfx s) { if (Visual || s == Sfx.Focus) Sound?.Invoke(s); }
     void Say(string m, uint c) { if (Visual) Toast?.Invoke(m, c); }
@@ -75,13 +74,13 @@ sealed partial class Game
         Heroes.Clear(); Mobs.Clear(); Shots.Clear(); Entrance = null; ClearTree(); CountStage(); _revived = false; S.MaxStage = Math.Max(S.MaxStage, S.Stage); S.BestStage = Math.Max(S.BestStage, S.MaxStage);
         S.Party = S.Party.Where(c => Data.Classes[c].UnlockStage <= S.BestStage).Distinct().Take(Data.PartySlots(S.BestStage)).ToList();
         foreach (int c in Bench.OrderBy(c => TripOf(c) != null).ToList()) if (S.Party.Count < Data.PartySlots(S.BestStage)) S.Party.Add(c); S.Trips.RemoveAll(t => S.Party.Contains(t.Cls) && !Back(t));   // wer gebraucht wird, kommt sofort heim
-        Lead = 14; int i = 0;
+        Lead = 16; int i = 0;
         foreach (var sv in Run?.Team ?? S.Party.Select(c => S.Heroes[c]).ToList())
         {
-            int c = sv.Cls; var h = new Unit { Hero = true, Cls = c, Save = sv, Range = Data.Classes[c].Range, X = Lead - Gap * i, Name = Data.Classes[c].Name, Spawn = .4 + i * .15 };
+            int c = sv.Cls; var h = new Unit { Hero = true, Cls = c, Save = sv, Range = Data.Classes[c].Range, X = Lead, Name = Data.Classes[c].Name, Spawn = .4 + i * .15 };
             Recalc(h); h.Hp = h.MaxHp * (hpOf != null && hpOf.TryGetValue(c, out double hf) ? hf : 1); h.Y = T.At(h.X); Heroes.Add(h); i++;
         }
-        Pet = null; SyncPet(); Encounter = 0; Phase = Phase.Walk; PhaseT = 0; BuffAtk = BuffDef = BuffSpeed = TeamSlow = 0; _starRevived = _phoenix = _watched = _cheer = false; ResetEvents(); TellBonds(); Rev++;
+        Pet = null; SyncPet(); Encounter = 0; Phase = Phase.Walk; PhaseT = 0; BuffAtk = BuffDef = BuffSpeed = TeamSlow = 0; _starRevived = _phoenix = _watched = _cheer = false; ResetEvents(); TellBonds(); Rev++; if (Run == null) _ahead = Sprint(Strength.Of(S), Strength.Need(S.Stage)); StartRoll();
     }
     void SyncPet() { if (S.Pet < 0) Pet = null; else if (Pet?.Cls != S.Pet) { float x = Heroes[^1].X - 18; Pet = new Unit { Hero = true, Cls = S.Pet, X = x, Y = T.At(x) }; } }
     public void ChoosePet(int p) { if (p >= 0 && S.Pets[p] == 0) return; S.Pet = p; SyncPet(); Changed(); }
@@ -107,53 +106,60 @@ sealed partial class Game
             case Phase.Fight: FightPhase(dt); break;
             case Phase.Portal:
                 if (PhaseT < 0) { Cheer(dt); break; }
-                foreach (var h in Heroes) { MoveTo(h, T.W - 12, 42, dt); if (h.X > T.W - 18) h.Ghost = true; }
-                if (PhaseT > 2.2) NextStage(); break;
+                Depart(dt); break;
             case Phase.Dead: Retreat(dt); if (PhaseT > 3) { EndRun(); StartStage(); } break;
         }
-        foreach (var u in Heroes) Physics(u, dt);
+        Follow(dt); foreach (var u in Heroes) Physics(u, dt);
         foreach (var u in Mobs) Physics(u, dt);
-        if (Pet != null) { Pet.Ghost = Heroes.All(h => h.Ghost); MoveTo(Pet, Heroes.Where(h => h.Alive).Select(h => h.X).DefaultIfEmpty(Heroes[^1].X).Min() - 18, 44, dt); Physics(Pet, dt); }
+        if (Pet != null) { Pet.Ghost = _emerge || Heroes.All(h => h.Ghost); if (_emerge) { Pet.X = Entry; Pet.Y = T.At(Entry); } else MoveTo(Pet, Heroes.Where(h => h.Alive).Select(h => h.X).DefaultIfEmpty(Heroes[^1].X).Min() - 18, Math.Max(44, March * 1.2f), dt); Physics(Pet, dt); }
         for (int i = Mobs.Count - 1; i >= 0; i--) if (Mobs[i].Dying > 0 && (Mobs[i].Dying -= dt) <= 0) Mobs.RemoveAt(i);
         StepShots(dt); StepDrops(dt);
         if (Visual) StepFx(dt); else { Fx.Clear(); Texts.Clear(); Vfxs.Clear(); }
     }
     IEnumerable<Unit> Everyone() => Pet == null ? Heroes.Concat(Mobs) : Heroes.Concat(Mobs).Append(Pet);
     /// <summary>Vor jedem Rechenschritt: Stellen merken, damit dazwischen weich gezeichnet werden kann</summary>
-    public void Mark() { foreach (var u in Everyone()) { u.OldX = u.X; u.OldY = u.Y; u.OldWalk = u.Walk; } foreach (var q in Shots) { q.OldX = q.X; q.OldY = q.Y; } }
+    public void Mark() { OldScroll = Scroll; foreach (var u in Everyone()) { u.OldX = u.X; u.OldY = u.Y; u.OldWalk = u.Walk; } foreach (var q in Shots) { q.OldX = q.X; q.OldY = q.Y; } }
     /// <summary>Zeichnet zwischen zwei Rechenschritten; part = 0 beim vorigen, 1 beim letzten. Die Figuren stehen danach wieder an ihrer echten Stelle.</summary>
     public void Between(double part, Action draw)
     {
-        var all = Everyone().Select(u => (u, u.X, u.Y)).ToList(); foreach (var (u, x, y) in all) if (Math.Abs(x - u.OldX) < 8 && Math.Abs(y - u.OldY) < 14) { u.X = u.OldX + (x - u.OldX) * (float)part; u.Y = u.OldY + (y - u.OldY) * (float)part; }
-        try { draw(); } finally { foreach (var (u, x, y) in all) { u.X = x; u.Y = y; } }
+        var all = Everyone().Select(u => (u, u.X, u.Y)).ToList(); foreach (var (u, x, y) in all) if (Math.Abs(x - u.OldX) < 12 && Math.Abs(y - u.OldY) < 14) { u.X = u.OldX + (x - u.OldX) * (float)part; u.Y = u.OldY + (y - u.OldY) * (float)part; }
+        double at = Scroll; float back = (float)((1 - part) * Math.Clamp(Scroll - OldScroll, 0, 12)); var kept = back > 0 ? Places() : null; Scroll -= back; if (back > 0) Shove(-back);
+        try { draw(); } finally { Scroll = at; if (kept != null) Restore(kept); foreach (var (u, x, y) in all) { u.X = x; u.Y = y; } }
     }
     public bool Busy => Phase is Phase.Walk or Phase.Portal || Everyone().Any(u => u.Walk > 0 || u.Swing > 0 || u.Vy != 0) || Drops.Count > 0;
     void Physics(Unit u, double dt)
     {
-        u.Flash = Math.Max(0, u.Flash - dt * 6); u.Swing = Math.Max(0, u.Swing - dt); if (u.Act >= 0 && (u.ActT += dt) >= u.ActMax) u.Act = -1; u.Spawn = Math.Max(0, u.Spawn - dt); if (!u.Moving) u.Walk = 0; else if (!u.Hero) u.Walk += dt * 9;
+        u.Flash = Math.Max(0, u.Flash - dt * 6); u.Swing = Math.Max(0, u.Swing - dt); if (u.Act >= 0 && (u.ActT += dt) >= u.ActMax) u.Act = -1; u.Spawn = Math.Max(0, u.Spawn - dt); if (!u.Moving) { u.Walk = u.Rush = 0; u.Fast = u.Fly = false; } else if (!u.Hero) u.Walk += dt * 9;
         float g = T.At(u.X);
-        if (u.Hero && u.Moving || !u.Hero && u.Moving) { float a = T.At(u.X + (u.Hero ? 7 : -7)); if (a > u.Y + 2 && u.Vy <= 0 && u.Y <= g + .5f) u.Vy = MathF.Sqrt(2 * 330 * (a - u.Y + 5)); }
+        if (u.Moving && !(u.Hero && (Phase is Phase.Walk or Phase.Portal) && u.X <= u.Near + .01f)) { float a = T.At(u.X + (u.Hero ? 7 : -7)); if (a > u.Y + 2 && u.Vy <= 0 && u.Y <= g + .5f) u.Vy = MathF.Sqrt(2 * 330 * (a - u.Y + 5)); }
         u.Vy -= 330 * (float)dt; u.Y += u.Vy * (float)dt;
         if (u.Y <= g) { u.Y = u.Vy > 0 ? u.Y : (g - u.Y > 3 ? Math.Min(g, u.Y + 160 * (float)dt) : g); if (u.Vy < 0) u.Vy = 0; }
-        u.Moving = false;
+        u.Moving = false; u.Near = u.X;
     }
     void MoveTo(Unit u, float x, float speed, double dt)
     {
         // Wer schon läuft, läuft bis ans Ziel. Sonst blieben die Helden hinter dem langsamen Anführer in jedem zweiten Schritt stehen.
         float d = x - u.X; if (Math.Abs(d) < (u.Walk > 0 ? .05f : 1.2f)) return; float step = Math.Min(Math.Abs(d), speed * (float)dt);
-        u.X += Math.Sign(d) * step; u.Moving = true; if (u.Hero) u.Walk += Math.Min(step * (Heroes.Contains(u) ? Life.Rate(u.Cls) : .5), dt * 22);   // passend zur Schrittweite, dann rutschen die Füße nicht
+        u.X += Math.Sign(d) * step; u.Moving = true; if (u.Hero) u.Walk += Math.Min(step * (Heroes.Contains(u) ? Life.Rate(u.Cls, u.Fly ? 2 : u.Fast ? 1 : 0) : .5), dt * 22);
+        if (u.Hero) { double v = step / Math.Max(dt, 1e-6); u.Rush = u.Rush <= 0 ? v : u.Rush + (v - u.Rush) * Math.Min(1, dt * 5); u.Fast = u.Rush > (u.Fast ? 34 : 37); u.Fly = u.Rush > (u.Fly ? 68 : 74); }   // passend zur Schrittweite, dann rutschen die Füße nicht
     }
+    /// <summary>Pixel je Sekunde zu Beginn des Spiels</summary>
+    const float Stroll = 23; double _ahead;
+    /// <summary>So viel schneller läuft eine weit überlegene Gruppe durch eine leichte Stufe, höchstens 60 %</summary>
+    public static double Sprint(double own, double need) => Math.Clamp((own / Math.Max(1, need) - 2) / 4, 0, 1) * .6;
+    /// <summary>Lauftempo: Freischaltungen, 1 % je Level der Gruppe und der Vorsprung auf leichten Stufen</summary>
+    public double Pace => 1 + (S.Has("march1") ? .25 : 0) + (S.Has("march2") ? .25 : 0) + LevelPace(S) + (Run == null ? _ahead : 0);
+    public static double LevelPace(Save s) => s.Party.Count == 0 ? 0 : Math.Min(150, s.Party.Average(c => s.Heroes[c].Level)) * .01;
     void WalkPhase(double dt)
     {
-        ClearBossEffects(); ClearTree(); float next = EncAt(Math.Min(Encounter, Encounters - 1));
-        if (_pause > 0) _pause -= dt; else Lead = Math.Min(next, Lead + 23 * (float)dt * (1 + (S.Has("march1") ? .25f : 0) + (S.Has("march2") ? .25f : 0)));
+        ClearBossEffects(); ClearTree(); if (_pause > 0) _pause -= dt; else Lead = Math.Min(Math.Max(Lead, _goal), Lead + March * (float)dt); Scout();
         for (int i = 0; i < Heroes.Count; i++)
         {
-            var h = Heroes[i]; h.Ghost = false; h.Hp = Math.Min(h.MaxHp, Math.Max(h.Hp, h.MaxHp * .3) + h.MaxHp * (Run != null ? .015 : .05) * dt);
+            var h = Heroes[i]; h.Ghost = Inside(h, i); h.Hp = Math.Min(h.MaxHp, Math.Max(h.Hp, h.MaxHp * .3) + h.MaxHp * (Run != null ? .015 : .05) * dt);
             for (int k = 0; k < 4; k++) h.SkillCd[k] = Math.Max(0, h.SkillCd[k] - dt);
-            MoveTo(h, Camping(i) ?? Lead - Gap * i, 58, dt);
+            if (!h.Ghost) MoveTo(h, Camping(i) ?? Lead - Gap * i, Math.Max(58, March * 1.3f), dt);
         }
-        if (Lead >= next - .1f && _pause <= 0) { if (Run == null) SpawnWave(); else EnterRoom(Run.Rooms[Encounter]); }
+        if (Lead >= _goal - .1f && _pause <= 0) { if (Run == null) SpawnWave(); else EnterRoom(Run.Rooms[Encounter]); }
     }
     // ---------- Dungeons ----------
     public string? CannotEnter(int id) => S.BestStage < Data.Dungeons[id].Unlock ? $"Ab Stufe {Data.StageName(Data.Dungeons[id].Unlock)}" : Run != null ? "Ein Dungeon läuft bereits" : S.Keys <= 0 ? "Kein Schlüssel" : null;
@@ -177,7 +183,7 @@ sealed partial class Game
     void EnterRoom(Room room)
     {
         if (room is Room.Kampf or Room.Elite or Room.Boss) { SpawnWave(); return; }
-        float x = Lead + 14, y = T.At(Lead + 14); _pause = 1.3; Encounter++;
+        float x = Lead + 14, y = T.At(Lead + 14); _pause = 1.3; Onward();
         switch (room)
         {
             case Room.Schatz: Drops.Add(new Drop { Chest = true, X = x, Y = y + 14, Vy = 60, Life = 25, Quality = 2 }); Add(Vfx.Pillar, x, y, 0xFFFFD75E, .9, 7); break;
@@ -256,8 +262,13 @@ sealed partial class Game
 
     void SpawnWave()
     {
-        foreach (var h in Heroes) h.Cap = 0; if (Run?.World != null) { SpawnGiant(); Phase = Phase.Fight; PhaseT = 0; _fightT = _limit = 0; StarStart(); GemStart(); return; }
-        if (SpawnGoblin()) return; int g = Lvl; var act = Data.Acts[Act]; int st = Run != null ? 8 : g % 10; bool bossWave = Encounter == Encounters - 1 || Law == Law.Bosses; var room = Run?.Rooms[Encounter];
+        foreach (var h in Heroes) { h.Cap = 0; h.Ghost = false; } if (_emerge) { _emerge = false; _shutT = Time; } if (Run?.World != null) SpawnGiant(); else if (!_mustered) { if (SpawnGoblin()) return; Muster(); }
+        _mustered = false; Phase = Phase.Fight; PhaseT = 0; _fightT = _limit = 0; StarStart(); GemStart();
+    }
+    /// <summary>Die Gegner der nächsten Welle aufstellen</summary>
+    void Muster()
+    {
+        int g = Lvl; var act = Data.Acts[Act]; int st = Run != null ? 8 : g % 10; bool bossWave = Encounter == Encounters - 1 || Law == Law.Bosses; var room = Run?.Rooms[Encounter];
         var gates = T.Gates.Where(q => q.X > Lead + 34 && q.X < Lead + 190 && q.X < T.W - 16).OrderBy(_ => R.Next()).ToList();
         int pool = Math.Min(act.Mobs.Length, 5 + st);
         if (bossWave)
@@ -275,7 +286,6 @@ sealed partial class Game
                 AddMob(act.Mobs[R.Next(pool)], gate != null ? gate.X + (i / Math.Max(1, gates.Count)) * 9 : Math.Min(T.W - 12, Lead + 85 + i * 23), false, room == Room.Elite && i == 0 || R.NextDouble() < (Pulse.Hot ? .16 : .07), gate?.Name ?? "");
             }
         }
-        Phase = Phase.Fight; PhaseT = 0; _fightT = _limit = 0; StarStart(); GemStart();
     }
     /// <summary>Wachstum der Gegner. Ihr Leben folgt dieser Kurve ganz, ihr Schaden nur bis Akt 3: Danach steigt er etwa so schnell wie das Leben der Helden.</summary>
     public static double MobPower(int lv) => lv <= Bend ? Young(lv) : Young(Bend) * Later(lv, Tune.Far);
@@ -313,7 +323,7 @@ sealed partial class Game
             for (int k = 0; k < 4; k++) h.SkillCd[k] = Math.Max(0, h.SkillCd[k] - dt * (1 + h.St.Cdr / 100) * (Law == Law.Magic ? 2 : 1));
             var t = Nearest(foes, h.X); if (t == null) continue;
             float d = Math.Abs(t.X - h.X), reach = (h.Range < 40 ? h.Range + 6 + 15 * team.TakeWhile(o => o != h).Count(o => o.Range < 40) : 74 + 16 * team.TakeWhile(o => o != h).Count(o => o.Range >= 40)) + (t.Giant ? 26 : t.Boss ? 10 : 0);
-            if (d > reach) { MoveTo(h, t.X - Math.Sign(t.X - h.X) * reach * .95f, 40, dt); }
+            if (d > reach) { MoveTo(h, t.X - Math.Sign(t.X - h.X) * reach * .95f, Math.Max(40, PhaseT < .6 ? March : Stroll * (float)Pace), dt); }
             if (d <= reach + 6) TrySkills(h, t, foes, team);
             if ((h.Cd -= dt * h.St.Speed * haste) <= 0 && d <= reach + 2) { h.Cd = 1; Swing(h, t); if (h.St.Powers.Contains(4) && R.NextDouble() < .25) h.Cd = .12; }
         }
@@ -432,9 +442,9 @@ sealed partial class Game
     }
     void EndWave()
     {
-        EndBoss(true);         Phase = Phase.Walk; PhaseT = 0; Lead = Math.Max(Lead, Heroes.Where(h => h.Alive).Select(h => h.X).DefaultIfEmpty(Lead).Max()); Encounter++;
+        EndBoss(true);         Phase = Phase.Walk; PhaseT = 0; Lead = Math.Max(Lead, Heroes.Where(h => h.Alive).Select(h => h.X).DefaultIfEmpty(Lead).Max()); Onward();
         if (Encounter >= Encounters) { Phase = Phase.Portal; if (_cheer) PhaseT = -CheerTime; foreach (var d in Drops) if (d.Chest) d.Life = Math.Min(d.Life, 9); }
-        else { Lead = Math.Min(Lead, EncAt(Encounter) - 5); MaybeEvent(); }
+        else { Lead = Math.Min(Lead, _goal - 5); MaybeEvent(); }
     }
     void NextStage()
     {
@@ -611,7 +621,7 @@ sealed partial class Game
     {
         if (!Drops.Remove(d)) return; if (byHand) { S.ChestsClicked++; Play(Sfx.Chest); } double g = 25 * Data.Scale(Lvl) * d.Quality * (byHand ? 2 : 1); AddGold(g);
         S.Dust += 3 * d.Quality * (1 + Lvl * .1) * (byHand ? 2 : 1); Burst(d.X, d.Y + 5, 0xFFFFD75E, 26); Add(Vfx.Pillar, d.X, d.Y, 0xFFFFD75E, .7, 6); Texts.Add(new Floater { X = d.X, Y = d.Y + 14, Text = "+" + Fmt.N(g), Color = 0xFFFFD75E, Size = 2 });
-        if (byHand || byPet || R.NextDouble() < .4) DropItem(d.X, d.Y, RollItem(Lvl, byHand ? 2 : 1.3, 0));
+        if (byHand || byPet || R.NextDouble() < .4) DropItem(d.X, d.Y, RollItem(Lvl, byHand ? 2 : 1.3, 0)); if (d.Kept && Drops.LastOrDefault() is { Item: not null, Kept: false } got && got.X == d.X) { got.Kept = true; got.Fly = 2; got.Y = d.Y + 14; }   // die Beute bleibt über der Pille stehen, statt mit der Welt wegzuziehen
     }
     void CheckAchievements() { foreach (var a in Data.Achievements) if (!S.Achieved.Contains(a.Id) && a.Value(S) >= a.Goal) { S.Achieved.Add(a.Id); S.Fame += .5; Say("Erfolg: " + a.Name, 0xFFFFE27A); Changed(); } }
 
@@ -630,7 +640,7 @@ sealed partial class Game
     {
         for (int i = Drops.Count - 1; i >= 0; i--)
         {
-            var d = Drops[i]; d.Vy -= 300 * (float)dt; d.Y += d.Vy * (float)dt; float g = T.At(d.X); if (d.Y < g) { d.Y = g; d.Vy = d.Vy < -40 ? -d.Vy * .35f : 0; }
+            var d = Drops[i]; float g = T.At(d.X); if (!Keep(d, dt)) { d.Vy -= 300 * (float)dt; d.Y += d.Vy * (float)dt; } if (!d.Kept && d.Y < g) { d.Y = g; d.Vy = d.Vy < -40 ? -d.Vy * .35f : 0; }
             if (d.Chest && Pet != null && d.Life < 17) { OpenChest(d, false, true); continue; }
             if ((d.Life -= dt) > 0) continue; if (d.Chest) OpenChest(d, false); else { Drops.RemoveAt(i); if (d.Item != null) Receive(d.Item); }
         }

@@ -15,13 +15,13 @@ sealed class Clay
     public const int W = 180, H = 162; public readonly int Wd, Hd; public readonly uint[] Px; public readonly float[] Glow; public double Dx, Dy;   // Dx, Dy verschieben alles Folgende
     /// <summary>Bildpunkte je Einheit und Lage des Nullpunkts. Unter 1 wird vereinfacht: keine haarfeinen Linien, ruhigere Flächen, Kontur nur außen kräftig</summary>
     public readonly double Z, Sx, Sy; public readonly bool Small;
-    /// <summary>Tilt neigt alles über dem Boden, Flow weht alles unterhalb der Schultern nach hinten, Dark dunkelt ab, Ink ist eine eigene Farbe für die Kontur, Fat streckt in die Breite, Bulk macht Arme und Beine dicker</summary>
-    public double Tilt, Flow, Dark, Fat = 1, Bulk = 1; public uint Ink; double _g = 1, _gx, _gy;
+    /// <summary>Tilt neigt alles über dem Boden, Flow weht alles unterhalb der Schultern nach hinten, Dark dunkelt ab, Ink ist eine eigene Farbe für die Kontur, Fat streckt in die Breite, Bulk macht Arme und Beine dicker, Low staucht die Höhe über Floor und lässt alles, was mit Grow vergrößert ist, in Form</summary>
+    public double Tilt, Flow, Dark, Fat = 1, Bulk = 1, Low = 1, Floor; public uint Ink; double _g = 1, _gx, _gy;
     public Clay(int w = W, int h = H, double z = 1, double sx = 0, double sy = 0, bool small = false) { Wd = w; Hd = h; Z = z; Sx = sx; Sy = sy; Small = small || z < 1; Px = new uint[w * h]; Glow = new float[w * h]; }
     /// <summary>Alles Folgende um einen Punkt vergrößern</summary>
     public void Grow(double g, double x = 0, double y = 0) { _g = g; _gx = x; _gy = y; }
     double S => Z * _g;
-    (double X, double Y) At(double x, double y) { x = _gx + (x - _gx) * _g; y = _gy + (y - _gy) * _g; if (Fat != 1) x = 81 + (x - 81) * Fat; return ((x + Dx + Tilt * (143 - y) - Flow * Math.Max(0, y - 55)) * Z + Sx, (y + Dy) * Z + Sy); }
+    (double X, double Y) At(double x, double y) { x = _gx + (x - _gx) * _g; y = _gy + (y - _gy) * _g; if (Fat != 1) x = 81 + (x - 81) * Fat; return ((x + Dx + Tilt * (143 - y) - Flow * Math.Max(0, y - 55)) * Z + Sx, (Low == 1 ? y + Dy : _g == 1 ? Floor + (y + Dy - Floor) * Low : Floor + (_gy + Dy - Floor) * Low + y - _gy) * Z + Sy); }
     /// <summary>Einzelne Bildpunkte, für Augen und Glanz in kleinen Figuren</summary>
     public void Dot(double x, double y, uint c, int w = 1, int h = 1, int ox = 0, int oy = 0) { var (a, b) = At(x, y); int x0 = (int)Math.Floor(a) + ox, y0 = (int)Math.Floor(b) + oy; for (int i = 0; i < h; i++) for (int k = 0; k < w; k++) if (x0 + k >= 0 && y0 + i >= 0 && x0 + k < Wd && y0 + i < Hd) Px[(y0 + i) * Wd + x0 + k] = c | 0xFF000000; }
     static readonly double[] Bay = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]; static double By(int x, int y) => Bay[(y & 3) * 4 + (x & 3)] / 16 - .47;

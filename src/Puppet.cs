@@ -13,6 +13,8 @@ static class Puppet
 {
     /// <summary>Kunst-Pixel der Leiste je Einheit der großen Figur</summary>
     public const double Unit = .245;
+    /// <summary>Helden sind etwas niedriger als die große Figur, aber gleich breit</summary>
+    const double Short = .86;
     static double Ux(double x) => Statue.Cx + (x - 18) / Unit; static double Uy(double y) => Statue.Foot + (y - 28) / Unit;
 
     public static Sprite Of(int cls, int frame, int skin, Kit kit) => new() { Kin = (cls, skin, kit), W = Chibi.W, H = Chibi.H, GW = Chibi.W, Draw = k => { var t = Tight.Of(Paint(cls, frame, skin, kit, k), Wide * k, Tall * k); return t with { X = t.X - Side * k, Y = t.Y - Over * k }; } };
@@ -23,18 +25,18 @@ static class Puppet
     static uint[] Paint(int cls, int code, int skin, Kit kit, double k, Statue.Foe? foe = null)
     {
         if (k == 1) return Half(Paint(cls, code, skin, kit, 2), Wide, Tall);
-        var (frame, part, fine) = Fluent.Read(code); bool walk = Life.Walks(frame), hit = frame is >= 16 and < Life.Gesture, geste = frame is >= Life.Gesture and < Life.Cheer, joy = frame >= Life.Cheer && walk; var (move, q) = hit ? Acting.Read(cls, frame) : (Motion.Hieb, 0);
-        var pose = hit ? Acting.At(move, q, part, fine, cls) : default; var rig = hit ? default : Life.Of(cls, frame, part); var gait = Life.Walk(cls); double step = walk ? (joy ? frame - Life.Cheer : frame - 8) + part : 0, an = step * Math.PI / 4;
+        var (frame, part, fine) = Fluent.Read(code); bool walk = Life.Walks(frame), hit = frame is >= 16 and < Life.Gesture, geste = frame is >= Life.Gesture and < Life.Cheer, joy = Life.Joys(frame), run = Life.Runs(frame); int mode = Life.Mode(frame); var (move, q) = hit ? Acting.Read(cls, frame) : (Motion.Hieb, 0);
+        var pose = hit ? Acting.At(move, q, part, fine, cls) : default; var rig = hit ? default : Life.Of(cls, frame, part); var gait = Life.Walk(cls); double step = walk ? Life.Step(frame) + part : 0, an = step * Math.PI / 4;
         double drop = hit ? Acting.Drop(move, q, part, fine) : rig.Drop, lean = hit ? pose.Lean : rig.Lean, cx = 18 + lean, sy = 10 + drop, deg = hit ? pose.Deg : rig.Deg;
         // Hände wie bisher, damit Waffenspur und Zauberlicht genau an der Waffe bleiben
-        double hx = cx + 6 + (hit ? pose.X : rig.X), hy = sy + 1.8 + (hit ? pose.Y : rig.Y), sw = walk ? Math.Cos(an) * gait.Arm : 0, bx = cx - 7.7 + sw + rig.Bx, by = sy + 8.5 + rig.By; if (cls == 1) { bx = cx - 1 + rig.Bx; by = sy + 5 + rig.By; }
+        double hx = cx + 6 + (hit ? pose.X : rig.X), hy = sy + 1.8 + (hit ? pose.Y : rig.Y), sw = walk ? Math.Cos(an) * gait.Arm * (run ? 1.5 : 1) : 0, bx = cx - 7.7 + sw + rig.Bx, by = sy + 8.5 + rig.By; if (cls == 1) { bx = cx - 1 + rig.Bx; by = sy + 5 + rig.By; }
         bool back = hit && !double.IsNaN(pose.Bx); if (back) { bx = cx + pose.Bx; by = sy + pose.By + (cls == 1 ? 0 : 1.8); } double a = (cls == 1 ? 90 + deg : 45 + deg) * Math.PI / 180;
         // Füße
-        double fx, rx, fu = 0, ru = 0, ft = 0, rt = 0; if (walk) { (fx, fu, ft) = Life.Foot(cls, step / 8); (rx, ru, rt) = Life.Foot(cls, step / 8 + .5); fx += 18; rx += 17.4; }
+        double fx, rx, fu = 0, ru = 0, ft = 0, rt = 0; if (walk) { (fx, fu, ft) = Life.Foot(cls, step / 8, mode); (rx, ru, rt) = Life.Foot(cls, step / 8 + .5, mode); fx += 18; rx += 17.4; }
         else { bool close = Acting.Melee(move); double Wide(int i) => i is >= 2 and < 5 ? close ? 4 : 2.5 : 0; double w = hit ? Wide(q) + (Wide(q + 1) - Wide(q)) * part : 0; fx = 22 + w + rig.Front; rx = 13.2 - w * .8; fu = hit && close && q is 1 or 2 ? 1.6 * Math.Sin((q - 1 + part) * Math.PI / 2) : rig.Lift; }
-        double rush = walk ? joy ? .06 : .2 + .03 * Math.Sin(an * 2) : hit ? .05 + Math.Max(-.1, pose.Lean * .035) : rig.Lean * .012, wind = (walk ? an * 2 : (frame + part) * Math.PI / 4) + cls;
+        double rush = run ? (mode == 2 ? .6 : .42) + .05 * Math.Sin(an * 2) : walk ? joy ? .06 : .2 + .03 * Math.Sin(an * 2) : hit ? .05 + Math.Max(-.1, pose.Lean * .035) : rig.Lean * .012, wind = (walk ? an * 2 : (frame + part) * Math.PI / 4) + cls;
         var m = new Pose2(Ux(hx), Uy(hy), Math.Cos(a), -Math.Sin(a), Ux(bx), Uy(by), lean / Unit, drop / Unit + 5, hit ? pose.Lean * .2 / Unit : rig.Head * .8 / Unit, hit ? 0 : rig.Nod / Unit, Ux(fx), fu / Unit, Ux(rx), ru / Unit, rush, 0, cls == 1 && hit && back ? 1 : 0, walk, ft, rt);
-        var c = new Clay((int)(Wide * k), (int)(Tall * k), Unit * k, (18 + Chibi.Ox + Side - Statue.Cx * Unit) * k, (28 + Chibi.Oy + Over - Statue.Foot * Unit) * k); Statue.Small(c, cls, skin, kit, new Stance(0, wind, 0, !hit && rig.Blink, 0), m, foe);
+        var c = new Clay((int)(Wide * k), (int)(Tall * k), Unit * k, (18 + Chibi.Ox + Side - Statue.Cx * Unit) * k, (28 + Chibi.Oy + Over - Statue.Foot * Unit) * k) { Low = foe == null ? Short : 1, Floor = Statue.Foot }; Statue.Small(c, cls, skin, kit, new Stance(0, wind, 0, !hit && rig.Blink, 0), m, foe);
         if (geste) { var e = new Brush4(Wide, Tall, (int)Math.Ceiling(k)) { Ox = Chibi.Ox + Side, Oy = Chibi.Oy + Over }; Life.Extras(e, cls, frame - Life.Gesture + part, hx + Math.Cos(a) * 15, hy - Math.Sin(a) * 15, bx, by); double g = Math.Ceiling(k) / k; for (int y = 0; y < c.Hd; y++) for (int x = 0; x < c.Wd; x++) { uint u = e.Px[(int)(y * g) * e.W + (int)(x * g)]; if (u != 0) c.Px[y * c.Wd + x] = u; } }
         return c.Px;
     }
